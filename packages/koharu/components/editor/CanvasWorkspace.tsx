@@ -7,13 +7,14 @@ import { useTranslation } from 'react-i18next'
 import { useColorSampling } from '@/components/controls/ColorSampling'
 import { CanvasCommandBar } from '@/components/editor/CanvasCommandBar'
 import { FillBar } from '@/components/editor/FillBar'
+import { Filmstrip } from '@/components/editor/Filmstrip'
 import { HistoryWindow } from '@/components/editor/HistoryWindow'
 import { StatusBar } from '@/components/editor/StatusBar'
 import { ToolBar } from '@/components/editor/ToolBar'
 import { TypeBar } from '@/components/editor/TypeBar'
 import { toRgba } from '@/lib/color'
 import { allLayers } from '@/lib/document'
-import { send, usePage, usePaste, useProject } from '@/lib/queries'
+import { send, showPage, usePage, usePaste, useProject } from '@/lib/queries'
 import { deleteSelection } from '@/lib/scene'
 import { pressesSpace, toolKeys, useShortcut } from '@/lib/shortcuts'
 import { useKoharuStore, type CanvasTool } from '@/lib/store'
@@ -107,7 +108,9 @@ export function CanvasWorkspace() {
   const page = usePage().data
   // The project says whether it shows a page: the page is read after it, and holds the closed
   // project's none until then.
-  const empty = useProject().data?.page === null
+  const project = useProject().data
+  const shown = project?.page
+  const empty = shown === null
   const tool = useKoharuStore((state) => state.tool)
   const brush = useKoharuStore((state) => state.brush)
   const colorSampling = useColorSampling()
@@ -134,6 +137,7 @@ export function CanvasWorkspace() {
     send(commands.setRulers, rulers)
     return () => send(commands.setRulers, false)
   }, [rulers])
+  const filmstrip = useKoharuStore((state) => state.filmstrip)
   const grid = useKoharuStore((state) => state.grid)
   useEffect(() => {
     send(commands.setGrid, grid)
@@ -330,6 +334,15 @@ export function CanvasWorkspace() {
           )}
         </div>
       </div>
+      {filmstrip && shown && (
+        <Filmstrip
+          shown={[shown]}
+          onShow={(index) => {
+            const page = project.pages[index]
+            if (page && page.id !== shown) send(showPage, page.id)
+          }}
+        />
+      )}
       <StatusBar onZoomChange={(zoom) => send(commands.setZoom, zoom)} />
     </main>
   )

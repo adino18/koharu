@@ -561,8 +561,19 @@ function PageActions({
   )
 }
 
-/** The page as it renders, fetched again when `version` changes. */
-function PageThumbnail({ page, version, label }: { page: string; version: string; label: string }) {
+/** The page as it renders, fetched again when `version` changes, but not while its list is `passing`
+ * it by, where only one fetched before shows. */
+export function PageThumbnail({
+  page,
+  version,
+  label,
+  passing = false,
+}: {
+  page: string
+  version: string
+  label: string
+  passing?: boolean
+}) {
   const { t } = useTranslation()
   const [source, setSource] = useState<string | null>(null)
   // Read once the page settles, not on every change of a stroke or a drag.
@@ -571,6 +582,7 @@ function PageThumbnail({ page, version, label }: { page: string; version: string
   const thumbnail = useQuery({
     queryKey: [...thumbnailKey, page, settled],
     queryFn: async () => new Uint8Array(await commands.getPageThumbnail(page)),
+    enabled: !passing,
     staleTime: Number.POSITIVE_INFINITY,
     notifyOnChangeProps: ['data'],
   }).data

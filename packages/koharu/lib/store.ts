@@ -110,6 +110,8 @@ interface KoharuStore {
   rulers: boolean
   /** The grid over the page, and whether a drag snaps to it. */
   grid: Grid
+  /** Whether the pages show in a row under the canvas. */
+  filmstrip: boolean
   canvasColor: CanvasColor
   /** The custom color, kept while another is picked, as Photoshop keeps its last one. */
   customCanvasColor: string
@@ -135,6 +137,7 @@ interface KoharuStore {
   setOriginal: (original: boolean) => void
   setRulers: (rulers: boolean) => void
   setGrid: (grid: Partial<Grid>) => void
+  setFilmstrip: (filmstrip: boolean) => void
   setCanvasColor: (color: CanvasColor) => void
   setCustomCanvasColor: (color: string) => void
   setShortcuts: (shortcuts: Keys) => void
@@ -180,6 +183,7 @@ export const useKoharuStore = create<KoharuStore>()(
       original: false,
       rulers: false,
       grid: { shown: false, snap: true, every: 100, subdivisions: 4 },
+      filmstrip: false,
       canvasColor: 'default',
       customCanvasColor: '#808080',
       shortcuts: {},
@@ -198,6 +202,7 @@ export const useKoharuStore = create<KoharuStore>()(
       setOriginal: (original) => set({ original }),
       setRulers: (rulers) => set({ rulers }),
       setGrid: (grid) => set((state) => ({ grid: { ...state.grid, ...grid } })),
+      setFilmstrip: (filmstrip) => set({ filmstrip }),
       setCanvasColor: (canvasColor) => set({ canvasColor }),
       setCustomCanvasColor: (customCanvasColor) => set({ customCanvasColor }),
       setShortcuts: (shortcuts) => set({ shortcuts }),
@@ -235,6 +240,7 @@ export const useKoharuStore = create<KoharuStore>()(
         stamp,
         rulers,
         grid,
+        filmstrip,
         canvasColor,
         customCanvasColor,
         shortcuts,
@@ -249,6 +255,7 @@ export const useKoharuStore = create<KoharuStore>()(
         stamp,
         rulers,
         grid,
+        filmstrip,
         canvasColor,
         customCanvasColor,
         shortcuts,

@@ -103,7 +103,8 @@ export function ToolBar() {
 
   return (
     <aside
-      className={`absolute z-20 flex w-11 flex-col rounded-2xl border border-border bg-[var(--surface-floating)] p-1 shadow-[var(--shadow-toolrail)] ${rulers ? 'top-7 left-7' : 'top-3 left-3'}`}
+      // It scrolls in a canvas shorter than it, rather than lie over the filmstrip.
+      className={`absolute z-20 flex w-11 [scrollbar-width:none] flex-col overflow-y-auto rounded-2xl border border-border bg-[var(--surface-floating)] p-1 shadow-[var(--shadow-toolrail)] ${rulers ? 'top-7 left-7 max-h-[calc(100%-2.5rem)]' : 'top-3 left-3 max-h-[calc(100%-1.5rem)]'}`}
     >
       <div className='flex flex-col items-center py-0.5'>
         {tools.map(([tool, Icon]) => (

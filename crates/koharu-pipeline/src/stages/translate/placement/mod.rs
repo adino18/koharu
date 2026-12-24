@@ -31,6 +31,8 @@ struct Lettering<'p> {
     text: Text,
     /// The widest box it may take outside a balloon.
     widest: Option<Rect>,
+    /// The box around the panel it's in.
+    panel: Option<Rect>,
 }
 
 /// The patch of each of `translated`, blocks of `page` and their new wordings,
@@ -268,6 +270,7 @@ fn lettering<'p>(
         balloon,
         text,
         widest,
+        panel: free::panel(placement.holder),
     })
 }
 
@@ -1006,9 +1009,67 @@ mod tests {
         Ok(())
     }
 
+    /// A tilted sound effect whose original stood to both sides of a balloon's
+    /// text moves to one side of it, in its panel.
+    #[test]
+    fn a_sound_effect_across_a_text_moves_off_it() -> Result<()> {
+        let source = |role: &str, x: f64, y: f64, width: f64, height: f64| {
+            json!({"kind": "block", "role": role, "source": {
+                "frame": {"box": {"bounds": {"x": x, "y": y, "width": width, "height": height}}},
+                "style": {"chars": {"size": 24.0}},
+            }})
+        };
+        let mut across = source("sfx", 10.0, 170.0, 380.0, 60.0);
+        across["source"]["transform"] =
+            json!(Projection::from(Affine::rotate_about(-0.3, (200.0, 200.0))));
+        let dir = tempfile::tempdir()?;
+        let (mut session, ids) = page(
+            &dir,
+            &[
+                (
+                    "panel",
+                    None,
+                    json!({"kind": "panel", "outline": "M0 60 L400 60 L400 340 L0 340 Z"}),
+                ),
+                (
+                    "b",
+                    Some("panel"),
+                    json!({"kind": "balloon", "outline": "M150 80 L250 80 L250 320 L150 320 Z"}),
+                ),
+                (
+                    "speech",
+                    Some("b"),
+                    source("text", 180.0, 100.0, 40.0, 200.0),
+                ),
+                ("sound", Some("panel"), across),
+            ],
+        )?;
+        let texts = lettered(
+            &mut session,
+            &[(ids[2], "I AM VERY SORRY FOR THIS"), (ids[3], "BOW")],
+            &langid!("en"),
+        )?;
+        // As drawn, outlines included.
+        let drawn = |id: LayerId, text: &Text| -> Result<Vec<Rect>> {
+            let laid = Renderer::get()
+                .layout(&session.project(), id, text)?
+                .context("a layout")?;
+            Ok(size::onto(&laid.lines, text.transform, Vec2::ZERO))
+        };
+        let (speech, sound) = (drawn(ids[2], &texts[0])?, drawn(ids[3], &texts[1])?);
+        assert!(
+            (sound.iter()).all(|a| speech.iter().all(|b| !a.overlaps(*b))),
+            "{sound:?} against {speech:?}"
+        );
+        let panel = Rect::new(0.0, 60.0, 400.0, 340.0);
+        assert!(sound.iter().all(|line| panel.contains_rect(*line)));
+        Ok(())
+    }
+
     #[test]
     fn a_free_text_widens_in_its_panel_and_off_a_balloon() -> Result<()> {
-        // Beside a roomy text, a column that holds no word at its size of 20,
+        // Beside a roomy text, and another in the balloon, a column that holds
+        // no word at its size of 20,
         // with its panel's edge 30 to its left and a balloon 20 to its right;
         // and one written over a balloon's edge, 20 off the balloon's text.
         let dir = tempfile::tempdir()?;
@@ -1023,7 +1084,6 @@ mod tests {
             &dir,
             &[
                 ("roomy", None, text(0.0, 220.0, 120.0)),
-                ("other", None, text(0.0, 220.0, 120.0)),
                 (
                     "panel",
                     None,
@@ -1035,6 +1095,7 @@ mod tests {
                     Some("panel"),
                     json!({"kind": "balloon", "outline": "M230 200 L400 200 L400 400 L230 400 Z"}),
                 ),
+                ("other", Some("b"), text(255.0, 220.0, 120.0)),
                 (
                     "c",
                     None,
@@ -1048,8 +1109,8 @@ mod tests {
             &mut session,
             &[
                 (ids[0], "HO"),
-                (ids[1], "HO"),
-                (ids[3], "INCREDIBLE"),
+                (ids[4], "HO"),
+                (ids[2], "INCREDIBLE"),
                 (ids[7], "INCREDIBLE"),
             ],
             &langid!("en"),

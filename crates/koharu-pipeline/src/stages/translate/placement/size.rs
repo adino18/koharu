@@ -8,9 +8,10 @@ use std::collections::HashMap;
 use anyhow::Result;
 use koharu_renderer::Renderer;
 use koharu_scene::{
-    Direction, Fit, Frame, LanguageIdentifier, LayerId, PathFit, Project, Role, Text,
+    Bounds, Direction, Fit, Frame, LanguageIdentifier, LayerId, PathFit, Project, Projection, Role,
+    Text,
 };
-use kurbo::{BezPath, Line, ParamCurve as _, Point, Rect, Shape as _};
+use kurbo::{BezPath, Line, ParamCurve as _, Point, Rect, Shape as _, Size, Vec2};
 use rayon::prelude::*;
 
 use super::{Lettering, boxed};
@@ -42,6 +43,10 @@ const EDGE: f64 = 0.125;
 /// balloon's two texts to be set alike: a remark lettered at 19 pixels beside
 /// 23 is set apart, and 24 beside 26 alike.
 const ALIKE: f64 = 0.85;
+/// The places a text is tried at to each side of its frame's centre, along
+/// either of its sides, and the sizes it's tried at there.
+const PLACES: i32 = 10;
+const SIZES: u32 = 8;
 
 /// The middle of `values`, the larger of two.
 pub(super) fn median(mut values: Vec<f64>) -> Option<f64> {
@@ -270,8 +275,11 @@ fn reach(lettering: &mut Lettering, size: f64) -> Result<Option<f64>> {
 /// what fills its room, running past it or lifted to its source's size, from
 /// its size, of `sizes`, down to its `floors`, what its room holds or the
 /// page's size, which also keeps off the page's other `balloons`; all on the
-/// page, `sheet`. A
-/// sound effect lying across dialogue takes the size covering least of it.
+/// page, `sheet`. A free text or a sound effect that no size keeps off the
+/// rest where it lies moves too, as an original's letters stood to both sides
+/// of a dialogue: within its frame, or its own length past it, in its panel and
+/// out of balloons it isn't in. A sound effect with no such place takes the size
+/// covering least of the dialogue.
 /// Sound effects move first, then free texts, then those balloons' texts,
 /// each the largest first, so a balloon's text keeps its size before
 /// what lies on art does. Sound effects drawn over balloons and over each
@@ -317,7 +325,19 @@ pub(super) fn clear(
             .cmp(&rank(b))
             .then(area(&current[b]).total_cmp(&area(&current[a])))
     });
-    for at in order {
+    // Those no size clears move after every other has shrunk, the smallest
+    // first, so a large one stays where the small ones over it leave it.
+    let mut movers: Vec<usize> = (order.iter().copied())
+        .filter(|&at| floors[at].is_none())
+        .collect();
+    movers.sort_by(|&a, &b| {
+        rank(a)
+            .cmp(&rank(b))
+            .then(area(&current[a]).total_cmp(&area(&current[b])))
+    });
+    let turns =
+        (order.into_iter().map(|at| (at, false))).chain(movers.into_iter().map(|at| (at, true)));
+    for (at, moves) in turns {
         let lettering = &letterings[at];
         // The others' lines, each with whether a sound effect's.
         let others: Vec<(Rect, bool)> = (current.iter().enumerate())
@@ -327,12 +347,12 @@ pub(super) fn clear(
                 lines.iter().map(move |line| (*line, sound))
             })
             .chain(fixed.iter().map(|line| (*line, false)))
-            .chain(
-                (sources.iter())
-                    .filter(|(id, _)| *id != lettering.id)
-                    .map(|(_, source)| (*source, false)),
-            )
             .collect();
+        // Its own source, and those of the blocks drawn over it.
+        let (own, over) = match sources.iter().position(|(id, _)| *id == lettering.id) {
+            Some(own) => (Some(sources[own].1), &sources[own + 1..]),
+            None => (None, sources),
+        };
         let walls: Vec<&BezPath> = match floors[at] {
             Some(_) => (balloons.iter())
                 .filter(|(id, _)| Some(*id) != lettering.balloon)
@@ -343,15 +363,19 @@ pub(super) fn clear(
         let clear = |lines: &[Rect], sounds: bool| {
             lines.iter().all(|line| match sheet.contains_rect(*line) {
                 true => {
-                    let blocked = others.iter().any(|(other, sound)| {
-                        (sounds || !sound) && line.intersect(*other).area() > 0.0
-                    }) || walls.iter().any(|wall| meets(*line, wall));
+                    let blocked = others
+                        .iter()
+                        .any(|(other, sound)| (sounds || !sound) && line.overlaps(*other))
+                        || walls.iter().any(|wall| meets(*line, wall));
                     !blocked
                 }
                 false => false,
             })
         };
-        if clear(&current[at], true) {
+        let seen = |lines: &[Rect]| {
+            !(lines.iter()).any(|line| over.iter().any(|(_, source)| line.overlaps(*source)))
+        };
+        if clear(&current[at], true) && seen(&current[at]) {
             continue;
         }
         // The least and most it's set at, in a frame that sets it so.
@@ -391,7 +415,11 @@ pub(super) fn clear(
                     fit: Fit::Shrink,
                     anchor: *anchor,
                 };
-                (fills / 2.0, fills, frame)
+                (
+                    size.map_or(fills / 2.0, |size| size.min(fills / 2.0)),
+                    fills,
+                    frame,
+                )
             }
             _ => continue,
         };
@@ -407,11 +435,12 @@ pub(super) fn clear(
         // a letterer lays one sound effect over another.
         let sounds = lettering.block.role != Role::Sfx || clear(&smallest, true);
         let mut found = None;
-        if clear(&smallest, sounds) {
+        if clear(&smallest, sounds) && seen(&smallest) {
             let (mut low, mut high) = (least, most);
             for _ in 0..8 {
                 let middle = (low + high) / 2.0;
-                match clear(&trial(middle)?, sounds) {
+                let lines = trial(middle)?;
+                match clear(&lines, sounds) && seen(&lines) {
                     true => low = middle,
                     false => high = middle,
                 }
@@ -424,6 +453,75 @@ pub(super) fn clear(
         {
             found = None;
         }
+        let mut place = None;
+        if found.is_none() && floors[at].is_none() && !moves {
+            continue;
+        }
+        if found.is_none() && moves {
+            let panel = (lettering.panel)
+                .filter(|panel| {
+                    own.is_some_and(|own| panel.intersect(own).area() > 0.8 * own.area())
+                })
+                .unwrap_or(sheet);
+            let foreign: Vec<&BezPath> = (balloons.iter())
+                .map(|(_, outline)| outline)
+                .filter(|outline| own.is_none_or(|own| !meets(own, outline)))
+                .collect();
+            let mut cheapest = f64::MAX;
+            // Best off the clean-ups drawn over it too, which hide letters, and
+            // off the other sound effects.
+            for (sounds, hidden) in [(true, false), (true, true), (sounds, true)] {
+                for step in 0..=SIZES {
+                    let size = most + (least - most) * f64::from(step) / f64::from(SIZES);
+                    let text = at_size(lettering, &frame, Some(size));
+                    let (laid, draws) = laid(lettering.project, lettering.id, &text)?;
+                    let (Frame::Box { bounds, .. }, Some(whole)) = (
+                        &text.frame,
+                        laid.iter().copied().reduce(|all, line| all.union(line)),
+                    ) else {
+                        break;
+                    };
+                    let room = Rect::from(*bounds);
+                    let reach = Size::new(
+                        (room.width() - whole.width()).max(0.0) / 2.0 + whole.width(),
+                        (room.height() - whole.height()).max(0.0) / 2.0 + whole.height(),
+                    );
+                    for (x, y) in
+                        (-PLACES..=PLACES).flat_map(|x| (-PLACES..=PLACES).map(move |y| (x, y)))
+                    {
+                        let by = Vec2::new(
+                            reach.width * f64::from(x) / f64::from(PLACES),
+                            reach.height * f64::from(y) / f64::from(PLACES),
+                        );
+                        // Moving by its own length counts as much as halving.
+                        let cost =
+                            by.hypot() / whole.width().max(whole.height()) + most / size - 1.0;
+                        if cost >= cheapest {
+                            continue;
+                        }
+                        let lines = onto(&laid, text.transform, by);
+                        if lines.iter().all(|line| panel.contains_rect(*line))
+                            && clear(&lines, sounds)
+                            && (hidden || seen(&lines))
+                            && !(lines.iter())
+                                .any(|line| foreign.iter().any(|wall| meets(*line, wall)))
+                        {
+                            cheapest = cost;
+                            // As much of its frame as is centred there.
+                            let size = Size::new(
+                                (room.width() - 2.0 * by.x.abs()).max(whole.width() + 1.0),
+                                (room.height() - 2.0 * by.y.abs()).max(whole.height() + 1.0),
+                            );
+                            place = Some(Rect::from_center_size(whole.center() + by, size));
+                            found = Some(draws);
+                        }
+                    }
+                }
+                if place.is_some() {
+                    break;
+                }
+            }
+        }
         // A sound effect no size keeps off the dialogue covers the least of it.
         if found.is_none() && lettering.block.role == Role::Sfx {
             let covered = |lines: &[Rect]| -> f64 {
@@ -431,7 +529,9 @@ pub(super) fn clear(
                     .flat_map(|line| {
                         (others.iter())
                             .filter(|(_, sound)| !sound)
-                            .map(|(other, _)| line.intersect(*other).area())
+                            .map(|(other, _)| other)
+                            .chain(over.iter().map(|(_, source)| source))
+                            .map(|other| line.intersect(*other).area())
                     })
                     .sum()
             };
@@ -448,6 +548,15 @@ pub(super) fn clear(
         match (found, floors[at]) {
             (Some(size), _) => {
                 lettering.text.frame = frame;
+                if let (Some(place), Frame::Box { bounds, .. }) = (place, &mut lettering.text.frame)
+                {
+                    *bounds = Bounds {
+                        x: place.x0,
+                        y: place.y0,
+                        width: place.width(),
+                        height: place.height(),
+                    };
+                }
                 sizes[at] = Some(size);
             }
             (None, Some(floor)) => {
@@ -456,7 +565,7 @@ pub(super) fn clear(
                 }
                 sizes[at] = Some(floor);
             }
-            // A free text that no size clears, lying across another, stays.
+            // A free text with no place clear of the others stays.
             (None, None) => continue,
         }
         current[at] = lines(
@@ -513,20 +622,63 @@ pub(super) fn together(letterings: &mut [Lettering], sizes: &mut [Option<f64>]) 
 /// The boxes of `text`'s lines, block `id`'s, on the page, each grown by an
 /// eighth of the text's size for its outline or the air beside it.
 pub(super) fn lines(project: &Project, id: LayerId, text: &Text) -> Result<Vec<Rect>> {
-    let onto = text.transform;
-    Ok(Renderer::get()
-        .layout(project, id, text)?
-        .map_or_else(Vec::new, |laid| {
-            let size = laid
-                .runs
-                .iter()
-                .map(|run| f64::from(run.size))
-                .fold(0.0, f64::max);
-            laid.lines
-                .iter()
-                .filter_map(|line| onto.map_rect(line.inflate(size / 8.0, size / 8.0)))
-                .collect()
-        }))
+    Ok(onto(
+        &laid(project, id, text)?.0,
+        text.transform,
+        Vec2::ZERO,
+    ))
+}
+
+/// `lines`, moved `by`, on the page. A tilted one is cut into boxes half as
+/// long as it's high, as one box around it bounds far more than its letters.
+pub(super) fn onto(lines: &[Rect], map: Projection, by: Vec2) -> Vec<Rect> {
+    let mut boxes = Vec::new();
+    for line in lines.iter().map(|line| *line + by) {
+        let along = map
+            .map(line.center() + (1.0, 0.0))
+            .zip(map.map(line.center()))
+            .map_or(Vec2::ZERO, |(to, from)| to - from);
+        let tilted = along.x.abs().min(along.y.abs()) > 0.01 * along.hypot();
+        let (width, height) = (line.width(), line.height());
+        let pieces = match tilted {
+            true => (2.0 * width.max(height) / width.min(height).max(1.0)).ceil() as u32,
+            false => 1,
+        };
+        for piece in 0..pieces {
+            let share = |at: u32| f64::from(at) / f64::from(pieces);
+            let (from, to) = (share(piece), share(piece + 1));
+            let part = match width >= height {
+                true => Rect::new(
+                    line.x0 + from * width,
+                    line.y0,
+                    line.x0 + to * width,
+                    line.y1,
+                ),
+                false => Rect::new(
+                    line.x0,
+                    line.y0 + from * height,
+                    line.x1,
+                    line.y0 + to * height,
+                ),
+            };
+            boxes.extend(map.map_rect(part));
+        }
+    }
+    boxes
+}
+
+/// `lines`' boxes in `text`'s own coordinates, and the size it draws at.
+fn laid(project: &Project, id: LayerId, text: &Text) -> Result<(Vec<Rect>, f64)> {
+    let Some(laid) = Renderer::get().layout(project, id, text)? else {
+        return Ok((Vec::new(), 0.0));
+    };
+    let size = (laid.runs.iter())
+        .map(|run| f64::from(run.size))
+        .fold(0.0, f64::max);
+    let lines = (laid.lines.iter())
+        .map(|line| line.inflate(size / 8.0, size / 8.0))
+        .collect();
+    Ok((lines, size))
 }
 
 /// Whether `rect` and the inside of `outline` share any area: a corner of

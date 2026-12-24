@@ -40,11 +40,7 @@ pub(super) fn widest(
         f64::from(page.size.width),
         f64::from(page.size.height),
     );
-    let panel = holder.and_then(|holder| match &holder.content {
-        Content::Panel(panel) => Some(BezPath::from(&panel.outline).bounding_box()),
-        _ => None,
-    });
-    let whole = panel
+    let whole = panel(holder)
         .map(|panel| into(panel.intersect(sheet)))
         .filter(|panel| panel.intersect(own).area() > 0.8 * own.area())
         .unwrap_or_else(|| into(sheet))
@@ -81,6 +77,14 @@ pub(super) fn widest(
         gap,
     );
     room.is_finite().then_some(room)
+}
+
+/// The box around the panel `holder` is.
+pub(super) fn panel(holder: Option<&Layer>) -> Option<Rect> {
+    match &holder?.content {
+        Content::Panel(panel) => Some(BezPath::from(&panel.outline).bounding_box()),
+        _ => None,
+    }
 }
 
 /// `own` grown to `wanted` along one axis: within `whole`, `gap` off the others

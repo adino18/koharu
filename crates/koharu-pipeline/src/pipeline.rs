@@ -60,19 +60,17 @@ impl Pipeline {
     }
 
     /// Queues `request` on the project `session` holds and returns its run.
-    pub fn run(&self, session: Arc<Mutex<Session>>, request: Request) -> Result<RunId> {
-        let config = request
-            .config
-            .unwrap_or_else(|| self.0.config.read().clone());
+    pub fn run(&self, session: Arc<Mutex<Session>>, mut request: Request) -> Result<RunId> {
+        let config = (request.config.take()).unwrap_or_else(|| self.0.config.read().clone());
         let project = session.lock().project();
-        let plan = Plan::new(&project, &request.target, &request.stages)?;
+        let plan = Plan::new(&project, &request, &config)?;
         let id = RunId(self.0.next.fetch_add(1, Ordering::Relaxed));
         // Told before the scheduler can tell anything of the run.
         self.0.events.send(Event::Queued {
             run: id,
-            steps: plan.pages() * request.stages.len(),
+            steps: plan.steps(),
         });
-        let run = Run::new(id, session, project.id(), config, plan, &request.stages);
+        let run = Run::new(id, session, project.id(), config, plan);
         self.send(Command::Run(run));
         Ok(id)
     }
@@ -153,6 +151,7 @@ mod tests {
         let request = Request {
             target: Target::Project,
             stages: BTreeSet::from([Stage::Detect]),
+            skip_done: false,
             config: None,
         };
         let run = pipeline.run(session, request).expect("the run starts");

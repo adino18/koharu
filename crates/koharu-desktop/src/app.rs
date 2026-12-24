@@ -308,13 +308,14 @@ impl App {
         )
     }
 
-    /// Runs `stages` on `target` in the open project, with `config` in the
-    /// pipeline's settings' place when given. The pipeline traces the run
-    /// under whatever asked for it.
+    /// Runs `stages` on `target` in the open project, but on what's done
+    /// when `skip_done`, with `config` in the pipeline's settings' place when
+    /// given. The pipeline traces the run under whatever asked for it.
     pub fn process(
         &self,
         target: Target,
         stages: BTreeSet<Stage>,
+        skip_done: bool,
         config: Option<PipelineConfig>,
     ) -> Result<RunId> {
         Ok(self.pipeline.run(
@@ -322,6 +323,7 @@ impl App {
             Request {
                 target,
                 stages,
+                skip_done,
                 config,
             },
         )?)
@@ -549,6 +551,7 @@ impl App {
                             onto: layer.map_or(Onto::Shown, Onto::Layer),
                         },
                         BTreeSet::from([Stage::Inpaint]),
+                        false,
                         None,
                     )
                     .map(drop),

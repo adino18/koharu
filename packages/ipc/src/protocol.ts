@@ -1383,7 +1383,8 @@ export type Stroke = {
 
 /**
  *  What a run works on. It runs every stage it's given on everything it
- *  names, replacing what's there, and never a stage it isn't given.
+ *  names, replacing what's there, unless the request skips what's done, and
+ *  never a stage it isn't given.
  */
 export type Target =
   /**  Every page. */
@@ -1613,9 +1614,11 @@ export const commands = {
     runner('get_page_thumbnail', (options) =>
       invoke<ArrayBuffer>('get_page_thumbnail', { page }, options),
     ),
-  /** Runs `stages` on `target`; each run's events go out as `pipeline`. */
-  runPipeline: (target: Target, stages: Stage[]) =>
-    runner('run_pipeline', (options) => invoke<RunId>('run_pipeline', { target, stages }, options)),
+  /** Runs `stages` on `target`, or with `skip_done` on what isn't done yet; each run's events go out as `pipeline`. */
+  runPipeline: (target: Target, stages: Stage[], skipDone: boolean) =>
+    runner('run_pipeline', (options) =>
+      invoke<RunId>('run_pipeline', { target, stages, skipDone }, options),
+    ),
   /** Stops every run, running and queued; what they finished stays. */
   stopPipeline: () =>
     runner('stop_pipeline', (options) => invoke<null>('stop_pipeline', {}, options)),

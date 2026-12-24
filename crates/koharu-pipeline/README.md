@@ -11,13 +11,13 @@ cites it; the links are under [Sources](#sources).
 
 A run does what it was asked, on what it was given, and writes the scene's
 own fields, so a new model for a stage writes what the old one did. Nothing
-reruns because something it read changed, and a run never decides that a page
-needs no work.
+reruns because something it read changed, and a run decides that a page needs
+no work only when it's asked to skip what's done.
 
 ## 1. Requests
 
-A request is a target, a set of stages, and optionally settings for that run
-only.
+A request is a target, a set of stages, whether to skip what's done, and
+optionally settings for that run only.
 
 | Target | Stages | For |
 |---|---|---|
@@ -25,9 +25,26 @@ only.
 | some blocks | recognize, inpaint, and translate | reading a block you drew; translating again after fixing a line |
 | a painted area | inpaint, with an optional prompt, onto a new raster, a raster or a clean-up it names, or the layers that show there, under the lettering | the remove brush, as Photoshop's Content-Aware Fill [Photoshop Content-Aware Fill] and Generative Fill [Photoshop Generative Fill] fill a selection |
 
-- **A run starts fresh.** It runs every stage it's given on everything it
-  names, replacing what's there. To go on with an unfinished chapter, run the
-  remaining pages.
+- **A run starts fresh** unless it skips what's done. It runs every stage it's
+  given on everything it names, replacing what's there.
+- **A run that skips what's done** goes on with an unfinished chapter: on the
+  project or pages, each stage runs only on the blocks missing its result as
+  the project is when it's asked, so finished and hand-edited blocks stay as
+  they are. A page with no such block has no job for the stage, and a run with
+  no job ends at once.
+
+  | Stage | Done |
+  |---|---|
+  | detect | the page holds a panel, a balloon, or a block; a raster, which repairs are painted on, isn't one |
+  | recognize | the block has a source text, typed or read, or was read as nothing |
+  | inpaint | the block's clean-up holds a pixel |
+  | translate | the block has a translation that isn't blank into the run's target, or one the user typed, or gave its text back unchanged in that target |
+
+  What a stage could do nothing for isn't left either: a locked block, one
+  with no frame to read or no mask to clean, or a page without a scan. A page
+  still to be detected takes every later stage it's given, on whatever blocks
+  are found, and a block still to be read is translated after. A page
+  detection found nothing on is looked at again.
 - **A stage never runs another.** A stage with nothing to do, such as
   recognition on a page of artwork, does nothing, and that isn't a failure.
 - **A model can overwrite anything,** the user's own edits included, and undo
@@ -36,8 +53,8 @@ only.
   panels and balloons holding it, and adds no second block over a block it
   leaves.
 - **A request that can't run fails at once**: no stages, detection on blocks, a
-  stage other than inpainting on an area, or a page or block the project
-  doesn't hold.
+  stage other than inpainting on an area, skipping what's done on blocks or an
+  area, or a page or block the project doesn't hold.
 - **What a run told** is kept in order as it's told, the last event saying how
   it ended, so a caller that looks late still sees everything, as ComfyUI keeps
   a prompt's history [ComfyUI routes].
@@ -259,7 +276,9 @@ changing the model or the instructions, loses nothing.
   | its answer leaves a text blank, as when a sentence split over balloons ends sooner in the target | once as it was, or a local model as below |
   | a local model's answer was cut off, as one that repeats itself is, or leaves a text blank | twice, at 0.4 and 0.8, as Whisper falls back [Whisper]: greedy, it would come out the same |
 - **A text given back unchanged**, such as a copyright line, keeps its own
-  lettering: its clean-up is hidden and it gets no translation.
+  lettering: its clean-up is hidden and it gets no translation. The layer
+  records the text and the target, so a run that skips what's done doesn't ask
+  again.
 - **Vision** shows the model the scan, 1,280 pixels on its longer side, ahead
   of the texts; a model that reads no images goes without it. **Reasoning** lets
   it think first, and the answer is held to the schema once the thinking ends,
@@ -298,11 +317,11 @@ changing the model or the instructions, loses nothing.
   and one writing its result.
 - **Order.** A run is a graph of its pages' stages: detection before a page's
   other stages, recognition before its translation, and each page's translation
-  before the next page's. Runs on blocks or an area go first, then runs on
-  pages in the order they came, so an interactive run goes ahead at its next
-  model call. Recognition takes up to eight pages waiting for the same model at
-  once; PaddleOCR-VL, which takes longest, reads them one by one and writes each
-  as it's read.
+  before that of the next page that has one. Runs on blocks or an area go
+  first, then runs on pages in the order they came, so an interactive run goes
+  ahead at its next model call. Recognition takes up to eight pages waiting for
+  the same model at once; PaddleOCR-VL, which takes longest, reads them one by
+  one and writes each as it's read.
 - **Failure.** A page the translation model blocks, can't fit, or answers with
   nothing it can take, fails alone: it's named with the reason, and the run goes
   on. Any other

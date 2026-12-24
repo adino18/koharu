@@ -548,7 +548,7 @@ function PageActions({
         <Item
           key={stage}
           className={pageMenuItem}
-          onClick={() => send(commands.runPipeline, { pages }, [stage])}
+          onClick={() => send(commands.runPipeline, { pages }, [stage], false)}
         >
           {t(`navigator.run.${stage}`)}
         </Item>

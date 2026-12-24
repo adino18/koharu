@@ -14,13 +14,19 @@ use crate::PipelineConfig;
 pub struct Request {
     pub target: Target,
     pub stages: BTreeSet<Stage>,
+    /// Whether it leaves what's already done, on the project or pages only:
+    /// each stage runs only on the blocks still missing its result, and
+    /// detection only on the pages it found nothing on.
+    #[serde(default)]
+    pub skip_done: bool,
     /// For this run only; the pipeline's own otherwise.
     #[serde(default)]
     pub config: Option<PipelineConfig>,
 }
 
 /// What a run works on. It runs every stage it's given on everything it
-/// names, replacing what's there, and never a stage it isn't given.
+/// names, replacing what's there, unless the request skips what's done, and
+/// never a stage it isn't given.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 #[derive(specta::Type)]

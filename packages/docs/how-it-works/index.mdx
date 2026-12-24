@@ -44,7 +44,7 @@ There is no typesetting stage. Translation places each text as it writes it, and
 
 ## Rules every run follows
 
-- **A run does what it was asked.** It runs the stages you chose on the pages or texts you gave it. It never decides that a page needs no work, and nothing reruns because something it read changed: fix a source text, and its translation stays as it was until you translate that text again.
+- **A run does what it was asked.** It runs the stages you chose on the pages or texts you gave it. It leaves out finished work only when **Skip what's done** is on, and nothing reruns because something it read changed: fix a source text, and its translation stays as it was until you translate that text again.
 - **A stage never runs another.** OCR without detection reads the blocks already there. A stage with nothing to do, such as OCR on a page without text, does nothing and doesn't fail.
 - **A rerun replaces.** A model's result overwrites what is there, your own edits included, and undo is the way back. A lock is the exception: no stage writes a locked text block or one inside a locked layer.
 - **Each page's stage is one undo step,** written as soon as it finishes, so a run that stops or fails keeps what it finished.

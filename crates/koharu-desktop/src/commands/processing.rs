@@ -8,11 +8,17 @@ use tauri::State;
 use super::Result;
 use crate::app::App;
 
-/// Runs `stages` on `target`; each run's events go out as `pipeline`.
+/// Runs `stages` on `target`, or with `skip_done` on what isn't done yet;
+/// each run's events go out as `pipeline`.
 #[tauri::command]
 #[specta::specta]
-pub fn run_pipeline(app: State<'_, Arc<App>>, target: Target, stages: Vec<Stage>) -> Result<RunId> {
-    Ok(app.process(target, stages.into_iter().collect(), None)?)
+pub fn run_pipeline(
+    app: State<'_, Arc<App>>,
+    target: Target,
+    stages: Vec<Stage>,
+    skip_done: bool,
+) -> Result<RunId> {
+    Ok(app.process(target, stages.into_iter().collect(), skip_done, None)?)
 }
 
 /// Fills the area the marquee, the lasso, and the magic wand marked with
@@ -41,6 +47,7 @@ pub async fn fill(
     Ok(Some(app.process(
         target,
         BTreeSet::from([Stage::Inpaint]),
+        false,
         Some(config),
     )?))
 }

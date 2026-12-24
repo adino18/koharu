@@ -56,7 +56,7 @@ function Items({ actions }: { actions: LayerActions }) {
           {blockStages.map((stage) => (
             <ContextMenuItem
               key={stage}
-              onClick={() => send(commands.runPipeline, { blocks }, [stage])}
+              onClick={() => send(commands.runPipeline, { blocks }, [stage], false)}
             >
               {t(`navigator.run.${stage}`)}
             </ContextMenuItem>

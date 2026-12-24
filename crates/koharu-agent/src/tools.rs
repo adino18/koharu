@@ -127,6 +127,11 @@ struct RunArgs {
     /// The stages to run; each page's run in the order detect, recognize,
     /// inpaint, translate.
     stages: BTreeSet<Stage>,
+    /// On the project or pages, leave what's already done: each stage runs
+    /// only on the blocks still missing its result. Off, everything is run
+    /// again.
+    #[serde(default)]
+    skip_done: bool,
 }
 
 #[derive(Deserialize, JsonSchema)]
@@ -281,8 +286,8 @@ impl Tool for Run {
 
     fn description(&self) -> String {
         "Run the pipeline's stages on the project, some pages, some blocks, or a painted area, \
-         replacing what they wrote before. Answers the run's id at once; the run goes on in the \
-         background, and wait follows it."
+         replacing what they wrote before, or with skip_done, only what they haven't done yet. \
+         Answers the run's id at once; the run goes on in the background, and wait follows it."
             .to_owned()
     }
 
@@ -295,6 +300,7 @@ impl Tool for Run {
         let request = Request {
             target: args.target,
             stages: args.stages,
+            skip_done: args.skip_done,
             config: None,
         };
         let run = tools

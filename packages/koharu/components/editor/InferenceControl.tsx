@@ -29,6 +29,7 @@ import {
 } from '@koharu/ipc/protocol'
 import { Button } from '@koharu/ui/components/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@koharu/ui/components/popover'
+import { Switch } from '@koharu/ui/components/switch'
 import { cn } from '@koharu/ui/lib/utils'
 
 type SelectorView = 'root' | 'model' | 'scope' | 'stages' | 'output'
@@ -45,6 +46,8 @@ export function InferenceControl({
   const stages = useKoharuStore((state) => state.processingStages)
   const setScope = useKoharuStore((state) => state.setProcessingScope)
   const setStages = useKoharuStore((state) => state.setProcessingStages)
+  const skipDone = useKoharuStore((state) => state.skipDone)
+  const setSkipDone = useKoharuStore((state) => state.setSkipDone)
   const jobs = useKoharuStore((state) => state.jobs)
   const selectedPages = useKoharuStore((state) => state.selectedPages)
   const running = Object.values(jobs).find((job) => job.state === 'running') ?? null
@@ -55,10 +58,12 @@ export function InferenceControl({
       <RuntimeSelector
         scope={scope}
         stages={stages}
+        skipDone={skipDone}
         selectionCount={selectedPages.length}
         running={Boolean(running)}
         onScopeChange={setScope}
         onStagesChange={setStages}
+        onSkipDoneChange={setSkipDone}
       />
 
       <Button
@@ -82,17 +87,21 @@ export function InferenceControl({
 function RuntimeSelector({
   scope,
   stages,
+  skipDone,
   selectionCount,
   running,
   onScopeChange,
   onStagesChange,
+  onSkipDoneChange,
 }: {
   scope: PipelineScope
   stages: Stage[]
+  skipDone: boolean
   selectionCount: number
   running: boolean
   onScopeChange: (scope: PipelineScope) => void
   onStagesChange: (stages: Stage[]) => void
+  onSkipDoneChange: (skipDone: boolean) => void
 }) {
   const { t, i18n } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -248,6 +257,15 @@ function RuntimeSelector({
                 selected={scope === 'project'}
                 onSelect={chooseScope}
               />
+              <label className='mt-1 flex items-center gap-2 border-t border-border/70 px-2 pt-2 pb-1'>
+                <span className='min-w-0 flex-1'>
+                  <span className='block text-[11px]'>{t('inference.skipDone')}</span>
+                  <span className='block text-[9px] text-muted-foreground'>
+                    {t('inference.skipDoneDescription')}
+                  </span>
+                </span>
+                <Switch size='sm' checked={skipDone} onCheckedChange={onSkipDoneChange} />
+              </label>
             </div>
           </MenuPanel>
         )}

@@ -6,6 +6,7 @@ import Providers from '@/app/providers'
 import { usePageStory, useProject } from '@/lib/queries'
 import { useKoharuStore } from '@/lib/store'
 import { commands, events, type Change, type Page, type Preferences } from '@koharu/ipc/protocol'
+import { toast } from '@koharu/ui/components/toast'
 
 vi.mock('@tauri-apps/api/core', () => ({
   Channel: class {},
@@ -88,6 +89,22 @@ describe('Tauri runtime', () => {
       total: 4,
       stage: 'detect',
     })
+    view.unmount()
+  })
+
+  it('says so when a run finds nothing left to do', async () => {
+    const add = vi.spyOn(toast, 'add')
+    const view = render(createElement(Providers, null, createElement('div')))
+    await waitFor(() => expect(commands.getPipelineEvents).toHaveBeenCalledTimes(1))
+
+    act(() => {
+      tell('pipeline', { kind: 'queued', run: 2, steps: 1 })
+      add.mockClear()
+      tell('pipeline', { kind: 'queued', run: 3, steps: 0 })
+      tell('pipeline', { kind: 'ended', run: 3, outcome: { kind: 'done' } })
+    })
+
+    expect(add).toHaveBeenCalledWith({ type: 'info', title: 'Nothing left to process.' })
     view.unmount()
   })
 

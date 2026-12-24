@@ -612,6 +612,47 @@ fn a_block_shows_its_cleanup_only_inside_its_mask_under_its_translation() {
 }
 
 #[test]
+fn a_blocks_translation_draws_over_the_next_ones_cleanup() {
+    if !gpu() {
+        return;
+    }
+    let (_dir, mut session, page, change) = cleaned();
+    let block = layer(&change, "block");
+    let lettered = |id: Value, text: &str, x: f64| {
+        [
+            json!({"op": "set_text", "layer": id, "text": text}),
+            json!({"op": "update_layer", "layer": id, "patch": {"translation": {
+                "style": {"chars": {"family": "Arial", "size": 16.0, "fill": [1.0, 0.0, 0.0, 1.0]}},
+                "transform": [[1.0, 0.0, x], [0.0, 1.0, 20.0]],
+            }}}),
+        ]
+    };
+    let mut ops = vec![
+        json!({"op": "add_layer", "id": "$next", "page": page, "index": 1, "layer": {
+            "kind": "block", "source": {"frame": {"box": {"bounds": {"x": 0.0, "y": 0.0, "width": 32.0, "height": 64.0}}}},
+        }}),
+        json!({"op": "write_pixels", "layer": "$next.cleanup", "rect": {"x": 0, "y": 0, "width": 32, "height": 64}, "pixels": vec![255u8; 32 * 64 * 4]}),
+        json!({"op": "write_pixels", "layer": "$next.mask", "rect": {"x": 0, "y": 0, "width": 32, "height": 64}, "pixels": vec![255u8; 32 * 64]}),
+    ];
+    ops.extend(lettered(json!(block), "WW", 2.0));
+    ops.extend(lettered(json!("$next"), "I", 50.0));
+    apply(&mut session, ops);
+    let pixels = renderer()
+        .render(&session, page)
+        .expect("a frame")
+        .rasterize()
+        .expect("pixels")
+        .image;
+    let red = (0..32)
+        .flat_map(|x| (0..64).map(move |y| (x, y)))
+        .any(|(x, y)| {
+            let [r, g, b, _] = pixels.get_pixel(x, y).0;
+            r > 128 && g < 128 && b < 128
+        });
+    assert!(red, "the next block's clean-up hides the letters");
+}
+
+#[test]
 fn hiding_a_block_shows_the_background_again() {
     if !gpu() {
         return;

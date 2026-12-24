@@ -43,9 +43,15 @@ const EDGE: f64 = 0.125;
 /// balloon's two texts to be set alike: a remark lettered at 19 pixels beside
 /// 23 is set apart, and 24 beside 26 alike.
 const ALIKE: f64 = 0.85;
+/// Of the larger of its source's size and the page's, the most a free text
+/// fills its frame at.
+const TAME: f64 = 1.25;
 /// The places a text is tried at to each side of its frame's centre, along
 /// either of its sides, and the sizes it's tried at there.
 const PLACES: i32 = 10;
+/// Of what fills its frame, how far a text shrinks off others before it may
+/// move instead.
+const SHRUNK: f64 = 0.75;
 const SIZES: u32 = 8;
 
 /// The middle of `values`, the larger of two.
@@ -203,6 +209,32 @@ fn at(text: &Text, size: f64) -> Text {
     text
 }
 
+/// The size `lettering`'s room holds it at with its narrowest margin, up to
+/// `size`, in whole words.
+pub(super) fn held(lettering: &Lettering, size: f64) -> Result<f64> {
+    let mut text = at(&lettering.text, size);
+    text.language = LanguageIdentifier::UNKNOWN;
+    if let Frame::Path { fit, inset, .. } = &mut text.frame {
+        *fit = PathFit::Shrink;
+        *inset = inset.min(MARGINS[MARGINS.len() - 1]);
+    }
+    drawn(lettering.project, lettering.id, &text)
+}
+
+/// Sets `lettering`, a free text, at `size` where filling its frame would draw
+/// it over `TAME` times that: a word or two in a tall column of the original
+/// filled it at three times the size of the dialogue.
+pub(super) fn tame(lettering: &mut Lettering, size: f64) -> Result<()> {
+    if lettering.balloon.is_none()
+        && drawn(lettering.project, lettering.id, &at(&lettering.text, size))? > TAME * size
+        && let Frame::Box { fit, .. } = &mut lettering.text.frame
+    {
+        *fit = Fit::Shrink;
+        lettering.text.style.chars.size = Some(size);
+    }
+    Ok(())
+}
+
 /// Whether `text`, block `id`'s, takes under `EMPTY` of its room's extent
 /// across its lines.
 fn empty(project: &Project, id: LayerId, text: &Text) -> Result<bool> {
@@ -289,7 +321,7 @@ pub(super) fn clear(
     sizes: &mut [Option<f64>],
     floors: &[Option<f64>],
     fixed: &[Rect],
-    sources: &[(LayerId, Rect)],
+    sources: &[(LayerId, Rect, usize)],
     balloons: &[(LayerId, BezPath)],
     sheet: Rect,
 ) -> Result<()> {
@@ -348,11 +380,13 @@ pub(super) fn clear(
             })
             .chain(fixed.iter().map(|line| (*line, false)))
             .collect();
-        // Its own source, and those of the blocks drawn over it.
-        let (own, over) = match sources.iter().position(|(id, _)| *id == lettering.id) {
-            Some(own) => (Some(sources[own].1), &sources[own + 1..]),
-            None => (None, sources),
-        };
+        // Its own source, and those whose clean-ups are drawn over it.
+        let at_source = sources.iter().position(|(id, ..)| *id == lettering.id);
+        let own = at_source.map(|own| sources[own].1);
+        let over: Vec<Rect> = (sources[at_source.map_or(0, |own| own + 1)..].iter())
+            .filter(|(.., row)| at_source.is_none_or(|own| sources[own].2 != *row))
+            .map(|(_, source, _)| *source)
+            .collect();
         let walls: Vec<&BezPath> = match floors[at] {
             Some(_) => (balloons.iter())
                 .filter(|(id, _)| Some(*id) != lettering.balloon)
@@ -373,7 +407,7 @@ pub(super) fn clear(
             })
         };
         let seen = |lines: &[Rect]| {
-            !(lines.iter()).any(|line| over.iter().any(|(_, source)| line.overlaps(*source)))
+            !(lines.iter()).any(|line| over.iter().any(|source| line.overlaps(*source)))
         };
         if clear(&current[at], true) && seen(&current[at]) {
             continue;
@@ -454,10 +488,12 @@ pub(super) fn clear(
             found = None;
         }
         let mut place = None;
-        if found.is_none() && floors[at].is_none() && !moves {
+        // One that would shrink far may move instead, whichever changes less.
+        let small = floors[at].is_none() && found.is_none_or(|size| size < SHRUNK * most);
+        if small && !moves {
             continue;
         }
-        if found.is_none() && moves {
+        if small {
             let panel = (lettering.panel)
                 .filter(|panel| {
                     own.is_some_and(|own| panel.intersect(own).area() > 0.8 * own.area())
@@ -467,7 +503,7 @@ pub(super) fn clear(
                 .map(|(_, outline)| outline)
                 .filter(|outline| own.is_none_or(|own| !meets(own, outline)))
                 .collect();
-            let mut cheapest = f64::MAX;
+            let mut cheapest = found.map_or(f64::MAX, |size| most / size - 1.0);
             // Best off the clean-ups drawn over it too, which hide letters, and
             // off the other sound effects.
             for (sounds, hidden) in [(true, false), (true, true), (sounds, true)] {
@@ -517,7 +553,7 @@ pub(super) fn clear(
                         }
                     }
                 }
-                if place.is_some() {
+                if found.is_some() {
                     break;
                 }
             }
@@ -530,7 +566,7 @@ pub(super) fn clear(
                         (others.iter())
                             .filter(|(_, sound)| !sound)
                             .map(|(other, _)| other)
-                            .chain(over.iter().map(|(_, source)| source))
+                            .chain(&over)
                             .map(|other| line.intersect(*other).area())
                     })
                     .sum()

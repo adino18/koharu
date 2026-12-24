@@ -33,6 +33,9 @@ struct Lettering<'p> {
     widest: Option<Rect>,
     /// The box around the panel it's in.
     panel: Option<Rect>,
+    /// The size its share holds it at, one above another in its balloon, when
+    /// that's under the page's: running past the share would leave the balloon.
+    held: Option<f64>,
 }
 
 /// The patch of each of `translated`, blocks of `page` and their new wordings,
@@ -125,9 +128,13 @@ pub(super) fn place(
             })
             .collect::<Result<Vec<_>>>()?;
     }
+    if let Some(size) = size {
+        stack(&mut letterings, &words, on, size, source)?;
+    }
     // The page, its balloons, the lines of its texts kept as they are, and
     // where every text's source lies, which its clean-up covers, drawn over
-    // an earlier layer's lettering: what those that move keep within and off.
+    // the lettering of an earlier layer that isn't in a row with it: what
+    // those that move keep within and off.
     let sheet = Rect::new(
         0.0,
         0.0,
@@ -144,9 +151,8 @@ pub(super) fn place(
         })
         .collect::<Result<Vec<_>>>()?
         .concat();
-    let sources: Vec<(LayerId, Rect)> = (project.blocks(page)?.into_iter())
-        .filter_map(|(id, block)| Some((id, block.source.bounds()?)))
-        .collect();
+    let mut sources = Vec::new();
+    rows(&on.layers, &mut 0, &mut sources);
     letterings.retain(|lettering| words.contains_key(&lettering.id));
     // Each text's size, and what it may shrink back to: what its room holds
     // when it runs past it, or the page's size when it's lifted above that.
@@ -155,7 +161,10 @@ pub(super) fn place(
         .map(|lettering| {
             let own = lettering.block.source.style.chars.size;
             let (size, source) = match lettering.block.role {
-                Role::Text => (size, own),
+                Role::Text => match lettering.held {
+                    Some(held) => (size.map(|size| size.min(held)), None),
+                    None => (size, own),
+                },
                 Role::Sfx => ([own, size].into_iter().flatten().reduce(f64::min), None),
             };
             Ok(match size {
@@ -163,6 +172,9 @@ pub(super) fn place(
                     let (size, held) = size::lift(lettering, page, source)?;
                     if held.is_none() && size <= page && lettering.balloon.is_some() {
                         size::roomier(lettering, size)?;
+                    }
+                    if lettering.block.role == Role::Text {
+                        size::tame(lettering, size.max(own.unwrap_or(size)))?;
                     }
                     (Some(size), held.or((size > page).then_some(page)))
                 }
@@ -199,6 +211,170 @@ fn balloons(layers: &[Layer], found: &mut Vec<(LayerId, BezPath)>) {
         }
         balloons(&layer.children, found);
     }
+}
+
+/// Where the source of each block among `layers` lies, and its row: blocks that
+/// follow each other among a layer's children draw every clean-up before any
+/// lettering, so none hides another's.
+fn rows(layers: &[Layer], row: &mut usize, found: &mut Vec<(LayerId, Rect, usize)>) {
+    for layer in layers {
+        match &layer.content {
+            Content::Block(block) => {
+                found.extend(block.source.bounds().map(|bounds| (layer.id, bounds, *row)));
+            }
+            _ => {
+                *row += 1;
+                rows(&layer.children, row, found);
+                *row += 1;
+            }
+        }
+    }
+}
+
+/// Of the page's size, how small a balloon's share may hold a text beside
+/// another before they go one above the other.
+const NARROW: f64 = 0.8;
+
+/// The band of `outline`, whose box is `bounds`, from `top` to `bottom`, as the
+/// boxes of its widest runs inside the outline: a seed reaching out of it takes
+/// its own box for its room.
+fn within(outline: &BezPath, bounds: Rect, top: f64, bottom: f64) -> Vec<Rect> {
+    const RUNS: u32 = 6;
+    const STEPS: u32 = 64;
+    let (step, height) = (
+        bounds.width() / f64::from(STEPS),
+        (bottom - top) / f64::from(RUNS),
+    );
+    (0..RUNS)
+        .filter_map(|run| {
+            let y = top + (f64::from(run) + 0.5) * height;
+            let inside: Vec<bool> = (0..STEPS)
+                .map(|at| outline.contains((bounds.x0 + (f64::from(at) + 0.5) * step, y).into()))
+                .collect();
+            let mut from = 0;
+            let widest = inside
+                .chunk_by(|a, b| a == b)
+                .map(|same| {
+                    let run = (from, same.len(), same[0]);
+                    from += same.len();
+                    run
+                })
+                .filter(|(.., inside)| *inside)
+                .max_by_key(|(_, len, _)| *len)?;
+            let x0 = bounds.x0 + (widest.0 as f64 + 0.5) * step;
+            let x1 = x0 + (widest.1 as f64 - 1.0) * step;
+            Some(Rect::new(
+                x0,
+                y - height / 4.0,
+                x1.max(x0 + 1.0),
+                y + height / 4.0,
+            ))
+        })
+        .collect()
+}
+
+/// Sets the texts of a balloon one above the other, in reading order, where a
+/// share of it holds one under `NARROW` of `size`, the page's, and that holds
+/// them larger: a balloon is split as its columns of vertical text lay, too
+/// narrow for words written across. Each takes the height its words need.
+fn stack<'p>(
+    letterings: &mut [Lettering<'p>],
+    words: &HashMap<LayerId, &str>,
+    page: &'p koharu_scene::Page,
+    size: f64,
+    source: Option<f64>,
+) -> Result<()> {
+    let mut balloons = HashMap::<LayerId, Vec<usize>>::new();
+    for (at, lettering) in letterings.iter().enumerate() {
+        if let (Some(balloon), Role::Text) = (lettering.balloon, lettering.block.role) {
+            balloons.entry(balloon).or_default().push(at);
+        }
+    }
+    for (balloon, texts) in balloons {
+        let project = letterings[texts[0]].project;
+        let holder = project.layer(balloon)?;
+        let Content::Balloon(shape) = &holder.content else {
+            continue;
+        };
+        // One it doesn't set would lie under another.
+        let blocks = (holder.children.iter())
+            .filter(|child| matches!(child.content, Content::Block(_)))
+            .count();
+        let across = |at: &usize| {
+            words.contains_key(&letterings[*at].id)
+                && letterings[*at].text.direction == Direction::Horizontal
+        };
+        if texts.len() < 2 || texts.len() != blocks || !texts.iter().all(across) {
+            continue;
+        }
+        let held = |set: &[Lettering]| -> Result<Vec<f64>> {
+            set.iter().map(|it| size::held(it, size)).collect()
+        };
+        let least = |held: &[f64]| held.iter().copied().fold(f64::MAX, f64::min);
+        let beside = (texts.iter())
+            .map(|&at| size::held(&letterings[at], size))
+            .collect::<Result<Vec<_>>>()?;
+        if least(&beside) >= NARROW * size {
+            continue;
+        }
+        let outline = BezPath::from(&shape.outline);
+        let bounds = outline.bounding_box();
+        // A line for as many letters as its width holds, at half an em each,
+        // and a line of air.
+        let mut needs: Vec<f64> = (texts.iter())
+            .map(|&at| {
+                let letters = letterings[at].text.content.text().chars().count() as f64;
+                (letters * 0.5 * size / (0.75 * bounds.width())).ceil() + 1.0
+            })
+            .collect();
+        let mut best = (NARROW.min(1.15 * least(&beside) / size) * size, None);
+        for _ in 0..4 {
+            let whole: f64 = needs.iter().sum();
+            let mut top = bounds.y0;
+            let shares: Vec<Vec<Rect>> = (needs.iter())
+                .map(|need| {
+                    let from = top;
+                    top += bounds.height() * need / whole;
+                    within(&outline, bounds, from, top)
+                })
+                .collect();
+            if shares.iter().any(Vec::is_empty) {
+                break;
+            }
+            let set = room::shares(&outline, &shares, SPLIT * size)
+                .into_iter()
+                .zip(&texts)
+                .map(|(room, &at)| {
+                    let old = &letterings[at];
+                    let placement = room::Placement {
+                        page,
+                        holder: Some(holder),
+                        room: Some((balloon, Some(room))),
+                    };
+                    let text = old.text.clone();
+                    lettering(old.project, old.id, old.block, text, source, placement)
+                })
+                .collect::<Result<Vec<_>>>()?;
+            if set.len() != texts.len() {
+                break;
+            }
+            let held = held(&set)?;
+            if least(&held) > best.0 {
+                let mut set = set;
+                for (lettering, held) in set.iter_mut().zip(&held) {
+                    lettering.held = Some(0.99 * held);
+                }
+                best = (least(&held), Some(set));
+            }
+            for (need, held) in needs.iter_mut().zip(held) {
+                *need *= (size / held.max(1.0)).clamp(0.8, 1.6);
+            }
+        }
+        for (at, new) in texts.into_iter().zip(best.1.into_iter().flatten()) {
+            letterings[at] = new;
+        }
+    }
+    Ok(())
 }
 
 /// `block`'s translation worded `words` in `target`, lettered in `kernel`'s
@@ -271,6 +447,7 @@ fn lettering<'p>(
         text,
         widest,
         panel: free::panel(placement.holder),
+        held: None,
     })
 }
 
@@ -1006,6 +1183,58 @@ mod tests {
                 .all(|a| speech.iter().all(|b| a.intersect(*b).area() == 0.0)),
             "{sound:?} against {speech:?}"
         );
+        Ok(())
+    }
+
+    /// Two columns of a balloon, one too narrow for its words, are lettered one
+    /// above the other near the page's size, inside the balloon.
+    #[test]
+    fn texts_whose_columns_are_too_narrow_stack_in_their_balloon() -> Result<()> {
+        let text = |x: f64, y: f64, width: f64, height: f64| {
+            json!({"kind": "block", "source": {
+                "frame": {"box": {"bounds": {"x": x, "y": y, "width": width, "height": height}}},
+                "direction": "vertical",
+                "style": {"chars": {"size": 20.0}},
+            }})
+        };
+        let dir = tempfile::tempdir()?;
+        let (mut session, ids) = page(
+            &dir,
+            &[
+                (
+                    "b",
+                    None,
+                    json!({"kind": "balloon", "outline": "M20 20 L160 20 L160 220 L20 220 Z"}),
+                ),
+                ("short", Some("b"), text(140.0, 60.0, 16.0, 90.0)),
+                ("long", Some("b"), text(30.0, 40.0, 105.0, 160.0)),
+                (
+                    "c",
+                    None,
+                    json!({"kind": "balloon", "outline": "M200 20 L380 20 L380 220 L200 220 Z"}),
+                ),
+                ("page", Some("c"), text(240.0, 60.0, 100.0, 120.0)),
+            ],
+        )?;
+        let texts = lettered(
+            &mut session,
+            &[
+                (ids[1], "PONG!"),
+                (ids[2], "RIGHT! IT WAS ON THE DESK SO I TOOK IT ALONG."),
+                (ids[4], "WHAT ARE YOU DOING OVER THERE WITH MY LUNCH?"),
+            ],
+            &langid!("en"),
+        )?;
+        let project = session.project();
+        let size = size::drawn(&project, ids[4], &texts[2])?;
+        let (short, long) = (
+            size::lines(&project, ids[1], &texts[0])?,
+            size::lines(&project, ids[2], &texts[1])?,
+        );
+        assert!(size::drawn(&project, ids[1], &texts[0])? > 0.6 * size);
+        assert!(short[0].y1 <= long[0].y1, "{short:?} over {long:?}");
+        let balloon = Rect::new(20.0, 20.0, 160.0, 220.0).inflate(2.0, 2.0);
+        assert!((short.iter().chain(&long)).all(|line| balloon.contains_rect(*line)));
         Ok(())
     }
 

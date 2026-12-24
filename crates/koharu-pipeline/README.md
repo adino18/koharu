@@ -170,16 +170,31 @@ nothing else of its font:
   chapter's subtitle under its title, is a smaller text.
 - **Clear of each other.** Last, a free text, a sound effect, or a balloon's
   text running past it or lifted to its source's size shrinks as far as keeps
-  its lines, grown by an eighth of its size, off the other texts' lines and
-  sources, whose clean-up, drawn over an earlier layer, hid an overflowing
-  letter. Sound effects move first and then free texts, each the largest
-  first, so a balloon's text keeps its size. A free text or sound effect
-  shrinks to half at most, as a quarter drew some at 2 to 4 pixels; a sound
-  effect no size clears takes the size covering least dialogue; a balloon's
-  text shrinks back to what its room holds or the page's size at most. Sound
-  effects filling widened frames had covered balloons' texts and each other. A
-  remark written across the edge of a balloon holding other texts is a free
-  text, as its share of the balloon would be its narrow source box.
+  its lines, grown by an eighth of its size, off the other texts' lines, and off
+  the sources of blocks drawn later that aren't in a row with its own, whose
+  clean-up would hide a letter. A tilted line counts as short boxes along it:
+  one box around it bounds far more than its letters. Sound effects shrink
+  first and then free texts, each the largest first, so a balloon's text keeps
+  its size. A free text or sound effect shrinks to half, or to the page's size
+  when that's less, as a quarter drew some at 2 to 4 pixels; a balloon's text
+  shrinks back to what its room holds or the page's size at most.
+- **Moved.** A free text or sound effect that would shrink under three quarters,
+  or that no size clears, takes the size and place that change it least, moving
+  by its own length counted as halving: no further than that past its frame, in
+  its panel, and out of balloons it isn't in. They go smallest first, so a large
+  one stays where the small ones over it leave it. A sound effect with no such
+  place takes the size covering least dialogue. The drawing isn't read, so a
+  moved text can lie on a face. On 5,045 pages of nine works translated into
+  Vietnamese this left 14 of 620 pairs of texts covering each other.
+- **Stacked.** A balloon is split as its originals lay, in columns for vertical
+  text. Where a share holds a text under four fifths of the page's size, its
+  texts go one above the other in reading order instead, each with the height
+  its words need and no larger than its share holds, if the smallest gains by
+  it. A remark written across the edge of a balloon holding other texts is a
+  free text, as its share of the balloon would be its narrow source box.
+- **Not too large.** A free text fills its frame up to a quarter over the larger
+  of its source's size and the page's, and is set at that size past it: a word
+  in a tall column had filled it at three times the dialogue's.
 - **Lines** are centred, or in Japanese and Chinese started together at the top
   or the left, as JLREQ aligns a line to its head [JLREQ].
 - **Fill and stroke** are its source's, the stroke's width in proportion to its

@@ -209,6 +209,7 @@
       "duplicate_layers": "Dupliquer des calques",
       "edit_frame": "Modifier le cadre",
       "erase": "Effacer",
+      "fix_lettering": "Corriger le lettrage",
       "import": "Importer des pages",
       "inpaint": "Inpainting",
       "move": "Déplacer",
@@ -368,6 +369,14 @@
     "unlock": "Déverrouiller {{name}}",
     "unlocked": "Déverrouillé"
   },
+  "lettering": {
+    "about": "Trouve les traductions qui se chevauchent ou qui sont trop petites ou trop grandes, et les replace. Le texte ne change pas, celles qui sont verrouillées restent telles quelles, et l’opération peut être annulée.",
+    "fix": "Corriger",
+    "fixed": "Lettrage corrigé",
+    "nothing": "Aucun lettrage à corriger.",
+    "title": "Corriger le lettrage",
+    "working": "Cela peut prendre quelques minutes. Vous pouvez fermer cette fenêtre et continuer à travailler."
+  },
   "menu": {
     "about": "À propos",
     "actualSize": "100 %",
@@ -384,6 +393,7 @@
     "filmstrip": "Bande de pages",
     "find": "Rechercher",
     "fit": "Ajuster à la fenêtre",
+    "fixLettering": "Corriger le lettrage…",
     "github": "GitHub",
     "grid": "Grille",
     "help": "Aide",

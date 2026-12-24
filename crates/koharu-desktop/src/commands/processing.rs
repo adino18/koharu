@@ -1,16 +1,17 @@
 //! The pipeline's runs on the open project.
 
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, HashMap},
     sync::Arc,
 };
 
-use anyhow::Context as _;
+use anyhow::{Context as _, bail};
 use koharu_pipeline::{
     Area, ClearingId, Event, Inpainter, Onto, PipelineConfig, Repeat, RunId, Search, Stage, Target,
     Within,
 };
-use koharu_scene::PageId;
+use koharu_scene::{Edit, PageId, Project};
+use rayon::prelude::*;
 use tauri::State;
 
 use super::Result;
@@ -140,6 +141,84 @@ pub fn clear_repeats(app: State<'_, Arc<App>>, repeats: Vec<Repeat>) -> Result<R
         project.cleared.push((run, clearing));
     }
     Ok(run)
+}
+
+/// Places again the translations of `pages`, or of every page, that cover each
+/// other or are far too small or large, all as one undo step, and answers the
+/// pages it changed.
+#[tauri::command]
+#[specta::specta]
+pub async fn refit_translations(
+    app: State<'_, Arc<App>>,
+    pages: Option<Vec<PageId>>,
+) -> Result<Vec<PageId>> {
+    let app = Arc::clone(&app);
+    Ok(tokio::task::spawn_blocking(move || refit(&app, pages.as_deref())).await??)
+}
+
+fn refit(app: &App, pages: Option<&[PageId]>) -> anyhow::Result<Vec<PageId>> {
+    // Not held while it computes, as a closed project's file must be let go of.
+    let started = Arc::downgrade(&app.session()?);
+    let open = || {
+        (app.session().ok())
+            .filter(|session| Arc::as_ptr(session) == started.as_ptr())
+            .context("the project closed")
+    };
+    // Its own, as the canvas draws on the shared one and would wait for every page.
+    let pool = rayon::ThreadPoolBuilder::new().build()?;
+    let mut project = open()?.lock().project();
+    let mut placed = HashMap::new();
+    loop {
+        let left = |project: &Project, placed: &HashMap<_, _>| -> Vec<PageId> {
+            (project.pages().map(|page| page.id))
+                .filter(|page| pages.is_none_or(|pages| pages.contains(page)))
+                .filter(|page| !placed.contains_key(page))
+                .collect()
+        };
+        let refitted = pool.install(|| {
+            (left(&project, &placed).into_par_iter())
+                .map(|page| {
+                    open()?;
+                    Ok((page, koharu_pipeline::refit(&project, page)))
+                })
+                .collect::<anyhow::Result<Vec<_>>>()
+        })?;
+        placed.extend(refitted);
+
+        let session = open()?;
+        let mut session = session.lock();
+        let now = session.project();
+        // A page edited meanwhile is placed again as it is now.
+        placed.retain(|page, _| {
+            matches!((project.page(*page), now.page(*page)), (Ok(was), Ok(is)) if was == is)
+        });
+        project = now;
+        if !left(&project, &placed).is_empty() {
+            continue;
+        }
+
+        let (mut ops, mut failed) = (Vec::new(), Vec::new());
+        for (index, page) in project.pages().enumerate() {
+            match placed.remove(&page.id) {
+                Some(Ok(found)) => ops.extend(found),
+                Some(Err(error)) => failed.push((index + 1, error)),
+                None => {}
+            }
+        }
+        let label = "fix_lettering".to_owned();
+        let changed = session.apply(Edit { label, ops })?.pages.changed;
+        tracing::info!(changed = changed.len(), failed = failed.len(), "refit");
+        if let Some((page, error)) = failed.first() {
+            bail!(
+                "{} pages were fixed, but {} failed, the first being page {page}: {error:#}",
+                changed.len(),
+                failed.len(),
+            );
+        }
+        return Ok((project.pages().map(|page| page.id))
+            .filter(|page| changed.contains(page))
+            .collect());
+    }
 }
 
 /// Stops every run, running and queued; what they finished stays.

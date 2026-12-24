@@ -16,6 +16,7 @@ import { useMacOS, WindowControls } from '@/components/app/WindowChrome'
 import { Choice } from '@/components/controls/Choice'
 import { zoomStep } from '@/components/editor/CanvasWorkspace'
 import { ClearingsDialog } from '@/components/editor/ClearingsDialog'
+import { LetteringDialog } from '@/components/editor/LetteringDialog'
 import { allLayers, removableLayers } from '@/lib/document'
 import { openFind } from '@/lib/find'
 import { titleOf } from '@/lib/library'
@@ -72,6 +73,7 @@ export function TitleBar() {
   const { t } = useTranslation()
   const [aboutOpen, setAboutOpen] = useState(false)
   const [clearingsOpen, setClearingsOpen] = useState(false)
+  const [letteringOpen, setLetteringOpen] = useState(false)
   // Kept once asked for, so the dialog closes in place.
   const [exportOptions, setExportOptions] = useState<ExportOptions>()
   const [exportOpen, setExportOpen] = useState(false)
@@ -287,6 +289,9 @@ export function TitleBar() {
               <MenubarItem disabled={covered || !project} onClick={() => setClearingsOpen(true)}>
                 {t('menu.restoreCleared')}
               </MenubarItem>
+              <MenubarItem disabled={covered || !project} onClick={() => setLetteringOpen(true)}>
+                {t('menu.fixLettering')}
+              </MenubarItem>
               <MenubarSeparator />
               <MenubarItem disabled={covered || !project || importing} onClick={() => paste.run()}>
                 {t('menu.paste')}
@@ -487,6 +492,7 @@ export function TitleBar() {
       </header>
       <AboutDialog open={aboutOpen} onOpenChange={setAboutOpen} />
       {project && clearingsOpen && <ClearingsDialog onClose={() => setClearingsOpen(false)} />}
+      {project && letteringOpen && <LetteringDialog onClose={() => setLetteringOpen(false)} />}
       {exportOptions && (
         <ExportDialog
           options={exportOptions}

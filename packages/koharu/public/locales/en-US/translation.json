@@ -209,6 +209,7 @@
       "duplicate_layers": "Duplicate layers",
       "edit_frame": "Edit frame",
       "erase": "Erase",
+      "fix_lettering": "Fix lettering",
       "import": "Import pages",
       "inpaint": "Inpainting",
       "move": "Move",
@@ -368,6 +369,14 @@
     "unlock": "Unlock {{name}}",
     "unlocked": "Unlocked"
   },
+  "lettering": {
+    "about": "Finds translations that cover each other, or are too small or too large, and places them again. The wording doesn’t change, locked ones stay as they are, and you can undo it.",
+    "fix": "Fix",
+    "fixed": "Lettering fixed",
+    "nothing": "No lettering needed fixing.",
+    "title": "Fix Lettering",
+    "working": "This can take a few minutes. You can close this and keep working."
+  },
   "menu": {
     "about": "About",
     "actualSize": "100%",
@@ -384,6 +393,7 @@
     "filmstrip": "Filmstrip",
     "find": "Find",
     "fit": "Fit Window",
+    "fixLettering": "Fix Lettering…",
     "github": "GitHub",
     "grid": "Grid",
     "help": "Help",

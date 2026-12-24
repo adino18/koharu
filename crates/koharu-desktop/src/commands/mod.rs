@@ -142,6 +142,7 @@ pub fn handler() -> impl Fn(Invoke<CefRuntime>) -> bool + Send + Sync + 'static 
         clearings::list_clearings,
         clearings::get_clearing_picture,
         clearings::restore_clearing,
+        processing::refit_translations,
         canvas::deselect,
         canvas::capture,
         #[cfg(debug_assertions)]
@@ -252,6 +253,7 @@ pub fn bindings(types: &mut Types) -> Vec<Function> {
         clearings::list_clearings,
         clearings::get_clearing_picture,
         clearings::restore_clearing,
+        processing::refit_translations,
         canvas::deselect,
     ](types)
 }

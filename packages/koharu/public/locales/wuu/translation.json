@@ -209,6 +209,7 @@
       "duplicate_layers": "复制图层",
       "edit_frame": "编辑文字框",
       "erase": "擦脱",
+      "fix_lettering": "修正文字排版",
       "import": "导入页面",
       "inpaint": "修补",
       "move": "移动",
@@ -368,6 +369,14 @@
     "unlock": "解锁 {{name}}",
     "unlocked": "呒没锁牢"
   },
+  "lettering": {
+    "about": "寻出互相遮牢、忒小或者忒大个译文，重新摆过。译文内容勿变，锁牢个文字勿动，也好撤销。",
+    "fix": "修正",
+    "fixed": "文字排版修正哉",
+    "nothing": "呒没要修正个文字。",
+    "title": "修正文字排版",
+    "working": "搿个可能要几分钟。侬好关脱搿只窗口，继续做生活。"
+  },
   "menu": {
     "about": "关于",
     "actualSize": "100%",
@@ -384,6 +393,7 @@
     "filmstrip": "缩略图条",
     "find": "寻",
     "fit": "适应窗口",
+    "fixLettering": "修正文字排版…",
     "github": "GitHub",
     "grid": "网格",
     "help": "帮助",

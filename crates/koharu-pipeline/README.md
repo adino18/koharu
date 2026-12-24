@@ -23,7 +23,7 @@ optionally settings for that run only.
 |---|---|---|
 | the project, or some pages | any of detect, recognize, inpaint, and translate | one click; detection again with new thresholds |
 | some blocks | recognize, inpaint, and translate | reading a block you drew; translating again after fixing a line |
-| a painted area | inpaint, with an optional prompt, onto a new raster, a raster or a clean-up it names, or the layers that show there, under the lettering | the remove brush, as Photoshop's Content-Aware Fill [Photoshop Content-Aware Fill] and Generative Fill [Photoshop Generative Fill] fill a selection |
+| painted areas, on one page or several | inpaint, with an optional prompt, onto a new raster, a raster or a clean-up it names on their one page, or the layers that show there, under the lettering | the remove brush, as Photoshop's Content-Aware Fill [Photoshop Content-Aware Fill] and Generative Fill [Photoshop Generative Fill] fill a selection; clearing [what repeats across pages](#content-repeated-across-pages) |
 
 - **A run starts fresh** unless it skips what's done. It runs every stage it's
   given on everything it names, replacing what's there.
@@ -53,8 +53,9 @@ optionally settings for that run only.
   panels and balloons holding it, and adds no second block over a block it
   leaves.
 - **A request that can't run fails at once**: no stages, detection on blocks, a
-  stage other than inpainting on an area, skipping what's done on blocks or an
-  area, or a page or block the project doesn't hold.
+  stage other than inpainting on an area, skipping what's done on blocks or
+  areas, areas of several pages onto one layer, or a page or block the project
+  doesn't hold.
 - **What a run told** is kept in order as it's told, the last event saying how
   it ended, so a caller that looks late still sees everything, as ComfyUI keeps
   a prompt's history [ComfyUI routes].
@@ -67,11 +68,17 @@ Each stage reads a page, runs its model, and writes its results as one undo
 step per page, labelled with the stage's name. A stopped run writes nothing
 more. Only a stage knows its models.
 
+The scan a stage reads is the page's with its bottom raster over it, where
+repairs to the scan lie. A site's mark cleared onto it is then neither
+detected nor read, and no clean-up brings it back. What was cleared where a
+clean-up or another raster shows went onto that instead, and is on the scan
+still, so a mark is best cleared before its page is run.
+
 | Stage | Default model | Reads | Writes |
 |---|---|---|---|
 | detect | Koharu Layout HighRes, and YuzuMarker.FontDetection with `detector.style` | the scan | panels, balloons with outlines, and blocks in reading order, in place of the ones there and over the page's bottom raster, where repairs to the scan lie; each block's source frame, tilt, direction, and mask, and with `detector.style`, the kind of face its text is lettered in |
 | recognize | Manga OCR AR | the scan inside each block's source frame, with other blocks' glyphs blanked | the source's wording and its language |
-| inpaint | LaMa | the scan, each block's mask, its balloon, and its panel; for an area, the page as drawn without its lettering | the block's clean-up under its mask; for an area, that part of the raster or the clean-up it names, whose mask opens there, or a new raster limited to it by a layer mask |
+| inpaint | LaMa | the scan, each block's mask, its balloon, and its panel; for areas, the page as drawn without its lettering | the block's clean-up under its mask; for areas, that part of the raster or the clean-up they name, whose mask opens there, of each layer that shows there, or of a new raster limited to them by a layer mask |
 | translate | Index-Translate 9B | the page's sources in reading order, and with vision the scan | each block's translation: wording, language, and placement |
 
 Every stage also records its C2PA action on the layers it wrote, and detection
@@ -253,6 +260,78 @@ What a model keeps shows through the mask, as Photoshop keeps a Generative
 Fill result whole on its layer, under a layer mask the user can paint to show
 more of it [Photoshop combine variations].
 
+### Content repeated across pages
+
+A site's mark, a logo, or a running head comes back on page after page.
+A `Search` finds what an area marks on other pages, a page at a time, and a run
+on the areas it gives clears them, each the marked one moved and scaled to its
+match, so
+stopping, progress, and undo are a run's. Several pages' areas are a batch, in
+line behind the runs on blocks and on one page's areas.
+
+- **Told by its look, never its place alone,** as the same place on a page
+  without the mark holds art. A page is compared with the mark by zero-mean
+  normalized cross-correlation, on gray: at every position, or only near the
+  place it was marked at, where most marks are laid.
+- **At the same place** each page has one place, recognised or not, and it's
+  the user's to clear one that isn't. It's as far from the page's nearest edges
+  as the marked area is from its own page's, or from the middle when that's
+  nearer, as a running head is, and the mark is looked for within a sixtieth of
+  the page's width of it, 25 pixels on 1,500: 40 found no more of pages cropped
+  by up to 14 pixels.
+- **Lighter or darker alike** there: the mark is compared in cells of 14 pixels,
+  and what counts is the mean of their squared scores. Gray lettering half
+  through art is darker than its white and lighter than its black, so its cells
+  disagree and cancel out in one score. Over a whole page cells agree by chance
+  somewhere; at one place they don't, so 0.33 and 10 over the square root of the
+  telling pixels' number is enough. On 37 drawn pages the corner mark scored
+  0.57 or more on all 20 other pages it lies in the corner of, where 0.46 is
+  enough, a piece of the mark itself, laid a little off on another page, 0.41,
+  and anything else 0.37 at most. On 672 synthetic pages, half of them with
+  see-through marks, 464 were recognised, 156 of the 336 see-through and 37 of
+  96 redrawn a size smaller, where the whole page's search found 337, 53, and
+  11; none of 4,800 comparisons with pages without the mark was wrong, and at
+  0.28, which recognised 500, two were.
+- **By detail,** each pixel against the mean and deviation within 5 pixels of
+  it. On the gray itself a dark box matched dark figures and panels' corners,
+  up to 0.77 where the mark itself, half see-through, scored 0.69.
+- **By what tells its place.** Screentone and a straight edge look the same a
+  little further on, so matching them says nothing, and pages are full of both.
+  Whatever of the mark is 0.8 alike to itself 4 to 12 pixels away is left out,
+  so tone marked along with it does no harm.
+- **What's compared** is the marked pixels with 3 around them, since the magic
+  wand marks one colour, and what sets it apart is its edge.
+- **Reduced, then at full size.** The page and the mark are shrunk until
+  comparing them all takes 650 million pixels at most, or to a quarter, and the
+  likely places are looked at again at full size, a reduced pixel each way.
+- **A match** anywhere on a page scores 0.36 and 6.8 over the square root of the telling pixels'
+  number, as fewer of them agree more by chance: 0.44 for 7,000, 0.58 for
+  1,000. It was measured on 37 drawn pages with a boxed name, and on 312
+  synthetic ones, saved as JPEG at quality 55 to 85, with 13 marks over light
+  and dense art, marked closely, loosely, on paper, and with a lot of
+  screentone. The constants were set on some of the marks and checked on
+  others. Of 704 places an opaque mark was on, 684 were found, where the gray
+  alone at 0.5 found 493 and 2,232 wrong ones. None was wrong: a mark of 60 by
+  26 scored 0.58 or more and what wasn't it 0.54 at most, and any other 0.42 at
+  most.
+- **What isn't found** anywhere on a page. Lettering at 43 to 55% over changing art was found on
+  no page, though a box at 55% was on all. On pages of one width, a mark
+  redrawn with its letters a size smaller, 4% narrower, scored 0.23 to 0.33.
+  An area marked so wide that it would run past a page's edge isn't
+  looked for there.
+- **Another width** is searched for the mark at its own size, as a site lays one
+  size on every page and a double page is drawn at a single one's scale, and
+  at the page's, as a page resized with its mark has it. It's searched at 3%
+  either side of the page's scale too, since a mark drawn anew for each page
+  has letters a little off it; what's cleared there reaches 3% further.
+- **Several matches** on a page each count, those within half the mark's size
+  of a better one with it.
+- **As the page is drawn** without its lettering, which is what an area is
+  filled over. Whichever layer took an earlier clearing shows there, so what
+  was cleared isn't found again, and neither is a mark a clean-up hides.
+- **A plain area,** with fewer than 200 pixels that tell its place, can't be
+  told by its look: paper, screentone, or a line. Only its place can be cleared.
+
 ## 4. Translation
 
 Translation is a turn per page in page order, and translating blocks is a turn
@@ -317,11 +396,12 @@ changing the model or the instructions, loses nothing.
   and one writing its result.
 - **Order.** A run is a graph of its pages' stages: detection before a page's
   other stages, recognition before its translation, and each page's translation
-  before that of the next page that has one. Runs on blocks or an area go
-  first, then runs on pages in the order they came, so an interactive run goes
-  ahead at its next model call. Recognition takes up to eight pages waiting for
-  the same model at once; PaddleOCR-VL, which takes longest, reads them one by
-  one and writes each as it's read.
+  before that of the next page that has one. Runs on blocks or on one page's
+  areas go first, then runs on pages or on several pages' areas in the order
+  they came, so an interactive run goes ahead at its next model call.
+  Recognition takes up to eight pages waiting for the same model at once;
+  PaddleOCR-VL, which takes longest, reads them one by one and writes each as
+  it's read.
 - **Failure.** A page the translation model blocks, can't fit, or answers with
   nothing it can take, fails alone: it's named with the reason, and the run goes
   on. Any other

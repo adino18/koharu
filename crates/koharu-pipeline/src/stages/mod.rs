@@ -18,9 +18,11 @@ use std::{
 };
 
 use anyhow::anyhow;
-use image::{DynamicImage, GrayImage, Luma};
+use image::{DynamicImage, GrayImage, Luma, RgbaImage, imageops};
 use koharu_renderer::Renderer;
-use koharu_scene::{Block, Content, Edit, LayerId, Op, PageId, Project, Rect, Session};
+use koharu_scene::{
+    Block, Content, Edit, LayerId, Op, PageId, Project, Rect, Session, Tile, Tiles,
+};
 use kurbo::{BezPath, ParamCurve as _};
 use parking_lot::Mutex;
 use petgraph::stable_graph::NodeIndex;
@@ -56,21 +58,28 @@ pub(crate) struct Member {
 }
 
 impl Member {
-    /// The page's scan, decoded, or the region of it the page shows, and the
-    /// project it was read from; `None` when the page is gone or has no scan.
-    /// Each stage reads the page's scan, so it decodes once for all of them.
+    /// The page's scan, decoded, or the region of it the page shows, with the
+    /// repairs its bottom raster holds, or a mark cleared from it would be
+    /// detected, read, and brought back by a clean-up again; and the project
+    /// it was read from. `None` when the page is gone or has no scan. Each
+    /// stage reads the page's scan, so it decodes once for all of them, and
+    /// only a page with repairs has a copy of its own made.
     pub(crate) fn scan(&self) -> anyhow::Result<Option<(Project, Arc<DynamicImage>)>> {
-        let (project, background) = {
+        let (project, background, repairs) = {
             let session = self.session.lock();
             let project = session.project();
-            let Some(background) = project
-                .page(self.page)
-                .ok()
-                .and_then(|page| page.background)
-            else {
+            let Ok(page) = project.page(self.page) else {
                 return Ok(None);
             };
-            (project, background)
+            let Some(background) = page.background else {
+                return Ok(None);
+            };
+            let repairs = page
+                .bottom_raster()
+                .filter(|&raster| project.painted(raster))
+                .map(|raster| session.tiles(raster, None))
+                .transpose()?;
+            (project, background, repairs)
         };
         let read = || Ok(self.session.lock().file(&background.file)?);
         let _span = info_span!("decode").entered();
@@ -79,6 +88,10 @@ impl Member {
             // A long strip's pages share its decoding, as they're drawn.
             Some(_) => Arc::new(background.crop(&decoded)),
             None => decoded,
+        };
+        let scan = match repairs {
+            Some(repairs) => Arc::new(repaired(&scan, repairs)),
+            None => scan,
         };
         Ok(Some((project, scan)))
     }
@@ -120,6 +133,20 @@ impl Member {
         })
         .await?
     }
+}
+
+/// `scan` with `repairs`, its page's bottom raster, over it.
+fn repaired(scan: &DynamicImage, repairs: Tiles) -> DynamicImage {
+    let mut image = scan.to_rgba8();
+    let (size, offset) = (i64::from(Tile::SIZE), repairs.offset);
+    for tile in repairs.tiles {
+        let left = i64::from(tile.x) * size + i64::from(offset.x);
+        let top = i64::from(tile.y) * size + i64::from(offset.y);
+        let pixels = RgbaImage::from_raw(Tile::SIZE, Tile::SIZE, tile.pixels)
+            .expect("a raster's tile is a tile of RGBA");
+        imageops::overlay(&mut image, &pixels, left, top);
+    }
+    DynamicImage::ImageRgba8(image)
 }
 
 /// Block `id` as `project` holds it when a stage writes, if it's still there
@@ -218,10 +245,10 @@ impl Task {
 }
 
 /// What a stage needs besides its pages: the run's settings, its painted
-/// area, and for a translation, its project's conversation.
+/// areas, and for a translation, its project's conversation.
 pub(crate) struct Inputs {
     pub(crate) config: Arc<PipelineConfig>,
-    pub(crate) area: Option<Arc<inpaint::AreaWork>>,
+    pub(crate) areas: Option<Arc<inpaint::AreaWork>>,
     pub(crate) conversation: Option<OwnedMutexGuard<translate::Conversation>>,
 }
 
@@ -231,7 +258,7 @@ pub(crate) async fn run(task: Task, inputs: Inputs) -> anyhow::Result<()> {
     let result = match task.stage {
         Stage::Detect => detect::detect(&task, config).await,
         Stage::Recognize => recognize::recognize(&task, config).await,
-        Stage::Inpaint => inpaint::inpaint(&task, config, inputs.area).await,
+        Stage::Inpaint => inpaint::inpaint(&task, config, inputs.areas).await,
         Stage::Translate => {
             let conversation = inputs
                 .conversation
@@ -333,4 +360,75 @@ pub(crate) fn held(outline: &BezPath, rect: Rect) -> GrayImage {
         }
     }
     pixels
+}
+
+#[cfg(test)]
+mod tests {
+    use koharu_scene::Hash;
+
+    use super::*;
+
+    /// A repair painted on the bottom raster is in what every stage reads,
+    /// blended where it's thin and cut at the page's edge, and a page without
+    /// one shares the scan's decoding.
+    #[test]
+    fn the_scan_holds_its_repairs() -> anyhow::Result<()> {
+        let mut file = std::io::Cursor::new(Vec::new());
+        GrayImage::from_pixel(100, 80, Luma([100])).write_to(&mut file, image::ImageFormat::Png)?;
+        let file = file.into_inner();
+        let dir = tempfile::tempdir()?;
+        let mut session =
+            Session::create(dir.path().join("test.khr"), koharu_scene::Meta::default())?;
+        let background = Hash::of(&file);
+        let mut ops = vec![Op::AddFile { bytes: file }];
+        ops.extend(serde_json::from_value::<Vec<Op>>(json!([
+            {"op": "add_page", "id": "$p", "index": 0, "background": background},
+        ]))?);
+        let label = || "test".to_owned();
+        let page = session
+            .apply(Edit {
+                label: label(),
+                ops,
+            })?
+            .pages
+            .added[0];
+        let member = Member {
+            run: RunId(0),
+            job: NodeIndex::new(0),
+            page,
+            index: 0,
+            blocks: None,
+            session: Arc::new(Mutex::new(session)),
+            cancel: CancellationToken::new(),
+            started: Default::default(),
+        };
+        let scan = || Ok::<_, anyhow::Error>(member.scan()?.expect("a scan").1);
+        assert!(Arc::ptr_eq(&scan()?, &scan()?));
+
+        // Two pixels at the raster's own corner, and one past the page.
+        let pixels = [
+            [200, 0, 0, 255],
+            [200, 200, 200, 128],
+            [0; 4],
+            [9, 9, 9, 255],
+        ]
+        .concat();
+        let ops = serde_json::from_value(json!([
+            {"op": "add_layer", "id": "$r", "page": page, "index": 0,
+                "layer": {"kind": "raster", "offset": {"x": 98, "y": 10}}},
+            {"op": "write_pixels", "layer": "$r", "rect": {"x": -1, "y": 0, "width": 4, "height": 1},
+                "pixels": pixels},
+        ]))?;
+        member.session.lock().apply(Edit {
+            label: label(),
+            ops,
+        })?;
+        let repaired = scan()?.to_rgb8();
+        assert_eq!(repaired.dimensions(), (100, 80));
+        assert_eq!(repaired.get_pixel(97, 10).0, [200, 0, 0]);
+        assert!(repaired.get_pixel(98, 10).0[0].abs_diff(150) <= 1);
+        assert_eq!(repaired.get_pixel(99, 10).0, [100; 3]);
+        assert_eq!(repaired.get_pixel(97, 11).0, [100; 3]);
+        Ok(())
+    }
 }

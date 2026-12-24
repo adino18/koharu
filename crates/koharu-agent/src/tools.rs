@@ -285,7 +285,7 @@ impl Tool for Run {
     type Error = ToolExecutionError;
 
     fn description(&self) -> String {
-        "Run the pipeline's stages on the project, some pages, some blocks, or a painted area, \
+        "Run the pipeline's stages on the project, some pages, some blocks, or painted areas, \
          replacing what they wrote before, or with skip_done, only what they haven't done yet. \
          Answers the run's id at once; the run goes on in the background, and wait follows it."
             .to_owned()

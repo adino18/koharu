@@ -62,6 +62,7 @@ export type Answer = ProjectAnswer | Page | Layer | LayerId[] | PlainText[] | Hi
  *  painted where it isn't 0.
  */
 export type Area = {
+  page: PageId
   rect: Rect
   pixels: number[]
 }
@@ -801,14 +802,17 @@ export type Offset = {
   y: number
 }
 
-/**  Where a painted area's result goes. */
+/**  Where a page's painted areas' result goes. */
 export type Onto =
   /**
-   *  A new raster on top of the page, limited by a layer mask to the area,
+   *  A new raster on top of the page, limited by a layer mask to the areas,
    *  as Photoshop's Generative Fill and Content-Aware Fill write one.
    */
   | 'new'
-  /**  A raster, or a block's clean-up, whose mask opens there. */
+  /**
+   *  A raster, or a block's clean-up, whose mask opens there, of the one
+   *  page the areas are on.
+   */
   | { layer: LayerId }
   /**
    *  Each part onto the raster or clean-up that shows there, under the
@@ -1214,6 +1218,17 @@ export type RendererConfig = {
   styles?: Partial<{ [key in Kernel]: { [key in string]: Face } }>
 }
 
+/**
+ *  Where a page shows what was marked, and how alike they are, up to 1, or
+ *  where it would lie if the page isn't recognised to show it.
+ */
+export type Repeat = {
+  page: PageId
+  rect: Rect
+  score: number
+  recognised: boolean
+}
+
 export type Result<T, E> = ({ Ok: T } & { Err?: never }) | ({ Err: E } & { Ok?: never })
 
 /**
@@ -1389,17 +1404,17 @@ export type Stroke = {
 export type Target =
   /**  Every page. */
   | 'project'
-  | ({ pages: PageId[] } & { area?: never; blocks?: never })
+  | ({ pages: PageId[] } & { areas?: never; blocks?: never })
   /**  Recognition, inpainting, or translation on blocks. */
-  | ({ blocks: LayerId[] } & { area?: never; pages?: never })
+  | ({ blocks: LayerId[] } & { areas?: never; pages?: never })
   /**
-   *  Inpainting only. Its prompt goes ahead of the inpainter section's;
-   *  LaMa, which takes none, ignores it.
+   *  Inpainting only, on one page or several, each page's areas at once.
+   *  Their prompt goes ahead of the inpainter section's; LaMa, which takes
+   *  none, ignores it.
    */
   | ({
-      area: {
-        page: PageId
-        area: Area
+      areas: {
+        areas: Area[]
         prompt: string | null
         onto: Onto
       }
@@ -1578,6 +1593,11 @@ export type Wand = {
   /**  Whether the edge is soft. */
   antialias: boolean
 }
+
+/**  Where to look for a mark on a page. */
+export type Within =
+  /**  Near where it was marked. */
+  'place' | 'page'
 
 export const commands = {
   listProjects: () =>
@@ -1769,6 +1789,17 @@ export const commands = {
   /** Fills the area the marquee, the lasso, and the magic wand marked with `model` after `prompt`, or the inpainter's own prompt when there's none, as Photoshop's Generative Fill does with the model its bar shows; `None` while no area is marked. The model is this run's only, in the settings' place. */
   fill: (prompt: string | null, model: Inpainter) =>
     runner('fill', (options) => invoke<RunId | null>('fill', { prompt, model }, options)),
+  /** Starts a search for what the marked area holds, such as a site's mark or a running head; `false` when it's too small or too plain to be told by its look, so only its place can be cleared. */
+  seekRepeats: () =>
+    runner('seek_repeats', (options) => invoke<boolean>('seek_repeats', {}, options)),
+  /** Where `page` shows what the search last started is for: near the place it was marked at, recognised there or not, or anywhere. A page at a time, so the interface shows what's found so far, and stops by asking no more. */
+  findRepeats: (page: PageId, within: Within) =>
+    runner('find_repeats', (options) =>
+      invoke<Repeat[]>('find_repeats', { page, within }, options),
+    ),
+  /** Clears what the area last searched for holds from `repeats`, the places it was found at, with the settings' inpainter, as the Remove brush clears what it paints. The interface has only the places: each one's mask is that area's, moved and scaled there. */
+  clearRepeats: (repeats: Repeat[]) =>
+    runner('clear_repeats', (options) => invoke<RunId>('clear_repeats', { repeats }, options)),
   /** Drops the area the marquee, the lasso, and the magic wand marked, as Photoshop's Deselect does. */
   deselect: () => runner('deselect', (options) => invoke<null>('deselect', {}, options)),
 }

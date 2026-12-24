@@ -457,6 +457,22 @@
     "off": "關閉",
     "xhigh": "超高"
   },
+  "repeats": {
+    "anywhere": "頁面任意位置",
+    "badRange": "請輸入頁碼，例如 1-50, 60, 72-。專案共有 {{total}} 頁。",
+    "clear": "清除",
+    "find": "在其他頁面中尋找…",
+    "found": "在 {{total}} 頁中的 {{found}} 頁找到",
+    "match": "符合度 {{score}}%",
+    "place": "尋找位置",
+    "plain": "標記的區域過於單調，無法再次找到。請標記細節更多的內容。",
+    "progress": "已搜尋 {{done}} / {{total}} 頁",
+    "range": "頁碼範圍",
+    "recognised": "已辨識",
+    "same": "相同位置",
+    "title": "清除重複內容",
+    "unrecognised": "未辨識：請查看後再勾選"
+  },
   "settings": {
     "appearance": {
       "description": "調整工作區外觀，而不改變圖稿的算繪方式。",

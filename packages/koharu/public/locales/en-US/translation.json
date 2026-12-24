@@ -457,6 +457,22 @@
     "off": "Off",
     "xhigh": "Extra high"
   },
+  "repeats": {
+    "anywhere": "Anywhere on the page",
+    "badRange": "Type pages such as 1-50, 60, 72-. The project has {{total}} pages.",
+    "clear": "Clear",
+    "find": "Find on Other Pages…",
+    "found": "Found on {{found}} of {{total}} pages",
+    "match": "{{score}}% match",
+    "place": "Where to look",
+    "plain": "The marked area is too plain to find again. Mark something with more detail.",
+    "progress": "Searched {{done}} of {{total}} pages",
+    "range": "Page range",
+    "recognised": "Recognised",
+    "same": "Same place",
+    "title": "Clear Repeated Content",
+    "unrecognised": "Not recognised: look before ticking"
+  },
   "settings": {
     "appearance": {
       "description": "Match your workspace to the room without changing how artwork is rendered.",

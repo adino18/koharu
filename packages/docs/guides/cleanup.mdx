@@ -47,6 +47,34 @@ Inspect the result at normal reading size and high zoom. Look for glyph fragment
 
 To start a text over, delete its text block: its clean-up goes with it and the original lettering shows again.
 
+## Clear a mark from many pages
+
+A site's mark, a logo, or a running head comes back on page after page. Mark it once and clear it from all of them, before you run the pipeline: a mark that detection took for text already has a clean-up over it, which hides it from the search, and a translation.
+
+<Steps>
+  <Step title='Mark it on one page'>
+    Mark it with **Rectangular Marquee**, **Lasso**, or **Magic Wand**. Keep close to it, and pick a
+    page where it lies on plain paper if there is one: art inside the area is looked for too, and
+    makes the mark harder to find. Screentone does no harm.
+  </Step>
+  <Step title='Find it'>
+    Choose **Find on Other Pages…** in the bar below the area. **Same place** looks near where you
+    marked it, as far from the page's edges, which is where most marks are and where a faint one can
+    still be told. **Anywhere on the page** looks for it by its look all over each page, for a mark
+    that moves about. Choose **Entire project**, **Selected pages**, or **Page range**, and type
+    pages as for printing, such as `1-50, 60, 72-`, then press Enter. Pages show as they're
+    searched, and closing the dialog stops the search.
+  </Step>
+  <Step title='Check and clear'>
+    The pages it was recognised on are ticked and listed first, the least alike on top, each place
+    outlined. With **Same place**, the pages it wasn't recognised on follow, unticked, with the
+    place that would be cleared: look, and tick one only if the mark is there, as a page without it
+    has art in that place. A group's own checkbox ticks or unticks all of it. Then choose **Clear**.
+  </Step>
+</Steps>
+
+Each place is cleared as a **Remove** stroke is, with the inpainting model in **Settings → Pipeline**, and each page is one undo step. A page you don't tick is left as it is. A mark that is too plain, such as blank paper, screentone, or a line, can't be recognised, so only its place can be cleared, by ticking pages yourself. See-through lettering over changing art is recognised only at the same place, and not on every page; a mark whose lettering is drawn at another size on some pages may be missed too: tick those, or mark it again on one of them. Afterwards detection, OCR, and inpainting read the pages without the mark.
+
 ## Choose a model
 
 Choose the inpainting model in **Settings → Pipeline**. **LaMa** is the default and takes no prompt. **FLUX.3 Klein**, **Qwen-Image 2.1 Turbo**, **Qwen-Image 2.1 Uncensored**, and **Ideogram 4.6 dev** are generative alternatives that follow the **Prompt** there and need more memory and time. See [vision and inpainting models](/models/vision).

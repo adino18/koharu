@@ -1,13 +1,14 @@
 //! What a run inpaints: every block's mask, with the fill tiers run over the
-//! scan first, or a painted area over the page as the app draws it.
+//! scan first, or painted areas over the page as the app draws it.
 
 use std::collections::HashMap;
 
 use anyhow::Result;
 use image::{DynamicImage, GrayImage, Luma, RgbImage, imageops};
 use koharu_renderer::Renderer;
-use koharu_scene::{Content, Layer, LayerId, PageId, Project, Rect};
+use koharu_scene::{Content, Layer, LayerId, PageId, Project, Rect, Session};
 use kurbo::{BezPath, Shape as _};
+use parking_lot::Mutex;
 
 use super::{
     Cleanup, Target, Work,
@@ -40,18 +41,27 @@ pub(super) fn blocks(member: &Member) -> Result<Option<Work>> {
     }))
 }
 
-/// The painted area, all of it for the model, over its page as the app draws
-/// it but for its lettering: the clean-ups, paint, and fills already there
+/// The page's among `areas`, all of them for the model, a region each, over
+/// the page as the app draws it but for its lettering: the clean-ups, paint, and fills already there
 /// show, as Photoshop's Remove tool samples all layers, so another stroke
 /// builds on them. Text is left out, as Clip Studio Paint's tools that refer
 /// to other layers can leave out text layers, since it changes after and
 /// would stay baked into the fill. A page without a scan has nothing to fill.
-pub(super) fn area(member: &Member, area: &Area) -> Result<Option<Work>> {
-    let Some(image) = drawn(member)? else {
+pub(super) fn areas(member: &Member, areas: &[Area]) -> Result<Option<Work>> {
+    let Some(image) = drawn(&member.session, member.page, Renderer::get())? else {
         return Ok(None);
     };
     let (width, height) = image.dimensions();
-    let Some((rect, mask)) = painted(area, width, height) else {
+    let mut mask = GrayImage::new(width, height);
+    let rects: Vec<Rect> = areas
+        .iter()
+        .filter(|area| area.page == member.page)
+        .filter_map(|area| paint(&mut mask, area))
+        .collect();
+    let Some(rect) = (rects.iter().map(|&rect| kurbo::Rect::from(rect)))
+        .reduce(|all, rect| all.union(rect))
+        .and_then(|all| Rect::covering(all, width, height))
+    else {
         return Ok(None);
     };
     let limit =
@@ -59,8 +69,10 @@ pub(super) fn area(member: &Member, area: &Area) -> Result<Option<Work>> {
     Ok(Some(Work {
         image,
         mask,
-        regions: vec![Region { rect, panel: None }],
-        target: Target::Area { rect, mask: limit },
+        regions: (rects.into_iter())
+            .map(|rect| Region { rect, panel: None })
+            .collect(),
+        target: Target::Areas { rect, mask: limit },
         windows: Vec::new(),
     }))
 }
@@ -143,29 +155,33 @@ fn tiers(
     (mask, regions)
 }
 
-/// The page as the app draws it without its lettering, or `None` without a
+/// `page` as `renderer` draws it without its lettering, or `None` without a
 /// scan.
-fn drawn(member: &Member) -> Result<Option<RgbImage>> {
+pub(super) fn drawn(
+    session: &Mutex<Session>,
+    page: PageId,
+    renderer: &Renderer,
+) -> Result<Option<RgbImage>> {
     let frame = {
-        let session = member.session.lock();
+        let session = session.lock();
         let scanned = session
             .project()
-            .page(member.page)
+            .page(page)
             .is_ok_and(|page| page.background.is_some());
         if !scanned {
             return Ok(None);
         }
-        Renderer::get().render(&session, member.page)?.unlettered()
+        renderer.render(&session, page)?.unlettered()
     };
     Ok(Some(
         DynamicImage::ImageRgba8(frame.rasterize()?.image).to_rgb8(),
     ))
 }
 
-/// The area's pixels on a `width` by `height` page: the rectangle they cover
-/// and their mask over the page, or `None` when none land on it.
-fn painted(area: &Area, width: u32, height: u32) -> Option<(Rect, GrayImage)> {
-    let mut mask = GrayImage::new(width, height);
+/// Sets `area`'s pixels on `mask`, its page's, and gives the rectangle they
+/// cover, or `None` when none land on the page.
+fn paint(mask: &mut GrayImage, area: &Area) -> Option<Rect> {
+    let (width, height) = mask.dimensions();
     let (left, top) = (i64::from(area.rect.x), i64::from(area.rect.y));
     let mut covered: Option<kurbo::Rect> = None;
     for (at, value) in area.pixels.iter().enumerate() {
@@ -178,8 +194,7 @@ fn painted(area: &Area, width: u32, height: u32) -> Option<(Rect, GrayImage)> {
             covered = Some(covered.map_or(pixel, |covered| covered.union(pixel)));
         }
     }
-    let rect = Rect::covering(covered?, width, height)?;
-    Some((rect, mask))
+    Rect::covering(covered?, width, height)
 }
 
 /// Each block of the page and where it sits.
@@ -224,8 +239,7 @@ mod tests {
 
     use image::{ImageFormat, Rgb};
     use koharu_renderer::Gpu;
-    use koharu_scene::{Edit, Hash, Op, Session};
-    use parking_lot::Mutex;
+    use koharu_scene::{Edit, Hash, Op};
     use petgraph::stable_graph::NodeIndex;
     use serde_json::json;
     use tokio_util::sync::CancellationToken;
@@ -305,18 +319,24 @@ mod tests {
             cancel: CancellationToken::new(),
             started: Default::default(),
         };
-        let area = Area {
+        let half = |x| Area {
+            page,
             rect: Rect {
-                x: 0,
+                x,
                 y: 0,
-                width: 128,
+                width: 40,
                 height: 64,
             },
-            pixels: vec![255; 128 * 64],
+            pixels: vec![255; 40 * 64],
         };
-        let work = super::area(&member, &area)
-            .expect("the area read")
+        let work = areas(&member, &[half(0), half(88)])
+            .expect("the areas read")
             .expect("work on a page with a scan");
+        let Target::Areas { rect, mask } = &work.target else {
+            panic!("the areas' work");
+        };
+        assert_eq!((work.regions.len(), rect.width), (2, 128), "a region each");
+        assert_eq!(mask.get_pixel(64, 32).0, [0], "nothing between them");
         assert_eq!(work.image.get_pixel(32, 32).0, [0; 3], "the paint shows");
         assert_eq!(dark(&work.image, 64), 0, "the translation is left out");
     }

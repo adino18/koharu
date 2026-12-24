@@ -457,6 +457,22 @@
     "off": "Desativado",
     "xhigh": "Muito alto"
   },
+  "repeats": {
+    "anywhere": "Em qualquer lugar da página",
+    "badRange": "Digite páginas como 1-50, 60, 72-. O projeto tem {{total}} páginas.",
+    "clear": "Limpar",
+    "find": "Procurar em outras páginas…",
+    "found": "Encontrado em {{found}} de {{total}} páginas",
+    "match": "{{score}}% de correspondência",
+    "place": "Onde procurar",
+    "plain": "A área marcada é uniforme demais para ser encontrada de novo. Marque algo com mais detalhes.",
+    "progress": "Páginas verificadas: {{done}} de {{total}}",
+    "range": "Intervalo de páginas",
+    "recognised": "Reconhecidas",
+    "same": "Mesmo lugar",
+    "title": "Limpar conteúdo repetido",
+    "unrecognised": "Não reconhecidas: confira antes de marcar"
+  },
   "settings": {
     "appearance": {
       "description": "Adapte o espaço de trabalho ao ambiente sem alterar a renderização da arte.",

@@ -1,5 +1,5 @@
-//! The ops a run writes: each block's clean-up, or the area's raster and its
-//! mask, or the area of the layers it goes onto, with the C2PA action
+//! The ops a run writes: each block's clean-up, or the page's areas' raster
+//! and its mask, or the areas of the layers they go onto, with the C2PA action
 //! recording what made them.
 
 use anyhow::{Context as _, Result};
@@ -19,7 +19,7 @@ use crate::{
     stages::{action, writable},
 };
 
-/// The ops for `work`; an area's goes `to` where it says, a new layer named
+/// The ops for `work`; the areas' go `to` where it says, a new layer named
 /// `name`, and `made` is the model's action.
 pub(super) fn ops(
     session: &Session,
@@ -42,7 +42,7 @@ pub(super) fn ops(
             .filter(|cleanup| current(project, cleanup))
             .flat_map(|cleanup| cleaned(cleanup, &image, &windows, made))
             .collect()),
-        Target::Area { rect, mask } => {
+        Target::Areas { rect, mask } => {
             let area = Redrawn {
                 session,
                 page,
@@ -147,7 +147,7 @@ fn pixels(cleanup: &Cleanup, image: &RgbImage, windows: &[(Window, RgbImage)]) -
     }
 }
 
-/// An area's result: `image` over the page pixels `rect` where `mask` is set,
+/// A page's areas' result: `image` over the page pixels `rect` where `mask` is set,
 /// and the action recording what made it.
 struct Redrawn<'a> {
     session: &'a Session,
@@ -160,14 +160,13 @@ struct Redrawn<'a> {
 
 impl Redrawn<'_> {
     /// The ops adding it on top of the page as a raster named after its
-    /// prompt, with the area as its mask: an edit model's whole window, or
-    /// what's in the area.
+    /// prompt, with the areas as its mask: an edit model's whole window, or
+    /// what's in the areas when several windows drew them.
     fn alone(&self, name: &str, windows: &[(Window, RgbImage)]) -> Result<Vec<Op>> {
         let project = self.session.project();
         let Ok(page) = project.page(self.page) else {
             return Ok(Vec::new());
         };
-        // An area is one region, so an edit model drew it in one window.
         let (rect, pixels) = match windows {
             [(window, drawn)] => (window.rect, opaque(drawn)),
             _ => (self.rect, opaque(&cut(self.image, self.rect))),
@@ -362,7 +361,7 @@ mod tests {
                 image: RgbImage::from_pixel(64, 64, Rgb([0, 0, 255])),
                 mask: GrayImage::new(64, 64),
                 regions: Vec::new(),
-                target: Target::Area {
+                target: Target::Areas {
                     rect,
                     mask: area.clone(),
                 },
@@ -439,7 +438,7 @@ mod tests {
                 image: RgbImage::from_pixel(64, 64, Rgb([0, 0, 255])),
                 mask: GrayImage::new(64, 64),
                 regions: Vec::new(),
-                target: Target::Area {
+                target: Target::Areas {
                     rect,
                     mask: GrayImage::from_pixel(24, 8, Luma([255])),
                 },

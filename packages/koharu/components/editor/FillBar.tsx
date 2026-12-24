@@ -1,11 +1,12 @@
 'use client'
 
-import { Sparkles, X } from 'lucide-react'
+import { SearchX, Sparkles, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Choice } from '@/components/controls/Choice'
 import { ContextBar } from '@/components/editor/ContextBar'
+import { RepeatsDialog } from '@/components/editor/RepeatsDialog'
 import { inpainters } from '@/lib/models'
 import { send, usePreferences, useSavePreferences } from '@/lib/queries'
 import { useKeyboard } from '@/lib/shortcuts'
@@ -20,10 +21,10 @@ const TOOLS: CanvasTool[] = ['marquee', 'lasso', 'magic_wand']
 
 /** Generative Fill for the area the marquee, the lasso, and the magic wand marked, in a bar below
  * it, as Photoshop's Contextual Task Bar offers it below a selection: the model it draws with,
- * what to draw there, Generate, and Deselect. The model is the fill's own, saved as
- * `[pipeline.inpainter] fill`, apart from the one that cleans pages; Generate fills the area with
- * it after the prompt, or with the inpainter's own prompt when it's empty. LaMa takes no prompt,
- * so with it the bar has none. */
+ * what to draw there, Generate, a search for what the area marks on other pages, to clear it there
+ * too, and Deselect. The model is the fill's own, saved as `[pipeline.inpainter] fill`, apart from
+ * the one that cleans pages; Generate fills the area with it after the prompt, or with the
+ * inpainter's own prompt when it's empty. LaMa takes no prompt, so with it the bar has none. */
 export function FillBar() {
   const { t } = useTranslation()
   const area = useKoharuStore((state) => state.area)
@@ -33,6 +34,8 @@ export function FillBar() {
   const keyboard = useKeyboard()
   // Kept after Generate, to fill again with it, as Photoshop keeps it.
   const [prompt, setPrompt] = useState('')
+  const [finding, setFinding] = useState(false)
+  if (finding) return <RepeatsDialog onClose={() => setFinding(false)} />
   if (!area || !preferences || !TOOLS.includes(tool)) return null
 
   const pipeline = preferences.pipeline
@@ -72,6 +75,16 @@ export function FillBar() {
       <Button type='button' size='sm' className='h-7 text-[11px]' onClick={generate}>
         <Sparkles />
         {t('fill.generate')}
+      </Button>
+      <Button
+        type='button'
+        variant='ghost'
+        size='sm'
+        className='h-7 text-[11px]'
+        onClick={() => setFinding(true)}
+      >
+        <SearchX />
+        {t('repeats.find')}
       </Button>
       <Tooltip>
         <TooltipTrigger

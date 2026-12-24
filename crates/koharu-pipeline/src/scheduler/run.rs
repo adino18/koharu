@@ -17,7 +17,7 @@ use tokio_util::sync::CancellationToken;
 
 use super::Mode;
 use crate::{
-    Error, PipelineConfig, Request, Result, RunId, Stage, Target,
+    Error, Onto, PipelineConfig, Request, Result, RunId, Stage, Target,
     stages::{detect, inpaint::AreaWork, translate},
 };
 
@@ -27,7 +27,7 @@ pub(crate) struct Run {
     pub(super) session: Arc<Mutex<Session>>,
     pub(super) project: ProjectId,
     pub(super) config: Arc<PipelineConfig>,
-    pub(super) area: Option<Arc<AreaWork>>,
+    pub(super) areas: Option<Arc<AreaWork>>,
     pub(super) graph: StableDiGraph<Job, ()>,
     pub(super) cancel: CancellationToken,
     _awake: Awake,
@@ -49,7 +49,7 @@ type Stages = BTreeMap<Stage, Option<Arc<[LayerId]>>>;
 pub(crate) struct Plan {
     mode: Mode,
     pages: Vec<(PageId, Stages)>,
-    area: Option<Arc<AreaWork>>,
+    areas: Option<Arc<AreaWork>>,
 }
 
 impl Plan {
@@ -90,7 +90,7 @@ impl Plan {
             Ok(Self {
                 mode: Mode::Batch,
                 pages,
-                area: None,
+                areas: None,
             })
         };
         Ok(match &request.target {
@@ -121,36 +121,50 @@ impl Plan {
                             Some((page.id, every(Some(held.remove(&page.id)?.into()))))
                         })
                         .collect(),
-                    area: None,
+                    areas: None,
                 }
             }
-            Target::Area {
-                page,
-                area,
+            Target::Areas {
+                areas,
                 prompt,
                 onto,
             } => {
                 if stages.iter().ne([Stage::Inpaint].iter()) {
                     return Err(Error::invalid("an area takes inpainting only"));
                 }
-                project.page(*page)?;
-                if area.pixels.len() != area.rect.width as usize * area.rect.height as usize {
-                    return Err(Error::invalid(format!(
-                        "the area has {} pixels for a {}×{} rectangle",
-                        area.pixels.len(),
-                        area.rect.width,
-                        area.rect.height
-                    )));
+                for area in areas {
+                    project.page(area.page)?;
+                    if area.pixels.len() != area.rect.width as usize * area.rect.height as usize {
+                        return Err(Error::invalid(format!(
+                            "the area has {} pixels for a {}×{} rectangle",
+                            area.pixels.len(),
+                            area.rect.width,
+                            area.rect.height
+                        )));
+                    }
+                }
+                let on: BTreeSet<PageId> = areas.iter().map(|area| area.page).collect();
+                if matches!(onto, Onto::Layer(_)) && on.len() > 1 {
+                    return Err(Error::invalid("a layer takes the areas of its page only"));
                 }
                 let prompt = prompt
                     .as_deref()
                     .map(str::trim)
                     .filter(|prompt| !prompt.is_empty());
                 Self {
-                    mode: Mode::Interactive,
-                    pages: vec![(*page, every(None))],
-                    area: Some(Arc::new(AreaWork {
-                        area: area.clone(),
+                    // A stroke's or a fill's result is waited for; many
+                    // pages' are a batch, as a run on those pages is.
+                    mode: match on.len() {
+                        0 | 1 => Mode::Interactive,
+                        _ => Mode::Batch,
+                    },
+                    pages: project
+                        .pages()
+                        .filter(|page| on.contains(&page.id))
+                        .map(|page| (page.id, every(None)))
+                        .collect(),
+                    areas: Some(Arc::new(AreaWork {
+                        areas: areas.clone(),
                         prompt: prompt.map(str::to_owned),
                         onto: *onto,
                     })),
@@ -272,7 +286,7 @@ impl Run {
             session,
             project,
             config: Arc::new(config),
-            area: plan.area,
+            areas: plan.areas,
             graph,
             cancel: CancellationToken::new(),
             _awake: keep_awake(),
@@ -288,7 +302,7 @@ mod tests {
     use serde_json::{Value, json};
 
     use super::*;
-    use crate::{Area, Onto};
+    use crate::Area;
 
     /// A project `ops` make, in a folder removed with it.
     fn project(ops: Vec<Op>) -> anyhow::Result<(tempfile::TempDir, Session)> {
@@ -341,20 +355,7 @@ mod tests {
         assert_eq!(found.pages.len(), 1);
         assert_eq!(found.pages[0].0, page);
 
-        let area = Target::Area {
-            page,
-            area: Area {
-                rect: Rect {
-                    x: 0,
-                    y: 0,
-                    width: 2,
-                    height: 1,
-                },
-                pixels: vec![255, 0],
-            },
-            prompt: None,
-            onto: Onto::New,
-        };
+        let area = areas(&[page], Onto::New);
         assert!(plan(&session, &request(area.clone(), &[Stage::Translate])).is_err());
         assert!(plan(&session, &request(area.clone(), &[Stage::Inpaint])).is_ok());
         for target in [blocks, area] {
@@ -364,6 +365,48 @@ mod tests {
             };
             assert!(plan(&session, &skipping).is_err());
         }
+        Ok(())
+    }
+
+    /// A painted pixel on each of `pages`.
+    fn areas(pages: &[PageId], onto: Onto) -> Target {
+        let rect = Rect {
+            x: 0,
+            y: 0,
+            width: 2,
+            height: 1,
+        };
+        let areas = pages.iter().map(|&page| Area {
+            page,
+            rect,
+            pixels: vec![255, 0],
+        });
+        Target::Areas {
+            areas: areas.collect(),
+            prompt: None,
+            onto,
+        }
+    }
+
+    /// A page's areas are one job, whatever order they come in; one page's go
+    /// first, as a stroke's result is waited for, and several pages' in line.
+    #[test]
+    fn areas_run_a_page_at_a_time() -> anyhow::Result<()> {
+        let (_dir, session) = pages()?;
+        let project = session.project();
+        let on: Vec<PageId> = project.pages().map(|page| page.id).collect();
+        let several = [on[1], on[0], on[1]];
+        let on_pages = |pages: &[PageId], onto| {
+            plan(&session, &request(areas(pages, onto), &[Stage::Inpaint]))
+        };
+        let many = on_pages(&several, Onto::Shown)?;
+        assert_eq!(planned(&session, &many), ["0 inpaint *", "1 inpaint *"]);
+        assert_eq!((many.steps(), many.mode), (2, Mode::Batch));
+        let one = on_pages(&several[2..], Onto::Shown)?;
+        assert_eq!((one.steps(), one.mode), (1, Mode::Interactive));
+        let layer = Onto::Layer(project.blocks(on[1])?[0].0);
+        assert!(on_pages(&several[2..], layer).is_ok());
+        assert!(on_pages(&several, layer).is_err());
         Ok(())
     }
 

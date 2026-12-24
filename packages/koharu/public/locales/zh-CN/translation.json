@@ -457,6 +457,22 @@
     "off": "关闭",
     "xhigh": "超高"
   },
+  "repeats": {
+    "anywhere": "页面任意位置",
+    "badRange": "请输入页码，例如 1-50, 60, 72-。项目共有 {{total}} 页。",
+    "clear": "清除",
+    "find": "在其他页面中查找…",
+    "found": "在 {{total}} 页中的 {{found}} 页找到",
+    "match": "匹配度 {{score}}%",
+    "place": "查找位置",
+    "plain": "标记的区域过于单调，无法再次找到。请标记细节更多的内容。",
+    "progress": "已搜索 {{done}} / {{total}} 页",
+    "range": "页码范围",
+    "recognised": "已识别",
+    "same": "相同位置",
+    "title": "清除重复内容",
+    "unrecognised": "未识别：请查看后再勾选"
+  },
   "settings": {
     "appearance": {
       "description": "调整工作区外观，而不改变图稿的渲染方式。",

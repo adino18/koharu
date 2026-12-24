@@ -457,6 +457,22 @@
     "off": "Kapalı",
     "xhigh": "Çok yüksek"
   },
+  "repeats": {
+    "anywhere": "Sayfanın herhangi bir yeri",
+    "badRange": "1-50, 60, 72- gibi sayfalar yazın. Projede {{total}} sayfa var.",
+    "clear": "Temizle",
+    "find": "Diğer Sayfalarda Bul…",
+    "found": "{{total}} sayfanın {{found}} tanesinde bulundu",
+    "match": "%{{score}} eşleşme",
+    "place": "Aranacak yer",
+    "plain": "İşaretlenen alan yeniden bulunamayacak kadar düz. Daha ayrıntılı bir şey işaretleyin.",
+    "progress": "{{total}} sayfanın {{done}} tanesi arandı",
+    "range": "Sayfa aralığı",
+    "recognised": "Tanınanlar",
+    "same": "Aynı yer",
+    "title": "Yinelenen İçeriği Temizle",
+    "unrecognised": "Tanınmayanlar: işaretlemeden önce bakın"
+  },
   "settings": {
     "appearance": {
       "description": "Çizimin işlenişini değiştirmeden çalışma alanını ortamınıza uyarlayın.",

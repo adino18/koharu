@@ -562,7 +562,15 @@ function PageActions({
 }
 
 /** The page as it renders, fetched again when `version` changes. */
-function PageThumbnail({ page, version, label }: { page: string; version: string; label: string }) {
+export function PageThumbnail({
+  page,
+  version,
+  label,
+}: {
+  page: string
+  version: string
+  label: string
+}) {
   const { t } = useTranslation()
   const [source, setSource] = useState<string | null>(null)
   // Read once the page settles, not on every change of a stroke or a drag.

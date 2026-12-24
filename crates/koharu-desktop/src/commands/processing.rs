@@ -2,7 +2,11 @@
 
 use std::{collections::BTreeSet, sync::Arc};
 
-use koharu_pipeline::{Area, Event, Inpainter, Onto, PipelineConfig, RunId, Stage, Target};
+use anyhow::Context as _;
+use koharu_pipeline::{
+    Area, Event, Inpainter, Onto, PipelineConfig, Repeat, RunId, Search, Stage, Target, Within,
+};
+use koharu_scene::PageId;
 use tauri::State;
 
 use super::Result;
@@ -38,9 +42,8 @@ pub async fn fill(
     };
     let mut config = koharu_config::get::<PipelineConfig>()?;
     config.inpainter.model = model;
-    let target = Target::Area {
-        page,
-        area: Area { rect, pixels },
+    let target = Target::Areas {
+        areas: vec![Area { page, rect, pixels }],
         prompt,
         onto: Onto::New,
     };
@@ -50,6 +53,68 @@ pub async fn fill(
         false,
         Some(config),
     )?))
+}
+
+/// Starts a search for what the marked area holds, such as a site's mark or a
+/// running head; `false` when it's too small or too plain to be told by its
+/// look, so only its place can be cleared.
+#[tauri::command]
+#[specta::specta]
+pub async fn seek_repeats(app: State<'_, Arc<App>>) -> Result<bool> {
+    let marked = app.screen.area().await.ok().flatten();
+    let (page, rect, pixels) = marked.context("no area is marked")?;
+    let area = Area { page, rect, pixels };
+    let session = app.session()?;
+    let (sought, held) = (area.clone(), Arc::clone(&session));
+    let search = tokio::task::spawn_blocking(move || Search::new(&held, sought)).await??;
+    let search = Arc::new(search.context("the marked page has no scan")?);
+    {
+        let mut project = app.project.lock();
+        let open = (project.as_mut()).filter(|open| Arc::ptr_eq(&open.session, &session));
+        let open = open.context("the project closed")?;
+        open.sought = Some(area);
+        open.search = Some(Arc::clone(&search));
+    }
+    Ok(tokio::task::spawn_blocking(move || search.telling()).await?)
+}
+
+/// Where `page` shows what the search last started is for: near the place it
+/// was marked at, recognised there or not, or anywhere. A page at a time, so
+/// the interface shows what's found so far, and stops by asking no more.
+#[tauri::command]
+#[specta::specta]
+pub async fn find_repeats(
+    app: State<'_, Arc<App>>,
+    page: PageId,
+    within: Within,
+) -> Result<Vec<Repeat>> {
+    let (session, search) = {
+        let project = app.project.lock();
+        let open = project.as_ref().context("no project is open")?;
+        let search = open.search.clone().context("nothing was searched for")?;
+        (Arc::clone(&open.session), search)
+    };
+    Ok(tokio::task::spawn_blocking(move || search.on(&session, page, within)).await??)
+}
+
+/// Clears what the area last searched for holds from `repeats`, the places it
+/// was found at, with the settings' inpainter, as the Remove brush clears what
+/// it paints. The interface has only the places: each one's mask is that
+/// area's, moved and scaled there.
+#[tauri::command]
+#[specta::specta]
+pub fn clear_repeats(app: State<'_, Arc<App>>, repeats: Vec<Repeat>) -> Result<RunId> {
+    let sought = (app.project.lock().as_ref()).and_then(|project| project.sought.clone());
+    let area = sought.context("nothing was searched for")?;
+    let target = Target::Areas {
+        areas: repeats
+            .iter()
+            .map(|repeat| area.moved(repeat.page, repeat.rect))
+            .collect(),
+        prompt: None,
+        onto: Onto::Shown,
+    };
+    Ok(app.process(target, BTreeSet::from([Stage::Inpaint]), false, None)?)
 }
 
 /// Stops every run, running and queued; what they finished stays.

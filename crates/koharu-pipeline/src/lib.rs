@@ -18,7 +18,7 @@ pub use pipeline::Pipeline;
 pub use request::{Area, Onto, Request, Stage, Target};
 pub use stages::{
     detect::{Detector, DetectorConfig, Thresholds},
-    inpaint::{Inpainter, InpainterConfig},
+    inpaint::{Inpainter, InpainterConfig, Repeat, Search, Within},
     recognize::{Recognizer, RecognizerConfig},
     translate::TranslatorConfig,
 };

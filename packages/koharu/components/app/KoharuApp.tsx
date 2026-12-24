@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 
+import { Cover } from '@/components/app/Cover'
 import { TitleBar } from '@/components/app/TitleBar'
 import { Editor } from '@/components/editor/Editor'
 import { SettingsPage } from '@/components/preferences/SettingsPage'
@@ -34,6 +35,7 @@ export function KoharuApp() {
     >
       <TitleBar />
       {settingsOpen ? <SettingsPage /> : project ? <Editor /> : <StartView />}
+      <Cover />
     </div>
   )
 }

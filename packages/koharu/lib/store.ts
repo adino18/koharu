@@ -23,6 +23,8 @@ import type {
 } from '@koharu/ipc/protocol'
 
 export type CanvasTool = Tool
+/** The tools whose selection a bar follows; a brush's settings are on the tool rail. */
+export const selectionTools: readonly CanvasTool[] = ['select', 'direct_select', 'text']
 export const MIN_BRUSH_DIAMETER = 1
 export function maxBrushDiameter(size: Size): number {
   // Assume that for all sizes below 2048 width, 128 is sufficient.
@@ -131,6 +133,8 @@ interface KoharuStore {
   galleryOpen: boolean
   /** Whether the main window reads the open project, not edits it. */
   reading: boolean
+  /** Whether the cover hides everything in the window. */
+  hidden: boolean
   /** How far an extension's chapter loading into the open project went. */
   loading: Loading | null
   selectPages: (pages: PageId[]) => void
@@ -152,6 +156,7 @@ interface KoharuStore {
   setHistoryOpen: (open: boolean) => void
   setGalleryOpen: (open: boolean) => void
   setReading: (reading: boolean) => void
+  setHidden: (hidden: boolean) => void
   selectLayers: (layers: LayerId[]) => void
   setTool: (tool: CanvasTool) => void
   setBrush: (brush: CanvasBrush) => void
@@ -200,6 +205,7 @@ export const useKoharuStore = create<KoharuStore>()(
       historyOpen: false,
       galleryOpen: false,
       reading: false,
+      hidden: false,
       loading: null,
       selectPages: (selectedPages) => set({ selectedPages: [...new Set(selectedPages)] }),
       setPageFilter: (pageFilter) => set({ pageFilter }),
@@ -221,6 +227,7 @@ export const useKoharuStore = create<KoharuStore>()(
       setHistoryOpen: (historyOpen) => set({ historyOpen }),
       setGalleryOpen: (galleryOpen) => set({ galleryOpen }),
       setReading: (reading) => set({ reading }),
+      setHidden: (hidden) => set({ hidden }),
       selectLayers: (selectedLayers) => set({ selectedLayers: [...new Set(selectedLayers)] }),
       setTool: (tool) => set({ tool }),
       setBrush: (brush) => set({ brush }),

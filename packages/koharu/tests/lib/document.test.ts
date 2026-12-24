@@ -64,6 +64,7 @@ describe('layerActions', () => {
       lock: [],
       unlock: [],
       remove: [],
+      arrange: null,
     })
     expect(layerActions(page, ['aside', 'said', 'balloon', 'inner', 'held', 'panel'])).toEqual({
       blocks: ['said', 'aside'],
@@ -72,6 +73,7 @@ describe('layerActions', () => {
       lock: ['balloon'],
       unlock: ['panel', 'held'],
       remove: ['balloon'],
+      arrange: null,
     })
   })
 })

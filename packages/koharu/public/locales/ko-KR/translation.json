@@ -42,6 +42,21 @@
     "using": "{{tool}} 사용 중",
     "working": "작업 중…"
   },
+  "arrange": {
+    "title": "정돈",
+    "bringToFront": "맨 앞으로 가져오기",
+    "bringForward": "앞으로 가져오기",
+    "sendBackward": "뒤로 보내기",
+    "sendToBack": "맨 뒤로 보내기",
+    "overlapping": "겹치는 항목(앞에서 뒤 순서)",
+    "inFrontOf": "이 항목 앞에 놓기",
+    "behind": "이 항목 뒤에 놓기",
+    "inFrontOfNamed": "{{name}} 앞에 놓기",
+    "behindNamed": "{{name}} 뒤에 놓기",
+    "alone": "페이지에서 겹치는 항목이 없습니다.",
+    "locked": "잠겨 있어 이동할 수 없습니다.",
+    "reorders": "텍스트를 읽는 순서도 바뀝니다"
+  },
   "canvas": {
     "empty": "시작할 페이지를 선택하세요.",
     "moveBar": "막대 이동",
@@ -166,6 +181,10 @@
     "seeAll": "모두 보기",
     "title": "갤러리",
     "yourSeries": "내 시리즈"
+  },
+  "hidden": {
+    "title": "콘텐츠를 숨겼습니다",
+    "show": "다시 표시"
   },
   "history": {
     "close": "작업 내역 닫기",
@@ -358,6 +377,7 @@
     "github": "GitHub",
     "grid": "격자",
     "help": "도움말",
+    "hideContent": "콘텐츠 숨기기",
     "history": "작업 내역",
     "import": "페이지 가져오기",
     "original": "원본 보기",

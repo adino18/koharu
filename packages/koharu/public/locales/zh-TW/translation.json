@@ -42,6 +42,21 @@
     "using": "正在使用 {{tool}}",
     "working": "正在工作…"
   },
+  "arrange": {
+    "title": "排列順序",
+    "bringToFront": "移至最前",
+    "bringForward": "前移",
+    "sendBackward": "後移",
+    "sendToBack": "移至最後",
+    "overlapping": "與其重疊的內容（由前到後）",
+    "inFrontOf": "放到它前面",
+    "behind": "放到它後面",
+    "inFrontOfNamed": "放到 {{name}} 前面",
+    "behindNamed": "放到 {{name}} 後面",
+    "alone": "頁面上沒有與其重疊的內容。",
+    "locked": "已鎖定，無法移動。",
+    "reorders": "同時會改變文字的閱讀順序"
+  },
   "canvas": {
     "empty": "請選擇頁面以開始。",
     "moveBar": "移動工具列",
@@ -166,6 +181,10 @@
     "seeAll": "查看全部",
     "title": "圖庫",
     "yourSeries": "你的系列"
+  },
+  "hidden": {
+    "title": "內容已隱藏",
+    "show": "重新顯示"
   },
   "history": {
     "close": "關閉步驟記錄",
@@ -358,6 +377,7 @@
     "github": "GitHub",
     "grid": "格點",
     "help": "說明",
+    "hideContent": "隱藏內容",
     "history": "步驟記錄",
     "import": "匯入頁面",
     "original": "顯示原圖",

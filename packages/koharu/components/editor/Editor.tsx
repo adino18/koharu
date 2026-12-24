@@ -31,7 +31,7 @@ export function Editor() {
   const drop = useEffectEvent((paths: string[]) => importPages({ paths }))
   useEffect(() => {
     const unlisten = getCurrentWindow().onDragDropEvent(({ payload }) => {
-      if (payload.type === 'drop') drop(payload.paths)
+      if (payload.type === 'drop' && !useKoharuStore.getState().hidden) drop(payload.paths)
     })
     return () => void unlisten.then((stop) => stop())
   }, [])

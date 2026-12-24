@@ -10,6 +10,7 @@ import { useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { AboutDialog } from '@/components/app/AboutDialog'
+import { HideButton } from '@/components/app/Cover'
 import { checkForUpdates } from '@/components/app/Updater'
 import { useMacOS, WindowControls } from '@/components/app/WindowChrome'
 import { Choice } from '@/components/controls/Choice'
@@ -108,6 +109,7 @@ export function TitleBar() {
   const settingsOpen = useKoharuStore((state) => state.settingsOpen)
   const reading = useKoharuStore((state) => state.reading)
   const setReading = useKoharuStore((state) => state.setReading)
+  const setHidden = useKoharuStore((state) => state.setHidden)
   // Undo, Redo, Select All Layers and Delete act on the editor's page, Paste shows the page it
   // adds there, and the View menu changes how the editor shows it, so, as their shortcuts, only
   // while it shows. The reader draws its pages on the same canvas, fit and as they are.
@@ -391,6 +393,11 @@ export function TitleBar() {
               >
                 {t('menu.history')}
               </MenubarCheckboxItem>
+              <MenubarSeparator />
+              <MenubarItem onClick={() => setHidden(true)}>
+                {t('menu.hideContent')}
+                <KeyShortcut shortcut='hide' />
+              </MenubarItem>
             </MenubarContent>
           </MenubarMenu>
 
@@ -470,6 +477,7 @@ export function TitleBar() {
             ))}
           </ToggleGroup>
         )}
+        <HideButton />
         {!macOS && <WindowControls />}
       </header>
       <AboutDialog open={aboutOpen} onOpenChange={setAboutOpen} />

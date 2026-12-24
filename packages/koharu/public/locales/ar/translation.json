@@ -42,6 +42,21 @@
     "using": "يستخدم {{tool}}",
     "working": "جارٍ العمل..."
   },
+  "arrange": {
+    "title": "ترتيب",
+    "bringToFront": "إحضار إلى المقدمة",
+    "bringForward": "إحضار إلى الأمام",
+    "sendBackward": "إرسال إلى الخلف",
+    "sendToBack": "إرسال إلى الخلفية",
+    "overlapping": "ما تتداخل معه، من الأمام إلى الخلف",
+    "inFrontOf": "ضعها أمامه",
+    "behind": "ضعها خلفه",
+    "inFrontOfNamed": "ضعها أمام {{name}}",
+    "behindNamed": "ضعها خلف {{name}}",
+    "alone": "لا تتداخل مع أي شيء في الصفحة.",
+    "locked": "الطبقة مقفلة ولا يمكن نقلها.",
+    "reorders": "يغيّر أيضًا ترتيب قراءة النصوص"
+  },
   "canvas": {
     "empty": "اختر صفحة للبدء.",
     "moveBar": "نقل الشريط",
@@ -166,6 +181,10 @@
     "seeAll": "عرض الكل",
     "title": "المعرض",
     "yourSeries": "سلاسلك"
+  },
+  "hidden": {
+    "title": "المحتوى مخفي",
+    "show": "إظهار مجددًا"
   },
   "history": {
     "close": "إغلاق السجل",
@@ -358,6 +377,7 @@
     "github": "GitHub",
     "grid": "الشبكة",
     "help": "مساعدة",
+    "hideContent": "إخفاء المحتوى",
     "history": "السجل",
     "import": "استيراد الصفحات",
     "original": "إظهار الأصل",

@@ -2,6 +2,7 @@
 
 import {
   commands,
+  type Arrange,
   type Change,
   type CharStyle,
   type Face,
@@ -87,6 +88,13 @@ export function moveLayers(moves: Move[]): Promise<Change> {
     'move_layer',
     moves.map(({ layer, parent, index }) => ({ op: 'move_layer', layer, parent, index })),
   )
+}
+
+/** Puts a layer in front of or behind what it overlaps on the page. The desktop finds the moves, as
+ * it knows what the page draws. */
+export async function arrange(layer: LayerId, to: Arrange): Promise<void> {
+  await endPreview()
+  await commands.arrange(layer, to)
 }
 
 /** A text layer's text, or a block's translation. */

@@ -4,7 +4,8 @@
 
 use std::sync::Arc;
 
-use koharu_scene::{Answer, Change, Edit, Query};
+use koharu_canvas::{Arrange, Arrangement};
+use koharu_scene::{Answer, Change, Edit, LayerId, Query};
 use tauri::State;
 
 use super::Result;
@@ -34,6 +35,26 @@ pub async fn edit(app: State<'_, Arc<App>>, edit: Edit) -> Result<Change> {
 pub async fn preview(app: State<'_, Arc<App>>, edit: Option<Edit>) -> Result<()> {
     let app = Arc::clone(&app);
     Ok(tokio::task::spawn_blocking(move || app.preview(edit)).await??)
+}
+
+/// The layer among what it overlaps on the page shown, front to back; none
+/// for what isn't a layer of the page's own.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_arrangement(
+    app: State<'_, Arc<App>>,
+    layer: LayerId,
+) -> Result<Option<Arrangement>> {
+    let app = Arc::clone(&app);
+    Ok(tokio::task::spawn_blocking(move || app.arrangement(layer)).await??)
+}
+
+/// Puts the layer in front of or behind what it overlaps, as one undo step.
+#[tauri::command]
+#[specta::specta]
+pub async fn arrange(app: State<'_, Arc<App>>, layer: LayerId, to: Arrange) -> Result<()> {
+    let app = Arc::clone(&app);
+    Ok(tokio::task::spawn_blocking(move || app.arrange(layer, to)).await??)
 }
 
 #[tauri::command]

@@ -2,6 +2,7 @@
 //! pointer events into edits for the host to apply.
 
 mod area;
+mod arrange;
 mod canvas;
 mod control;
 mod draw;
@@ -16,6 +17,7 @@ mod tools;
 mod typing;
 mod view;
 
+pub use arrange::{Arrange, Arrangement, Overlapping};
 pub use canvas::{Canvas, Facing, Side};
 pub use effect::{Effect, Notice};
 pub use kurbo::{Point, Rect, Size, TranslateScale, Vec2};

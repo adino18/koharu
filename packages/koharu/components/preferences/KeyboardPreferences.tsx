@@ -10,6 +10,7 @@ import {
   PreferenceRow,
   PreferenceSection,
 } from '@/components/preferences/PreferenceFields'
+import { arranges } from '@/lib/document'
 import { keyOf, toolKeys, useKeyboard, type Shortcut } from '@/lib/shortcuts'
 import { useKoharuStore } from '@/lib/store'
 import type { Tool } from '@koharu/ipc/protocol'
@@ -47,6 +48,11 @@ const names: Record<Shortcut, ParseKeys> = {
   snap: 'menu.snapToGrid',
   layers: 'settings.keyboard.layers',
   goToPage: 'status.goToPage',
+  hide: 'menu.hideContent',
+  bringToFront: 'arrange.bringToFront',
+  bringForward: 'arrange.bringForward',
+  sendBackward: 'arrange.sendBackward',
+  sendToBack: 'arrange.sendToBack',
   bold: 'inspector.fontStyles.bold',
   italic: 'inspector.fontStyles.italic',
   biggerType: 'settings.keyboard.biggerType',
@@ -79,8 +85,10 @@ const groups: [ParseKeys, Shortcut[]][] = [
       'snap',
       'layers',
       'goToPage',
+      'hide',
     ],
   ],
+  ['arrange.title', [...arranges]],
   [
     'settings.keyboard.text',
     [
@@ -179,6 +187,7 @@ export function KeyboardPreferences() {
                   type='button'
                   variant='outline'
                   aria-pressed={listening}
+                  data-recording={listening}
                   className={cn(
                     'h-8 min-w-32 justify-start px-3 text-[12px] font-normal',
                     (listening || label === undefined) && 'text-muted-foreground',

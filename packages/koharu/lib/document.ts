@@ -1,4 +1,4 @@
-import type { Layer, LayerId, Text } from '@koharu/ipc/protocol'
+import type { Arrangement, Layer, LayerId, Overlapping, Text } from '@koharu/ipc/protocol'
 
 export type TextLayer = Extract<Layer, { kind: 'text' }>
 export type BlockLayer = Extract<Layer, { kind: 'block' }>
@@ -187,6 +187,34 @@ export function removableLayers(layers: Layer[], selected: LayerId[]): LayerId[]
   return outermostLayers(layers, removable)
 }
 
+/** Photoshop's Layer → Arrange, front to back. */
+export const arranges = ['bringToFront', 'bringForward', 'sendBackward', 'sendToBack'] as const
+export type ArrangeCommand = (typeof arranges)[number]
+
+/** The layer Arrange acts on: the one selected, unless it's a mask, or a block's clean-up or mask,
+ * which draw as a part of their layer. */
+export function arrangeable(layers: Layer[], selected: LayerId[]): LayerId | null {
+  const layer = selected.length === 1 ? findLayer(layers, selected[0]!)?.layer : undefined
+  return layer && layer.kind !== 'mask' ? layer.id : null
+}
+
+/** What each command takes `layer` past, none where it has nothing to pass: Forward and Backward
+ * the nearest, front and back all of it. */
+export function passedBy(
+  arrangement: Arrangement | null | undefined,
+  layer: LayerId,
+): Record<ArrangeCommand, Overlapping[]> {
+  const layers = arrangement && !arrangement.locked ? arrangement.layers : []
+  const at = layers.findIndex((over) => over.layer === layer)
+  const [above, below] = [layers.slice(0, Math.max(at, 0)), layers.slice(at + 1)]
+  return {
+    bringToFront: above,
+    bringForward: above.slice(-1),
+    sendBackward: below.slice(0, 1),
+    sendToBack: below,
+  }
+}
+
 /** The layers each item of the Layers panel's menu acts on, none where it has nothing to do. The scene
  * refuses a whole edit over one layer whose lock stands in the way, so each leaves out what its edit
  * couldn't change. */
@@ -201,6 +229,8 @@ export interface LayerActions {
   /** A parent before its children, whose locks come off only once its own has. */
   unlock: LayerId[]
   remove: LayerId[]
+  /** The one layer Arrange's commands move. */
+  arrange: LayerId | null
 }
 
 /** What the Layers panel's menu can do with `selected`. */
@@ -222,6 +252,7 @@ export function layerActions(layers: Layer[], selected: LayerId[]): LayerActions
     lock: ids(outermost.filter((placed) => !isLockedLayer(placed))),
     unlock: ids(unlockable),
     remove: removableLayers(layers, selected),
+    arrange: arrangeable(layers, selected),
   }
 }
 

@@ -36,6 +36,8 @@ export const projectKey = ['project'] as const
 export const pageKey = ['page'] as const
 /** Each page Story lists, by its id, whether or not the canvas shows it. */
 export const pagesKey = ['pages'] as const
+/** What a layer of the page shown overlaps there, by its id. */
+export const arrangementKey = ['arrangement'] as const
 /** Every page's texts as Find searches them. */
 export const textsKey = ['texts'] as const
 /** Each page's stages left, by its id. */
@@ -194,6 +196,15 @@ export function usePageStory(page: PageId, enabled = true) {
       return { page: layers as Page, story: story as LayerId[] }
     },
     enabled,
+  })
+}
+
+/** `layer` among what it overlaps on the page shown, front to back, read again after every change. */
+export function useArrangement(layer: LayerId | null) {
+  return useQuery({
+    queryKey: [...arrangementKey, layer],
+    queryFn: () => (layer ? commands.getArrangement(layer) : null),
+    enabled: layer !== null,
   })
 }
 

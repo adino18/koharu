@@ -42,6 +42,21 @@
     "using": "Đang dùng {{tool}}",
     "working": "Đang thực hiện…"
   },
+  "arrange": {
+    "title": "Thứ tự trước sau",
+    "bringToFront": "Đưa ra trước cùng",
+    "bringForward": "Đưa ra trước",
+    "sendBackward": "Đưa ra sau",
+    "sendToBack": "Đưa ra sau cùng",
+    "overlapping": "Những gì nó chồng lên, từ trước ra sau",
+    "inFrontOf": "Đặt trước nó",
+    "behind": "Đặt sau nó",
+    "inFrontOfNamed": "Đặt trước {{name}}",
+    "behindNamed": "Đặt sau {{name}}",
+    "alone": "Nó không chồng lên gì trên trang.",
+    "locked": "Lớp này đã khóa nên không thể di chuyển.",
+    "reorders": "Đổi cả thứ tự đọc của các đoạn chữ"
+  },
   "canvas": {
     "empty": "Chọn một trang để bắt đầu.",
     "moveBar": "Di chuyển thanh",
@@ -166,6 +181,10 @@
     "seeAll": "Xem tất cả",
     "title": "Thư viện truyện",
     "yourSeries": "Truyện của bạn"
+  },
+  "hidden": {
+    "title": "Nội dung đang được ẩn",
+    "show": "Hiện lại"
   },
   "history": {
     "close": "Đóng lịch sử",
@@ -358,6 +377,7 @@
     "github": "GitHub",
     "grid": "Lưới",
     "help": "Trợ giúp",
+    "hideContent": "Ẩn nội dung",
     "history": "Lịch sử",
     "import": "Nhập trang",
     "original": "Hiện bản gốc",

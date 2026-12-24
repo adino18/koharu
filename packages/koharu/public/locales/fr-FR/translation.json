@@ -42,6 +42,21 @@
     "using": "Utilise {{tool}}",
     "working": "Travail en cours…"
   },
+  "arrange": {
+    "title": "Disposition",
+    "bringToFront": "Mettre au premier plan",
+    "bringForward": "Avancer",
+    "sendBackward": "Reculer",
+    "sendToBack": "Mettre à l’arrière-plan",
+    "overlapping": "Ce qu’il chevauche, de l’avant vers l’arrière",
+    "inFrontOf": "Placer devant",
+    "behind": "Placer derrière",
+    "inFrontOfNamed": "Placer devant {{name}}",
+    "behindNamed": "Placer derrière {{name}}",
+    "alone": "Il ne chevauche rien sur la page.",
+    "locked": "Il est verrouillé et ne peut pas être déplacé.",
+    "reorders": "Change aussi l’ordre de lecture des textes"
+  },
   "canvas": {
     "empty": "Sélectionnez une page pour commencer.",
     "moveBar": "Déplacer la barre",
@@ -166,6 +181,10 @@
     "seeAll": "Tout voir",
     "title": "Galerie",
     "yourSeries": "Vos séries"
+  },
+  "hidden": {
+    "title": "Contenu masqué",
+    "show": "Afficher à nouveau"
   },
   "history": {
     "close": "Fermer l’historique",
@@ -358,6 +377,7 @@
     "github": "GitHub",
     "grid": "Grille",
     "help": "Aide",
+    "hideContent": "Masquer le contenu",
     "history": "Historique",
     "import": "Importer des pages",
     "original": "Afficher l’original",

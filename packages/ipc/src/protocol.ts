@@ -270,6 +270,18 @@ export type CharStyle = {
   tracking?: number | null
 }
 
+/**  A clearing as the project holds it. */
+export type Clearing = {
+  id: ClearingId
+  /**  When it was asked for, in milliseconds since 1970. */
+  at: number
+  /**  The pages it can be restored on, in the project's order. */
+  pages: PageId[]
+}
+
+/**  A clearing of repeated content: one run, over however many pages. */
+export type ClearingId = string
+
 /**  The app's theme colours the canvas draws with. */
 export type Colors = {
   /**  Around the page. */
@@ -755,6 +767,11 @@ export type LibraryLocation = {
   default: boolean
 }
 
+export type ListedClearing = {
+  /**  The run that made it, when that was since the project opened. */
+  run: RunId | null
+} & Clearing
+
 /**  One page of a search or a catalog. */
 export type Listing = {
   series: SeriesLink[]
@@ -862,13 +879,15 @@ export type Onto =
    *  A raster, or a block's clean-up, whose mask opens there, of the one
    *  page the areas are on.
    */
-  | { layer: LayerId }
+  | ({ layer: LayerId } & { clearing?: never })
   /**
    *  Each part onto the raster or clean-up that shows there, under the
    *  lettering, and where only the scan does, onto the page's bottom
    *  raster.
    */
   | 'shown'
+  /**  As `Shown`, with what was there kept for `restore` to put back. */
+  | ({ clearing: ClearingId } & { layer?: never })
 
 /**
  *  One op of an edit. Variants skipped by schemars carry bytes, which tools
@@ -1898,9 +1917,22 @@ export const commands = {
     runner('find_repeats', (options) =>
       invoke<Repeat[]>('find_repeats', { page, within }, options),
     ),
-  /** Clears what the area last searched for holds from `repeats`, the places it was found at, with the settings' inpainter, as the Remove brush clears what it paints. The interface has only the places: each one's mask is that area's, moved and scaled there. */
+  /** Clears what the area last searched for holds from `repeats`, the places it was found at, with the settings' inpainter, as the Remove brush clears what it paints, but for `restore_clearing` to put back. The interface has only the places: each one's mask is that area's, moved and scaled there. */
   clearRepeats: (repeats: Repeat[]) =>
     runner('clear_repeats', (options) => invoke<RunId>('clear_repeats', { repeats }, options)),
+  /** The clearings that can be restored, the latest first. */
+  listClearings: () =>
+    runner('list_clearings', (options) => invoke<ListedClearing[]>('list_clearings', {}, options)),
+  /** What `clearing` cleared from its first page, small, as WebP. */
+  getClearingPicture: (clearing: ClearingId) =>
+    runner('get_clearing_picture', (options) =>
+      invoke<ArrayBuffer>('get_clearing_picture', { clearing }, options),
+    ),
+  /** Puts back what was there before `clearing`, on `pages` or on all it's on, a page an undo step, and keeps every other change. The answer is the pages left as they were, a layer the clearing is on being locked there. */
+  restoreClearing: (clearing: ClearingId, pages: PageId[] | null) =>
+    runner('restore_clearing', (options) =>
+      invoke<PageId[]>('restore_clearing', { clearing, pages }, options),
+    ),
   /** Drops the area the marquee, the lasso, and the magic wand marked, as Photoshop's Deselect does. */
   deselect: () => runner('deselect', (options) => invoke<null>('deselect', {}, options)),
 }

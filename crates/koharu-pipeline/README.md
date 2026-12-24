@@ -333,6 +333,20 @@ line behind the runs on blocks and on one page's areas.
   was cleared isn't found again, and neither is a mark a clean-up hides.
 - **A plain area,** with fewer than 200 pixels that tell its place, can't be
   told by its look: paper, screentone, or a line. Only its place can be cleared.
+- **Restored later.** History keeps 20 steps and goes when the project closes,
+  so each layer a clearing writes on, the bottom raster or a block for its
+  clean-up, keeps the pixels from before and those written over them under
+  `koharu.cleared`. `restore` puts the first back wherever the second still
+  show, so what was painted or inpainted since stays, and removes the raster
+  added for it once that's empty. Where a later clearing wrote over an earlier
+  one, restoring the earlier gives the later its pixels from before, so they're
+  restored in any order. A clean-up made again drops its record, and the Remove
+  brush its stroke's part of one, as on paper much of what either draws is what
+  the clearing left; a painted stroke is told apart only by its pixels. A page
+  is restored whole or, with one of those layers locked, not at all.
+- **Not on a layer of its own,** which restoring could just remove: a block
+  draws its clean-up and its translation as one, so nothing over the one lies
+  under the other, and the pixels a clean-up had would be kept apart anyway.
 
 ## 4. Translation
 

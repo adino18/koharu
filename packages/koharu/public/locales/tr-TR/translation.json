@@ -66,6 +66,14 @@
     },
     "unpinBar": "Çubuğun sabitlemesini kaldır"
   },
+  "clearings": {
+    "cleared": "Yinelenen içerik temizlendi",
+    "empty": "Geri yüklenecek temizlenmiş içerik yok.",
+    "locked": "Bir katman kilitli olduğundan bu sayfalar olduğu gibi kaldı",
+    "pages": "Sayfalar ({{total}}): {{pages}}",
+    "restore": "Geri Yükle",
+    "title": "Temizlenen İçeriği Geri Yükle"
+  },
   "colorPicker": {
     "brushColor": "Fırça rengi",
     "hexCode": "Onaltılık renk kodu",
@@ -210,6 +218,7 @@
       "recognize": "OCR",
       "replace_text": "Metni değiştir",
       "resize": "Yeniden boyutlandır",
+      "restore": "Temizlenen içeriği geri yükle",
       "rotate": "Döndür",
       "set_locked": "Kilitle veya kilidi aç",
       "set_source_text": "Kaynak metni düzenle",
@@ -383,6 +392,7 @@
     "original": "Orijinali Göster",
     "paste": "Yapıştır",
     "redo": "Yinele",
+    "restoreCleared": "Temizlenen İçeriği Geri Yükle…",
     "rulers": "Cetveller",
     "saveDefaultStyles": "Stilleri Varsayılan Olarak Kaydet",
     "selectAllLayers": "Tüm Katmanları Seç",

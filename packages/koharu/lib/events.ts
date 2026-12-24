@@ -4,6 +4,7 @@ import { commands, events, type Change, type Loading, type PageId } from '@kohar
 import { toast } from '@koharu/ui/components/toast'
 
 import { useConversation } from './agent'
+import { clearingsKey, offerRestore } from './clearings'
 import { toHex } from './color'
 import i18n from './i18n'
 import {
@@ -69,6 +70,7 @@ export function hear(active: () => boolean): Promise<void> {
       if (event.kind === 'queued' && event.steps === 0) {
         toast.add({ type: 'info', title: i18n.t('inference.nothingLeft') })
       }
+      if (event.kind === 'ended') void offerRestore(event.run).catch(() => undefined)
     }),
     listen(events.download, receiveDownload),
     listen(events.chapter, receiveChapter),
@@ -173,6 +175,6 @@ function receiveChange(change: Change): void {
   const texts = [textsKey, ...named.map((page) => [...pagesKey, page])]
   for (const queryKey of texts) void queryClient.cancelQueries({ queryKey, exact: true })
   void queryClient.cancelQueries({ queryKey: arrangementKey })
-  void refresh(projectKey, pageKey, arrangementKey, ...texts).catch(() => undefined)
+  void refresh(projectKey, pageKey, arrangementKey, clearingsKey, ...texts).catch(() => undefined)
   rereadStagesLeft()
 }

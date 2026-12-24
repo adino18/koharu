@@ -66,6 +66,14 @@
     },
     "unpinBar": "Desfijar la barra"
   },
+  "clearings": {
+    "cleared": "Contenido repetido borrado",
+    "empty": "No hay contenido borrado que restaurar.",
+    "locked": "Estas páginas no han cambiado porque tienen una capa bloqueada",
+    "pages": "Páginas ({{total}}): {{pages}}",
+    "restore": "Restaurar",
+    "title": "Restaurar contenido borrado"
+  },
   "colorPicker": {
     "brushColor": "Color del pincel",
     "hexCode": "Código de color hexadecimal",
@@ -210,6 +218,7 @@
       "recognize": "OCR",
       "replace_text": "Reemplazar texto",
       "resize": "Cambiar tamaño",
+      "restore": "Restaurar contenido borrado",
       "rotate": "Rotar",
       "set_locked": "Bloquear o desbloquear",
       "set_source_text": "Editar texto original",
@@ -383,6 +392,7 @@
     "original": "Mostrar original",
     "paste": "Pegar",
     "redo": "Rehacer",
+    "restoreCleared": "Restaurar contenido borrado…",
     "rulers": "Reglas",
     "saveDefaultStyles": "Guardar estilos como predeterminados",
     "selectAllLayers": "Seleccionar todas las capas",

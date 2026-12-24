@@ -19,7 +19,10 @@ pub use request::{Area, Onto, Request, Stage, Target};
 pub use scheduler::stages_left;
 pub use stages::{
     detect::{Detector, DetectorConfig, Thresholds},
-    inpaint::{Inpainter, InpainterConfig, Repeat, Search, Within},
+    inpaint::{
+        Clearing, ClearingId, Inpainter, InpainterConfig, Repeat, Search, Within, cleared_picture,
+        clearings, restore,
+    },
     recognize::{Recognizer, RecognizerConfig},
     translate::TranslatorConfig,
 };

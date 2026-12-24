@@ -2,6 +2,7 @@
 
 pub(crate) mod agent;
 mod canvas;
+mod clearings;
 #[cfg(debug_assertions)]
 mod debug;
 mod export;
@@ -138,6 +139,9 @@ pub fn handler() -> impl Fn(Invoke<CefRuntime>) -> bool + Send + Sync + 'static 
         processing::seek_repeats,
         processing::find_repeats,
         processing::clear_repeats,
+        clearings::list_clearings,
+        clearings::get_clearing_picture,
+        clearings::restore_clearing,
         canvas::deselect,
         canvas::capture,
         #[cfg(debug_assertions)]
@@ -245,6 +249,9 @@ pub fn bindings(types: &mut Types) -> Vec<Function> {
         processing::seek_repeats,
         processing::find_repeats,
         processing::clear_repeats,
+        clearings::list_clearings,
+        clearings::get_clearing_picture,
+        clearings::restore_clearing,
         canvas::deselect,
     ](types)
 }

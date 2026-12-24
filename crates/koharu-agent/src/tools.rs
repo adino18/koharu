@@ -240,7 +240,15 @@ impl Tool for GetLayer {
 
     async fn call(&self, context: &mut ToolContext, args: LayerArgs) -> Result<Value, Self::Error> {
         let layer = Query::GetLayer { layer: args.layer };
-        query(context, layer, |layer| sparse(&mut layer["children"])).await
+        query(context, layer, |layer| {
+            // The pixels clearings wrote over, which say nothing to a model.
+            let own = layer.pointer_mut("/attributes/koharu");
+            if let Some(own) = own.and_then(Value::as_object_mut) {
+                own.remove("cleared");
+            }
+            sparse(&mut layer["children"]);
+        })
+        .await
     }
 }
 

@@ -66,6 +66,14 @@
     },
     "unpinBar": "バーの固定を解除"
   },
+  "clearings": {
+    "cleared": "繰り返し出てくる内容を消去しました",
+    "empty": "元に戻せる消去はありません。",
+    "locked": "レイヤーがロックされているため、次のページはそのままです",
+    "pages": "ページ（{{total}}）：{{pages}}",
+    "restore": "元に戻す",
+    "title": "消去した内容を元に戻す"
+  },
   "colorPicker": {
     "brushColor": "ブラシカラー",
     "hexCode": "16進カラーコード",
@@ -210,6 +218,7 @@
       "recognize": "OCR",
       "replace_text": "テキストを置換",
       "resize": "サイズ変更",
+      "restore": "消去した内容を元に戻す",
       "rotate": "回転",
       "set_locked": "ロック/ロック解除",
       "set_source_text": "原文を編集",
@@ -383,6 +392,7 @@
     "original": "元の画像を表示",
     "paste": "貼り付け",
     "redo": "やり直す",
+    "restoreCleared": "消去した内容を元に戻す…",
     "rulers": "定規",
     "saveDefaultStyles": "書体を既定として保存",
     "selectAllLayers": "すべてのレイヤーを選択",

@@ -66,6 +66,14 @@
     },
     "unpinBar": "Bỏ ghim thanh"
   },
+  "clearings": {
+    "cleared": "Đã xóa nội dung lặp lại",
+    "empty": "Không có nội dung đã xóa nào để khôi phục.",
+    "locked": "Các trang này giữ nguyên vì có lớp bị khóa",
+    "pages": "Trang ({{total}}): {{pages}}",
+    "restore": "Khôi phục",
+    "title": "Khôi phục nội dung đã xóa"
+  },
   "colorPicker": {
     "brushColor": "Màu cọ",
     "hexCode": "Mã màu hex",
@@ -210,6 +218,7 @@
       "recognize": "Nhận dạng chữ (OCR)",
       "replace_text": "Thay thế văn bản",
       "resize": "Đổi kích thước",
+      "restore": "Khôi phục nội dung đã xóa",
       "rotate": "Xoay",
       "set_locked": "Khóa hoặc mở khóa",
       "set_source_text": "Sửa văn bản gốc",
@@ -383,6 +392,7 @@
     "original": "Hiện bản gốc",
     "paste": "Dán",
     "redo": "Làm lại",
+    "restoreCleared": "Khôi phục nội dung đã xóa…",
     "rulers": "Thước",
     "saveDefaultStyles": "Lưu kiểu chữ làm mặc định",
     "selectAllLayers": "Chọn tất cả các lớp",

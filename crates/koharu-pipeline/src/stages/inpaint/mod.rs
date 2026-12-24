@@ -8,6 +8,7 @@
 //! mask, so painting or hiding the mask shows more of it.
 
 mod align;
+mod clearings;
 mod flat;
 mod model;
 mod read;
@@ -28,13 +29,14 @@ use serde::{Deserialize, Serialize};
 use tokio::runtime::Handle;
 use tokio_util::task::AbortOnDropHandle;
 
+pub use self::{
+    clearings::{Clearing, ClearingId, cleared_picture, clearings, restore},
+    model::Inpainter,
+    repeats::{Repeat, Search, Within},
+};
 use self::{
     flat::Fill,
     windows::{Region, Window},
-};
-pub use self::{
-    model::Inpainter,
-    repeats::{Repeat, Search, Within},
 };
 use super::{Task, action, key};
 use crate::{Area, Onto, PipelineConfig, Stage};

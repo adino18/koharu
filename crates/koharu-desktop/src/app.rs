@@ -14,7 +14,7 @@ use futures::StreamExt as _;
 use koharu_agent::{Agent, McpServer, Tools};
 use koharu_canvas::{Arrange, Arrangement, Canvas, Effect, Facing, Side, Snapshot};
 use koharu_pipeline::{
-    Area, Onto, Pipeline, PipelineConfig, Request, RunId, Search, Stage, Target,
+    Area, ClearingId, Onto, Pipeline, PipelineConfig, Request, RunId, Search, Stage, Target,
 };
 use koharu_renderer::Renderer;
 use koharu_scene::{Change, EXTENSION, Edit, LayerId, PageId, Session};
@@ -80,6 +80,8 @@ pub struct Project {
     pub sought: Option<Area>,
     /// The search for it, page by page.
     pub search: Option<Arc<Search>>,
+    /// The runs that cleared what was found, and the clearing each made.
+    pub cleared: Vec<(RunId, ClearingId)>,
     /// The conversation with the agent, on the model it was made with.
     pub conversation: Option<(String, Arc<tokio::sync::Mutex<Agent>>)>,
     /// The agent's run going on, numbered, which closing aborts.
@@ -256,6 +258,7 @@ impl App {
                 facing: None,
                 sought: None,
                 search: None,
+                cleared: Vec::new(),
                 conversation: None,
                 run: None,
                 loading: None,

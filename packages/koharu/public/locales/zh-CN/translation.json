@@ -66,6 +66,14 @@
     },
     "unpinBar": "取消固定工具条"
   },
+  "clearings": {
+    "cleared": "已清除重复内容",
+    "empty": "没有可恢复的已清除内容。",
+    "locked": "有图层被锁定，以下页面保持原样",
+    "pages": "页面（{{total}}）：{{pages}}",
+    "restore": "恢复",
+    "title": "恢复已清除的内容"
+  },
   "colorPicker": {
     "brushColor": "笔刷颜色",
     "hexCode": "十六进制颜色代码",
@@ -210,6 +218,7 @@
       "recognize": "OCR",
       "replace_text": "替换文字",
       "resize": "调整大小",
+      "restore": "恢复已清除的内容",
       "rotate": "旋转",
       "set_locked": "锁定或解锁",
       "set_source_text": "编辑原文",
@@ -383,6 +392,7 @@
     "original": "显示原图",
     "paste": "粘贴",
     "redo": "重做",
+    "restoreCleared": "恢复已清除的内容…",
     "rulers": "标尺",
     "saveDefaultStyles": "将书体存为默认",
     "selectAllLayers": "选择所有图层",

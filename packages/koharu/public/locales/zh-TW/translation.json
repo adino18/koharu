@@ -66,6 +66,14 @@
     },
     "unpinBar": "取消固定工具列"
   },
+  "clearings": {
+    "cleared": "已清除重複內容",
+    "empty": "沒有可還原的已清除內容。",
+    "locked": "有圖層被鎖定，以下頁面保持原樣",
+    "pages": "頁面（{{total}}）：{{pages}}",
+    "restore": "還原",
+    "title": "還原已清除的內容"
+  },
   "colorPicker": {
     "brushColor": "筆刷顏色",
     "hexCode": "十六進位色彩代碼",
@@ -210,6 +218,7 @@
       "recognize": "OCR",
       "replace_text": "取代文字",
       "resize": "調整大小",
+      "restore": "還原已清除的內容",
       "rotate": "旋轉",
       "set_locked": "鎖定或解鎖",
       "set_source_text": "編輯原文",
@@ -383,6 +392,7 @@
     "original": "顯示原圖",
     "paste": "貼上",
     "redo": "重做",
+    "restoreCleared": "還原已清除的內容…",
     "rulers": "尺標",
     "saveDefaultStyles": "將書體存為預設",
     "selectAllLayers": "選取所有圖層",

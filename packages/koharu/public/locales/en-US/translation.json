@@ -51,6 +51,15 @@
     },
     "unpinBar": "Unpin bar"
   },
+  "clearings": {
+    "cleared": "Repeated content cleared",
+    "empty": "There’s no cleared content to restore.",
+    "locked": "A layer is locked, so these pages stayed as they were",
+    "none": "On none of the chosen pages",
+    "pages": "Pages ({{total}}): {{pages}}",
+    "restore": "Restore",
+    "title": "Restore Cleared Content"
+  },
   "colorPicker": {
     "brushColor": "Brush color",
     "hexCode": "Hex color code",
@@ -191,6 +200,7 @@
       "recognize": "OCR",
       "replace_text": "Replace text",
       "resize": "Resize",
+      "restore": "Restore cleared content",
       "rotate": "Rotate",
       "set_locked": "Lock or unlock",
       "set_source_text": "Edit source text",
@@ -362,6 +372,7 @@
     "original": "Show Original",
     "paste": "Paste",
     "redo": "Redo",
+    "restoreCleared": "Restore Cleared Content…",
     "rulers": "Rulers",
     "saveDefaultStyles": "Save Styles as Default",
     "selectAllLayers": "Select All Layers",

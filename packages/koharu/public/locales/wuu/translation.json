@@ -51,6 +51,15 @@
     },
     "unpinBar": "取消固定工具条"
   },
+  "clearings": {
+    "cleared": "重复个内容清脱哉",
+    "empty": "呒没清脱个内容好恢复。",
+    "locked": "有图层锁牢，搿眼页面呒没动",
+    "none": "拣个页面里向侪呒没",
+    "pages": "页面（{{total}}）：{{pages}}",
+    "restore": "恢复",
+    "title": "恢复清脱个内容"
+  },
   "colorPicker": {
     "brushColor": "笔刷颜色",
     "hexCode": "十六进制颜色代码",
@@ -191,6 +200,7 @@
       "recognize": "OCR",
       "replace_text": "替换文字",
       "resize": "改大小",
+      "restore": "恢复清脱个内容",
       "rotate": "旋转",
       "set_locked": "锁牢或者解锁",
       "set_source_text": "编辑原文",
@@ -362,6 +372,7 @@
     "original": "显示原图",
     "paste": "粘贴",
     "redo": "重做",
+    "restoreCleared": "恢复清脱个内容…",
     "rulers": "标尺",
     "saveDefaultStyles": "拿书体存为默认",
     "selectAllLayers": "图层侪选",

@@ -4,7 +4,8 @@ use std::{collections::BTreeSet, sync::Arc};
 
 use anyhow::Context as _;
 use koharu_pipeline::{
-    Area, Event, Inpainter, Onto, PipelineConfig, Repeat, RunId, Search, Stage, Target, Within,
+    Area, ClearingId, Event, Inpainter, Onto, PipelineConfig, Repeat, RunId, Search, Stage, Target,
+    Within,
 };
 use koharu_scene::PageId;
 use tauri::State;
@@ -99,22 +100,27 @@ pub async fn find_repeats(
 
 /// Clears what the area last searched for holds from `repeats`, the places it
 /// was found at, with the settings' inpainter, as the Remove brush clears what
-/// it paints. The interface has only the places: each one's mask is that
-/// area's, moved and scaled there.
+/// it paints, but for `restore_clearing` to put back. The interface has only the
+/// places: each one's mask is that area's, moved and scaled there.
 #[tauri::command]
 #[specta::specta]
 pub fn clear_repeats(app: State<'_, Arc<App>>, repeats: Vec<Repeat>) -> Result<RunId> {
     let sought = (app.project.lock().as_ref()).and_then(|project| project.sought.clone());
     let area = sought.context("nothing was searched for")?;
+    let clearing = ClearingId::now();
     let target = Target::Areas {
         areas: repeats
             .iter()
             .map(|repeat| area.moved(repeat.page, repeat.rect))
             .collect(),
         prompt: None,
-        onto: Onto::Shown,
+        onto: Onto::Clearing(clearing),
     };
-    Ok(app.process(target, BTreeSet::from([Stage::Inpaint]), false, None)?)
+    let run = app.process(target, BTreeSet::from([Stage::Inpaint]), false, None)?;
+    if let Some(project) = app.project.lock().as_mut() {
+        project.cleared.push((run, clearing));
+    }
+    Ok(run)
 }
 
 /// Stops every run, running and queued; what they finished stays.

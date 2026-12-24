@@ -7,7 +7,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use strum::{Display, VariantArray};
 
-use crate::PipelineConfig;
+use crate::{ClearingId, PipelineConfig};
 
 /// One run: `stages` on a target, each page's in stage order.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -60,6 +60,11 @@ pub enum Onto {
     /// lettering, and where only the scan does, onto the page's bottom
     /// raster.
     Shown,
+    /// As `Shown`, with what was there kept for `restore` to put back.
+    // Only clearing repeated content writes so. Agents, whose tools' schemas
+    // go with every request, aren't told of it.
+    #[schemars(skip)]
+    Clearing(ClearingId),
 }
 
 /// A stage, in the order a page's stages run.

@@ -51,6 +51,15 @@
     },
     "unpinBar": "막대 고정 해제"
   },
+  "clearings": {
+    "cleared": "반복되는 내용을 지웠습니다",
+    "empty": "복원할 지운 내용이 없습니다.",
+    "locked": "레이어가 잠겨 있어 다음 페이지는 그대로 두었습니다",
+    "none": "선택한 페이지에는 없음",
+    "pages": "페이지({{total}}): {{pages}}",
+    "restore": "복원",
+    "title": "지운 내용 복원"
+  },
   "colorPicker": {
     "brushColor": "브러시 색상",
     "hexCode": "16진수 색상 코드",
@@ -191,6 +200,7 @@
       "recognize": "OCR",
       "replace_text": "텍스트 바꾸기",
       "resize": "크기 조정",
+      "restore": "지운 내용 복원",
       "rotate": "회전",
       "set_locked": "잠금/잠금 해제",
       "set_source_text": "원문 편집",
@@ -362,6 +372,7 @@
     "original": "원본 보기",
     "paste": "붙여넣기",
     "redo": "다시 실행",
+    "restoreCleared": "지운 내용 복원…",
     "rulers": "눈금자",
     "saveDefaultStyles": "서체를 기본값으로 저장",
     "selectAllLayers": "모든 레이어 선택",

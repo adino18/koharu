@@ -51,6 +51,15 @@
     },
     "unpinBar": "Desafixar a barra"
   },
+  "clearings": {
+    "cleared": "Conteúdo repetido limpo",
+    "empty": "Não há conteúdo limpo para restaurar.",
+    "locked": "Estas páginas não mudaram porque têm uma camada bloqueada",
+    "none": "Em nenhuma das páginas escolhidas",
+    "pages": "Páginas ({{total}}): {{pages}}",
+    "restore": "Restaurar",
+    "title": "Restaurar conteúdo limpo"
+  },
   "colorPicker": {
     "brushColor": "Cor do pincel",
     "hexCode": "Código hexadecimal da cor",
@@ -191,6 +200,7 @@
       "recognize": "OCR",
       "replace_text": "Substituir texto",
       "resize": "Redimensionar",
+      "restore": "Restaurar conteúdo limpo",
       "rotate": "Girar",
       "set_locked": "Bloquear ou desbloquear",
       "set_source_text": "Editar texto original",
@@ -362,6 +372,7 @@
     "original": "Mostrar original",
     "paste": "Colar",
     "redo": "Refazer",
+    "restoreCleared": "Restaurar conteúdo limpo…",
     "rulers": "Réguas",
     "saveDefaultStyles": "Salvar estilos como padrão",
     "selectAllLayers": "Selecionar todas as camadas",

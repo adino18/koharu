@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 
 use super::{
     Cleanup, Target, Work,
+    clearings::{self, Cleared, ClearingId},
     windows::{self, Window},
 };
 use crate::{
@@ -40,8 +41,9 @@ pub(super) fn ops(
         Target::Blocks(cleanups) => Ok(cleanups
             .iter()
             .filter(|cleanup| current(project, cleanup))
-            .flat_map(|cleanup| cleaned(cleanup, &image, &windows, made))
-            .collect()),
+            .map(|cleanup| cleaned(cleanup, &image, &windows, made))
+            .collect::<Result<Vec<_>>>()?
+            .concat()),
         Target::Areas { rect, mask } => {
             let area = Redrawn {
                 session,
@@ -54,7 +56,8 @@ pub(super) fn ops(
             match to {
                 Onto::New => area.alone(name, &windows),
                 Onto::Layer(layer) => area.onto(layer),
-                Onto::Shown => area.shown(),
+                Onto::Shown => area.shown(None),
+                Onto::Clearing(clearing) => area.shown(Some(clearing)),
             }
         }
     }
@@ -67,15 +70,17 @@ fn current(project: &Project, cleanup: &Cleanup) -> bool {
         .is_some_and(|block| block.cleanup.id == cleanup.cleanup && !block.cleanup.locked)
 }
 
-/// The ops replacing a block's clean-up and recording what made it.
+/// The ops replacing a block's clean-up and recording what made it. None of
+/// the old one is left for a clearing's restore to put back.
 fn cleaned(
     cleanup: &Cleanup,
     image: &RgbImage,
     windows: &[(Window, RgbImage)],
     made: &Value,
-) -> Vec<Op> {
+) -> Result<Vec<Op>> {
     let mut ops = cleared(cleanup);
     ops.push(pixels(cleanup, image, windows));
+    ops.push(clearings::kept(cleanup.block.into(), &[])?);
     let made = match cleanup.fill {
         Some(fill) => action(
             "c2pa.created",
@@ -85,7 +90,7 @@ fn cleaned(
         None => made.clone(),
     };
     ops.push(recorded(cleanup.block, made));
-    ops
+    Ok(ops)
 }
 
 /// The op recording on `layer` what inpainted it.
@@ -212,9 +217,9 @@ impl Redrawn<'_> {
     /// The ops laying it on `layer`, and opening a clean-up's mask there; none
     /// when it was removed meanwhile.
     fn onto(&self, layer: LayerId) -> Result<Vec<Op>> {
-        if self.session.tiles(layer, Some(self.rect)).is_err() {
+        let Ok(tiles) = self.session.tiles(layer, Some(self.rect)) else {
             return Ok(Vec::new());
-        }
+        };
         let project = self.session.project();
         let block = cleaned_by(&project, self.page, layer)?;
         let drawn = opaque(&cut(self.image, self.rect));
@@ -224,6 +229,8 @@ impl Redrawn<'_> {
         }
         let holder = block.map_or(layer, |(id, _)| id);
         ops.push(recorded(holder, self.made.clone()));
+        let own = self.rect.within(tiles.offset);
+        ops.extend(clearings::given_up(project.layer(holder)?, own, self.mask)?);
         Ok(ops)
     }
 
@@ -231,8 +238,8 @@ impl Redrawn<'_> {
     /// it shows under the page's lettering and covers none; on the bottom
     /// raster where only the scan does, a new one when the page has none. A
     /// locked layer keeps its pixels, and an image or a shape has none to
-    /// take it.
-    fn shown(&self) -> Result<Vec<Op>> {
+    /// take it. For a `clearing`, each layer keeps what it wrote over.
+    fn shown(&self, clearing: Option<ClearingId>) -> Result<Vec<Op>> {
         let project = self.session.project();
         let Ok(page) = project.page(self.page) else {
             return Ok(Vec::new());
@@ -243,8 +250,13 @@ impl Redrawn<'_> {
         for (layer, share) in frame.shares(self.rect, self.mask, page.bottom_raster())? {
             let share = GrayImage::from_raw(self.rect.width, self.rect.height, share)
                 .context("a share covers its area")?;
+            let new = through(&drawn, &share);
             let Some(layer) = layer else {
-                ops.extend(self.raster("", 0, self.rect, through(&drawn, &share))?);
+                ops.extend(self.raster("", 0, self.rect, new.clone())?);
+                if let Some(clearing) = clearing {
+                    let record = Cleared::new(clearing, self.rect, None, new)?;
+                    ops.push(clearings::kept(label("$inpainted")?, &[record])?);
+                }
                 continue;
             };
             let (holder, takes) = match cleaned_by(&project, self.page, layer)? {
@@ -257,6 +269,17 @@ impl Redrawn<'_> {
             if takes && project.locked_at(holder).is_none() {
                 ops.push(self.laid(layer, &share, &opaque(&drawn))?);
                 ops.push(recorded(holder, self.made.clone()));
+                let own = (self.rect).within(self.session.tiles(layer, Some(self.rect))?.offset);
+                let holding = project.layer(holder)?;
+                ops.extend(match clearing {
+                    Some(clearing) => {
+                        let old = self.session.pixels(layer, own)?;
+                        let mut records = clearings::cleared(holding)?;
+                        records.push(Cleared::new(clearing, own, Some(old), new)?);
+                        Some(clearings::kept(holder.into(), &records)?)
+                    }
+                    None => clearings::given_up(holding, own, &share)?,
+                });
             }
         }
         Ok(ops)
@@ -310,11 +333,14 @@ fn opaque(image: &RgbImage) -> Vec<u8> {
         .into_raw()
 }
 
-/// `image` as RGBA, with `mask` as its alpha.
+/// `image` as RGBA, with `mask` as its alpha, and nothing where that's 0.
 fn through(image: &RgbImage, mask: &GrayImage) -> Vec<u8> {
     let mut pixels = opaque(image);
     for (pixel, alpha) in pixels.as_chunks_mut::<4>().0.iter_mut().zip(mask.pixels()) {
-        pixel[3] = alpha.0[0];
+        match alpha.0[0] {
+            0 => *pixel = [0; 4],
+            alpha => pixel[3] = alpha,
+        }
     }
     pixels
 }

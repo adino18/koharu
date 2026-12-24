@@ -51,6 +51,15 @@
     },
     "unpinBar": "Détacher la barre"
   },
+  "clearings": {
+    "cleared": "Contenu répété effacé",
+    "empty": "Aucun contenu effacé à restaurer.",
+    "locked": "Ces pages n’ont pas changé, car un de leurs calques est verrouillé",
+    "none": "Sur aucune des pages choisies",
+    "pages": "Pages ({{total}}) : {{pages}}",
+    "restore": "Restaurer",
+    "title": "Restaurer le contenu effacé"
+  },
   "colorPicker": {
     "brushColor": "Couleur du pinceau",
     "hexCode": "Code couleur hexadécimal",
@@ -191,6 +200,7 @@
       "recognize": "OCR",
       "replace_text": "Remplacer le texte",
       "resize": "Redimensionner",
+      "restore": "Restaurer le contenu effacé",
       "rotate": "Faire pivoter",
       "set_locked": "Verrouiller ou déverrouiller",
       "set_source_text": "Modifier le texte source",
@@ -362,6 +372,7 @@
     "original": "Afficher l’original",
     "paste": "Coller",
     "redo": "Rétablir",
+    "restoreCleared": "Restaurer le contenu effacé…",
     "rulers": "Règles",
     "saveDefaultStyles": "Enregistrer les styles par défaut",
     "selectAllLayers": "Sélectionner tous les calques",

@@ -83,16 +83,15 @@ export function showError(title: string, description: string): void {
   })
 }
 
-/** A failed command's toast: the desktop rejects with its error's message. */
+/** What a failed command says: the desktop rejects with its error's message. */
+export function errorMessage(error: unknown): string {
+  if (error instanceof Error) return error.message
+  return typeof error === 'string' ? error : i18n.t('errors.unknown')
+}
+
+/** A failed command's toast. */
 function report(error: unknown): void {
-  showError(
-    i18n.t('errors.actionFailed'),
-    error instanceof Error
-      ? error.message
-      : typeof error === 'string'
-        ? error
-        : i18n.t('errors.unknown'),
-  )
+  showError(i18n.t('errors.actionFailed'), errorMessage(error))
 }
 
 /** Every command runs as a query or a mutation, whose failure shows here. Commands go to the
@@ -270,7 +269,7 @@ export function useModels() {
   return useQuery({ queryKey: modelsKey, queryFn: () => commands.listModels() })
 }
 
-/** The projects the start view lists, read again each time it shows. */
+/** The folders and projects the start view lists, read again each time it shows. */
 export function useProjects() {
   return useQuery({
     queryKey: projectsKey,

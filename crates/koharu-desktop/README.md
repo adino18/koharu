@@ -67,9 +67,22 @@ do: with the scene's own queries and edits, its undo and redo, and its history.
 
 ## 4. Projects
 
-- **One folder** holds every project, one `.khr` file each, and the start view
-  lists it. A project's name is its file's name, so a name that isn't a file
-  name on every platform is refused rather than changed.
+- **One folder** holds every project, one `.khr` file each, and the folders the
+  user files them in, nested to any depth, which are folders on disk. The start
+  view lists them all without opening a project. A project's name is its path
+  there, `Series/Volume 1` on every platform, so a part of it that isn't a file
+  name on every platform is refused rather than changed, and a link is neither
+  listed nor followed.
+- **Moving and deleting.** A move or rename replaces nothing, takes SQLite's
+  journals with the project, and leaves everything as it was when it fails.
+  Deleting a folder deletes the projects in it, then the folders that leaves
+  empty, so a file that isn't a project stays, and the error names it. The open
+  project closes first when it's the one, or in the folder, known by its file
+  rather than its name.
+- **Tags** on folders and projects are the library's, in `tags.json` beside
+  them, by name, and go where a folder or project goes. The file is replaced in
+  one step, and one that doesn't parse fails with its path rather than being
+  written over.
 - **Where it lives.** A Windows release build keeps it in the folder Koharu is
   installed in, beside the model store, so it holds Koharu's program, models,
   and projects together; a per-user install goes to the user's own
@@ -91,8 +104,11 @@ do: with the scene's own queries and edits, its undo and redo, and its history.
 - **Opening files.** A double-clicked `.khr` opens where it is, as Photoshop
   opens a document, and an image, CBZ, CBR, or PDF opened with Koharu
   imports, into the project named after it when none is open; one that fails
-  shows only in the log. The installers make `.khr` Koharu's own and add
-  Koharu to the others' Open With list, leaving their default app as it was.
+  shows only in the log. That project, like the one a chapter is read into, is
+  found in whichever folder the user filed it, the one in none before the last
+  changed, and is made in none when there isn't one. The installers make
+  `.khr` Koharu's own and add Koharu to the others' Open With list, leaving
+  their default app as it was.
 - **Export** writes every page, or the selected ones, as PNG, JPEG, WebP,
   AVIF, JPEG XL, or PSD files in a folder, as a CBZ of images, or as a PDF. A
   page's file takes its number in the project whichever pages go with it, so

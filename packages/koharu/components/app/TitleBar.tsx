@@ -16,6 +16,7 @@ import { Choice } from '@/components/controls/Choice'
 import { zoomStep } from '@/components/editor/CanvasWorkspace'
 import { allLayers, removableLayers } from '@/lib/document'
 import { openFind } from '@/lib/find'
+import { titleOf } from '@/lib/library'
 import {
   send,
   useCommand,
@@ -421,7 +422,7 @@ export function TitleBar() {
         <div className='pointer-events-none absolute inset-y-0 left-1/2 flex max-w-[40vw] min-w-16 -translate-x-1/2 items-center justify-center px-3 text-[11px] text-muted-foreground select-none'>
           {project ? (
             <span className='truncate'>
-              <span className='font-medium text-foreground'>{project.name}</span>
+              <span className='font-medium text-foreground'>{titleOf(project.name)}</span>
               {page && (
                 <>
                   <span className='mx-2'>/</span>

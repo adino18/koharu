@@ -10,7 +10,6 @@ import {
   useSensor,
   useSensors,
   type DragMoveEvent,
-  type Modifier,
 } from '@dnd-kit/core'
 import { useMutation } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
@@ -50,6 +49,7 @@ import {
   type Part,
   type Placed,
 } from '@/lib/document'
+import { besidePointer } from '@/lib/drag'
 import { send, usePage } from '@/lib/queries'
 import { deleteLayers, moveLayers, setLocked, setPartVisibility, setVisibility } from '@/lib/scene'
 import { useKoharuStore } from '@/lib/store'
@@ -563,17 +563,6 @@ function PartButton({
     </Tooltip>
   )
 }
-
-/** A drag's chip below and right of the pointer, as a system drag image sits, rather than over
- * its row's place, so the row under the pointer stays readable. */
-const besidePointer: Modifier = ({ transform, activatorEvent, activeNodeRect }) =>
-  activatorEvent instanceof PointerEvent && activeNodeRect
-    ? {
-        ...transform,
-        x: transform.x + activatorEvent.clientX - activeNodeRect.left + 12,
-        y: transform.y + activatorEvent.clientY - activeNodeRect.top + 12,
-      }
-    : transform
 
 function EmptyInspector({ children }: { children: React.ReactNode }) {
   return (

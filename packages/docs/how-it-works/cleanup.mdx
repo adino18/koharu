@@ -58,6 +58,10 @@ So the result shows everywhere you painted and never covers a translation. Where
 
 **Generative Fill** draws what its prompt asks into an area marked with **Rectangular Marquee**, **Lasso**, or **Magic Wand**. It has its own model, FLUX.3 Klein unless you pick another, kept for the next fill as Photoshop's Generative Fill keeps its own. A fill model the settings don't use stays loaded for five minutes after the last fill, so filling again doesn't load it again.
 
+**Find on Other Pages…** compares the marked area with every position on the other pages, first reduced and then at full size, by the detail that tells its place, not by dark shapes, screentone, or straight edges, which are everywhere, and clears each match as a **Remove** stroke is. It reads the pages as they're drawn, like **Remove**, so what was cleared once isn't found again.
+
+A stage that reads the scan reads it with the bottom raster layer over it, so what's cleared there, or repaired by hand, isn't detected as text again.
+
 ## When a clean-up goes wrong
 
 | You see                              | Do                                                                                             |

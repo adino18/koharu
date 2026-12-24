@@ -211,6 +211,7 @@
     "model": "Mô hình",
     "noModel": "Không có mô hình",
     "notSet": "Chưa đặt",
+    "nothingLeft": "Không còn gì để xử lý.",
     "output": "Đầu ra",
     "pipelineStages": "Các bước xử lý",
     "providerDefault": "Mặc định của nhà cung cấp",
@@ -228,6 +229,8 @@
     "selectedPages": "Trang đã chọn",
     "selector": "Cài đặt xử lý",
     "shortcuts": "Tùy chọn xử lý",
+    "skipDone": "Bỏ qua phần đã xong",
+    "skipDoneDescription": "Mỗi công đoạn chỉ chạy ở chỗ còn thiếu kết quả.",
     "stageCount": "{{count}} bước",
     "stageCount_one": "{{count}} bước",
     "stageCount_other": "{{count}} bước",
@@ -453,6 +456,15 @@
     "minimal": "Tối thiểu",
     "off": "Tắt",
     "xhigh": "Rất cao"
+  },
+  "repeats": {
+    "clear": "Xóa",
+    "find": "Tìm trên các trang khác…",
+    "found": "Tìm thấy trên {{found}}/{{total}} trang",
+    "match": "Khớp {{score}}%",
+    "plain": "Vùng đã đánh dấu quá trơn nên không thể tìm lại. Hãy đánh dấu phần có nhiều chi tiết hơn.",
+    "searching": "Đang tìm trong các trang…",
+    "title": "Xóa nội dung lặp lại"
   },
   "settings": {
     "appearance": {

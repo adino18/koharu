@@ -22,7 +22,7 @@ can't. The scene and the pipeline know nothing of tools.
 | `get_page` | a page's size, its scan, and its layers nested in reading order: panels, balloons, and blocks, each block with its source and translation | yes |
 | `get_layer` | one layer with all its values, and what's inside it as `get_page` answers it | yes |
 | `edit` | the scene's ops, applied as one undo step under a label, or not at all | no |
-| `run` | starts a pipeline run on the project, some pages, some blocks, or a painted area, and answers its id at once | no |
+| `run` | starts a pipeline run on the project, some pages, some blocks, or painted areas, on all of it or only what isn't done yet, and answers its id at once | no |
 | `wait` | waits up to 30 seconds for a run to end, and answers what it told so far | yes |
 | `stop` | stops every run, running and queued; what they finished stays | no |
 | `unload` | unloads every model the pipeline loaded once the GPU's current work ends, as Edit → Unload Models does; a later run loads what it needs again | no |

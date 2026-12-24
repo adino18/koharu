@@ -211,6 +211,7 @@
     "model": "模型",
     "noModel": "無模型",
     "notSet": "未設定",
+    "nothingLeft": "沒有需要處理的內容了。",
     "output": "輸出",
     "pipelineStages": "處理流程階段",
     "providerDefault": "提供者預設值",
@@ -228,6 +229,8 @@
     "selectedPages": "選取的頁面",
     "selector": "處理設定",
     "shortcuts": "處理選項",
+    "skipDone": "略過已完成的內容",
+    "skipDoneDescription": "每個階段只處理還缺少結果的部分。",
     "stageCount": "{{count}} 個階段",
     "stageCount_one": "{{count}} 個階段",
     "stageCount_other": "{{count}} 個階段",
@@ -453,6 +456,15 @@
     "minimal": "最少",
     "off": "關閉",
     "xhigh": "超高"
+  },
+  "repeats": {
+    "clear": "清除",
+    "find": "在其他頁面中尋找…",
+    "found": "在 {{total}} 頁中的 {{found}} 頁找到",
+    "match": "符合度 {{score}}%",
+    "plain": "標記的區域過於單調，無法再次找到。請標記細節更多的內容。",
+    "searching": "正在搜尋頁面…",
+    "title": "清除重複內容"
   },
   "settings": {
     "appearance": {

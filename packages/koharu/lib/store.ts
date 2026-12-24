@@ -101,6 +101,8 @@ interface KoharuStore {
   storyHover: LayerId | null
   processingScope: PipelineScope
   processingStages: Stage[]
+  /** Whether Run leaves what's already done. */
+  skipDone: boolean
   settingsOpen: boolean
   /** The tab Settings opens on. */
   settingsTab: string
@@ -131,6 +133,7 @@ interface KoharuStore {
   setStoryHover: (layer: LayerId | null) => void
   setProcessingScope: (scope: PipelineScope) => void
   setProcessingStages: (stages: Stage[]) => void
+  setSkipDone: (skipDone: boolean) => void
   setSettingsOpen: (open: boolean, tab?: string) => void
   setOriginal: (original: boolean) => void
   setRulers: (rulers: boolean) => void
@@ -175,6 +178,7 @@ export const useKoharuStore = create<KoharuStore>()(
       storyHover: null,
       processingScope: 'project',
       processingStages: [...pipelineStages],
+      skipDone: false,
       settingsOpen: false,
       settingsTab: 'appearance',
       original: false,
@@ -193,6 +197,7 @@ export const useKoharuStore = create<KoharuStore>()(
       setStoryHover: (storyHover) => set({ storyHover }),
       setProcessingScope: (processingScope) => set({ processingScope }),
       setProcessingStages: (processingStages) => set({ processingStages }),
+      setSkipDone: (skipDone) => set({ skipDone }),
       setSettingsOpen: (settingsOpen, settingsTab = 'appearance') =>
         set({ settingsOpen, settingsTab }),
       setOriginal: (original) => set({ original }),
@@ -241,6 +246,7 @@ export const useKoharuStore = create<KoharuStore>()(
         barPlace,
         processingScope,
         processingStages,
+        skipDone,
         galleryOpen,
       }) => ({
         tool,
@@ -255,6 +261,7 @@ export const useKoharuStore = create<KoharuStore>()(
         barPlace,
         processingScope,
         processingStages,
+        skipDone,
         galleryOpen,
       }),
     },

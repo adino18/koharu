@@ -47,6 +47,29 @@ Inspect the result at normal reading size and high zoom. Look for glyph fragment
 
 To start a text over, delete its text block: its clean-up goes with it and the original lettering shows again.
 
+## Clear a mark from many pages
+
+A site's mark, a logo, or a running head comes back on page after page. Mark it once and clear it from all of them, before you run the pipeline: a mark that detection took for text already has a clean-up over it, which hides it from the search, and a translation.
+
+<Steps>
+  <Step title='Mark it on one page'>
+    Mark it with **Rectangular Marquee**, **Lasso**, or **Magic Wand**. Keep close to it, and pick a
+    page where it lies on plain paper if there is one: art inside the area is looked for too, and
+    makes the mark harder to find. Screentone does no harm.
+  </Step>
+  <Step title='Find it'>
+    Choose **Find on Other Pages…** in the bar below the area. Koharu looks for it by its look, not
+    its place, on every page or the selected ones, and as much larger or smaller as a page is wider
+    or narrower than the marked one.
+  </Step>
+  <Step title='Check and clear'>
+    The pages it was found on are listed, the least alike first, each place outlined. Clear the
+    checkbox of a page that has something else there, then choose **Clear**.
+  </Step>
+</Steps>
+
+Each place is cleared as a **Remove** stroke is, with the inpainting model in **Settings → Pipeline**, and each page is one undo step. A page it wasn't found on is left as it is. A mark that is too plain, such as blank paper, screentone, or a line, can't be searched for. See-through lettering over changing art isn't found, nor is a mark whose lettering is drawn at another size on some pages: mark it again on one of those. Afterwards detection, OCR, and inpainting read the pages without the mark.
+
 ## Choose a model
 
 Choose the inpainting model in **Settings → Pipeline**. **LaMa** is the default and takes no prompt. **FLUX.3 Klein**, **Qwen-Image 2.1 Turbo**, **Qwen-Image 2.1 Uncensored**, and **Ideogram 4.6 dev** are generative alternatives that follow the **Prompt** there and need more memory and time. See [vision and inpainting models](/models/vision).

@@ -211,6 +211,7 @@
     "model": "모델",
     "noModel": "모델 없음",
     "notSet": "설정되지 않음",
+    "nothingLeft": "처리할 항목이 남아 있지 않습니다.",
     "output": "출력",
     "pipelineStages": "파이프라인 단계",
     "providerDefault": "제공자 기본값",
@@ -228,6 +229,8 @@
     "selectedPages": "선택한 페이지",
     "selector": "처리 설정",
     "shortcuts": "처리 옵션",
+    "skipDone": "완료된 항목 건너뛰기",
+    "skipDoneDescription": "각 단계를 결과가 없는 곳에서만 실행합니다.",
     "stageCount": "{{count}}단계",
     "stageCount_one": "{{count}}단계",
     "stageCount_other": "{{count}}단계",
@@ -453,6 +456,15 @@
     "minimal": "최소",
     "off": "끄기",
     "xhigh": "매우 높음"
+  },
+  "repeats": {
+    "clear": "지우기",
+    "find": "다른 페이지에서 찾기…",
+    "found": "{{total}}페이지 중 {{found}}페이지에서 찾음",
+    "match": "{{score}}% 일치",
+    "plain": "표시한 영역이 너무 단조로워 다시 찾을 수 없습니다. 세부가 더 많은 부분을 표시하세요.",
+    "searching": "페이지를 검색하는 중…",
+    "title": "반복되는 내용 지우기"
   },
   "settings": {
     "appearance": {

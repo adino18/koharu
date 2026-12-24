@@ -1,5 +1,6 @@
 //! Inpainting: each block's clean-up, the scan redrawn without its
-//! lettering under its mask, and a painted area's new raster layer. The fill
+//! lettering under its mask, and a page's painted areas, redrawn onto a new
+//! raster layer or the layers there. The fill
 //! tiers rebuild what they can; the inpainting model redraws the rest in
 //! windows. LaMa's redraw is kept under the mask. An edit model redraws its
 //! whole window, and the clean-up or raster keeps it all, shown through the
@@ -11,6 +12,7 @@ mod flat;
 mod model;
 mod read;
 mod redraw;
+mod repeats;
 mod telea;
 mod tone;
 mod windows;
@@ -26,10 +28,13 @@ use serde::{Deserialize, Serialize};
 use tokio::runtime::Handle;
 use tokio_util::task::AbortOnDropHandle;
 
-pub use self::model::Inpainter;
 use self::{
     flat::Fill,
     windows::{Region, Window},
+};
+pub use self::{
+    model::Inpainter,
+    repeats::{Repeat, repeats},
 };
 use super::{Task, action, key};
 use crate::{Area, Onto, PipelineConfig, Stage};
@@ -68,9 +73,9 @@ impl Default for InpainterConfig {
     }
 }
 
-/// A painted area to inpaint, its own prompt, and where its result goes.
+/// A run's painted areas, their own prompt, and where their result goes.
 pub(crate) struct AreaWork {
-    pub(crate) area: Area,
+    pub(crate) areas: Vec<Area>,
     pub(crate) prompt: Option<String>,
     pub(crate) onto: Onto,
 }
@@ -89,8 +94,8 @@ struct Work {
 
 enum Target {
     Blocks(Vec<Cleanup>),
-    /// The area's rectangle and its mask over it.
-    Area {
+    /// The rectangle around the page's areas and their mask over it.
+    Areas {
         rect: Rect,
         mask: GrayImage,
     },
@@ -111,19 +116,19 @@ struct Cleanup {
 }
 
 /// Reads what the run inpaints, redraws it on the GPU, and writes the
-/// clean-ups or the area's layer.
+/// clean-ups or the areas' result.
 pub(crate) async fn inpaint(
     task: &Task,
     config: &PipelineConfig,
-    area: Option<Arc<AreaWork>>,
+    areas: Option<Arc<AreaWork>>,
 ) -> Result<()> {
     let member = &task.members[0];
-    let (reader, painted) = (member.clone(), area.clone());
+    let (reader, painted) = (member.clone(), areas.clone());
     let work = tokio::task::spawn_blocking(move || {
         let _span =
             tracing::info_span!("read", stage = %Stage::Inpaint, page = reader.index + 1).entered();
         match &painted {
-            Some(area) => read::area(&reader, &area.area),
+            Some(work) => read::areas(&reader, &work.areas),
             None => read::blocks(&reader),
         }
     })
@@ -135,8 +140,8 @@ pub(crate) async fn inpaint(
     let model = config.inpainter.model;
     // An area's own prompt names its layer, as Photoshop names a Generative
     // Fill's layer after its prompt.
-    let onto = area.as_ref().map_or(Onto::New, |area| area.onto);
-    let own = area.and_then(|area| area.prompt.clone());
+    let onto = areas.as_ref().map_or(Onto::New, |work| work.onto);
+    let own = areas.and_then(|work| work.prompt.clone());
     let name = own.clone().unwrap_or_default();
     let prompt = own.unwrap_or_else(|| config.inpainter.prompt.clone());
     let asked = prompt.clone();

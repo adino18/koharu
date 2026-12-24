@@ -228,7 +228,7 @@ fn removals(layers: &[Layer], ops: &mut Vec<Op>) {
 }
 
 /// Whether `layer` is a part of the page as detection finds them.
-fn is_part(layer: &Layer) -> bool {
+pub(crate) fn is_part(layer: &Layer) -> bool {
     matches!(
         layer.content,
         Content::Panel(_) | Content::Balloon(_) | Content::Block(_)

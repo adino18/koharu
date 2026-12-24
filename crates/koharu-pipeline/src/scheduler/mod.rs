@@ -52,7 +52,8 @@ pub(crate) enum Command {
 }
 
 /// How a run is asked for, as BigQuery runs a job interactive or batch: an
-/// interactive run, on blocks or an area, goes ahead of a batch run on pages.
+/// interactive run, on blocks or one page's areas, goes ahead of a batch run,
+/// on pages or several pages' areas.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) enum Mode {
     Interactive,
@@ -364,7 +365,7 @@ impl Scheduler {
         let run = &self.runs[first.run];
         let inputs = Inputs {
             config: Arc::clone(&run.config),
-            area: run.area.clone(),
+            areas: run.areas.clone(),
             conversation: (first.stage == Stage::Translate).then(|| {
                 self.conversations
                     .lock(run.project)

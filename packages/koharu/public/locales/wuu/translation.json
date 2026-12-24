@@ -211,6 +211,7 @@
     "model": "模型",
     "noModel": "呒没模型",
     "notSet": "还呒没设置",
+    "nothingLeft": "呒没要处理个物事哉。",
     "output": "输出",
     "pipelineStages": "处理流程阶段",
     "providerDefault": "提供商默认值",
@@ -228,6 +229,8 @@
     "selectedPages": "拣中个页面",
     "selector": "处理设置",
     "shortcuts": "处理选项",
+    "skipDone": "跳过已经做好个",
+    "skipDoneDescription": "每个阶段只处理还缺结果个地方。",
     "stageCount": "{{count}} 个阶段",
     "stageCount_one": "{{count}} 个阶段",
     "stageCount_other": "{{count}} 个阶段",
@@ -453,6 +456,15 @@
     "minimal": "最少",
     "off": "关闭",
     "xhigh": "超高"
+  },
+  "repeats": {
+    "clear": "清脱",
+    "find": "勒其他页面里寻…",
+    "found": "勒 {{total}} 页里向个 {{found}} 页寻着",
+    "match": "匹配度 {{score}}%",
+    "plain": "标出来个区域忒单调，寻勿着第二趟。请标细节多点个内容。",
+    "searching": "勒拉寻页面…",
+    "title": "清脱重复个内容"
   },
   "settings": {
     "appearance": {

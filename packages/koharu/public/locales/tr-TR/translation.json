@@ -211,6 +211,7 @@
     "model": "Model",
     "noModel": "Model yok",
     "notSet": "Ayarlanmadı",
+    "nothingLeft": "İşlenecek bir şey kalmadı.",
     "output": "Çıktı",
     "pipelineStages": "İşlem hattı aşamaları",
     "providerDefault": "Sağlayıcı varsayılanı",
@@ -228,6 +229,8 @@
     "selectedPages": "Seçili sayfalar",
     "selector": "İşleme ayarları",
     "shortcuts": "İşleme seçenekleri",
+    "skipDone": "Tamamlananları atla",
+    "skipDoneDescription": "Her aşamayı yalnızca sonucu eksik olan yerlerde çalıştırır.",
     "stageCount": "{{count}} aşama",
     "stageCount_one": "{{count}} aşama",
     "stageCount_other": "{{count}} aşama",
@@ -453,6 +456,15 @@
     "minimal": "Minimal",
     "off": "Kapalı",
     "xhigh": "Çok yüksek"
+  },
+  "repeats": {
+    "clear": "Temizle",
+    "find": "Diğer Sayfalarda Bul…",
+    "found": "{{total}} sayfanın {{found}} tanesinde bulundu",
+    "match": "%{{score}} eşleşme",
+    "plain": "İşaretlenen alan yeniden bulunamayacak kadar düz. Daha ayrıntılı bir şey işaretleyin.",
+    "searching": "Sayfalar aranıyor…",
+    "title": "Yinelenen İçeriği Temizle"
   },
   "settings": {
     "appearance": {

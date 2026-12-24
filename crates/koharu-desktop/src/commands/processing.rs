@@ -2,17 +2,25 @@
 
 use std::{collections::BTreeSet, sync::Arc};
 
-use koharu_pipeline::{Area, Event, Inpainter, Onto, PipelineConfig, RunId, Stage, Target};
+use anyhow::Context as _;
+use koharu_pipeline::{Area, Event, Inpainter, Onto, PipelineConfig, Repeat, RunId, Stage, Target};
+use koharu_scene::PageId;
 use tauri::State;
 
 use super::Result;
 use crate::app::App;
 
-/// Runs `stages` on `target`; each run's events go out as `pipeline`.
+/// Runs `stages` on `target`, or with `skip_done` on what isn't done yet;
+/// each run's events go out as `pipeline`.
 #[tauri::command]
 #[specta::specta]
-pub fn run_pipeline(app: State<'_, Arc<App>>, target: Target, stages: Vec<Stage>) -> Result<RunId> {
-    Ok(app.process(target, stages.into_iter().collect(), None)?)
+pub fn run_pipeline(
+    app: State<'_, Arc<App>>,
+    target: Target,
+    stages: Vec<Stage>,
+    skip_done: bool,
+) -> Result<RunId> {
+    Ok(app.process(target, stages.into_iter().collect(), skip_done, None)?)
 }
 
 /// Fills the area the marquee, the lasso, and the magic wand marked with
@@ -32,17 +40,62 @@ pub async fn fill(
     };
     let mut config = koharu_config::get::<PipelineConfig>()?;
     config.inpainter.model = model;
-    let target = Target::Area {
-        page,
-        area: Area { rect, pixels },
+    let target = Target::Areas {
+        areas: vec![Area { page, rect, pixels }],
         prompt,
         onto: Onto::New,
     };
     Ok(Some(app.process(
         target,
         BTreeSet::from([Stage::Inpaint]),
+        false,
         Some(config),
     )?))
+}
+
+/// Where `pages` show what the marked area holds, such as a site's mark or a
+/// running head, the marked place among them; `None` when it's too small or
+/// too plain to find again.
+#[tauri::command]
+#[specta::specta]
+pub async fn find_repeats(
+    app: State<'_, Arc<App>>,
+    pages: Vec<PageId>,
+) -> Result<Option<Vec<Repeat>>> {
+    let marked = app.screen.area().await.ok().flatten();
+    let (page, rect, pixels) = marked.context("no area is marked")?;
+    let area = Area { page, rect, pixels };
+    let session = {
+        let mut project = app.project.lock();
+        let project = project.as_mut().context("no project is open")?;
+        project.sought = Some(area.clone());
+        Arc::clone(&project.session)
+    };
+    let found =
+        tokio::task::spawn_blocking(move || koharu_pipeline::repeats(&session, &area, &pages))
+            .await??;
+    tracing::info!(places = found.as_ref().map(Vec::len), "find repeats");
+    Ok(found)
+}
+
+/// Clears what the area last searched for holds from `repeats`, the places it
+/// was found at, with the settings' inpainter, as the Remove brush clears what
+/// it paints. The interface has only the places: each one's mask is that
+/// area's, moved and scaled there.
+#[tauri::command]
+#[specta::specta]
+pub fn clear_repeats(app: State<'_, Arc<App>>, repeats: Vec<Repeat>) -> Result<RunId> {
+    let sought = (app.project.lock().as_ref()).and_then(|project| project.sought.clone());
+    let area = sought.context("nothing was searched for")?;
+    let target = Target::Areas {
+        areas: repeats
+            .iter()
+            .map(|repeat| area.moved(repeat.page, repeat.rect))
+            .collect(),
+        prompt: None,
+        onto: Onto::Shown,
+    };
+    Ok(app.process(target, BTreeSet::from([Stage::Inpaint]), false, None)?)
 }
 
 /// Stops every run, running and queued; what they finished stays.

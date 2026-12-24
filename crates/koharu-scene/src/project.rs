@@ -351,6 +351,13 @@ impl Project {
         self.tiles.get(&layer)
     }
 
+    /// Whether the picture `layer` owns holds a pixel, as no empty tile is
+    /// kept.
+    #[must_use]
+    pub fn painted(&self, layer: LayerId) -> bool {
+        self.tiles(layer).is_some_and(|tiles| !tiles.is_empty())
+    }
+
     /// The first of `layer` and the layers above it that is locked; `None`
     /// for one outside the pages' trees, such as a block's part.
     #[must_use]

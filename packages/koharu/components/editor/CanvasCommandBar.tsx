@@ -9,13 +9,14 @@ export function CanvasCommandBar() {
   const page = usePage().data
   const selectedPages = useKoharuStore((state) => state.selectedPages)
   const jobs = useKoharuStore((state) => state.jobs)
+  const skipDone = useKoharuStore((state) => state.skipDone)
   const running = Object.values(jobs).find((job) => job.state === 'running')
 
   const run = (selection: PipelineScope, stages: Stage[]) => {
     const target: Target = selection === 'project' ? 'project' : { pages: selectedPages }
     // A run takes its stages in the pipeline's order, whichever order they were picked in.
     const ordered = pipelineStages.filter((stage) => stages.includes(stage))
-    send(commands.runPipeline, target, ordered)
+    send(commands.runPipeline, target, ordered, skipDone)
   }
 
   return (

@@ -60,7 +60,13 @@ export function hear(active: () => boolean): Promise<void> {
     listen(events.notice, (notice) =>
       toast.add({ type: 'info', title: i18n.t(`canvas.notice.${notice}`, { alt: altLabel }) }),
     ),
-    listen(events.pipeline, receivePipeline),
+    listen(events.pipeline, (event) => {
+      receivePipeline(event)
+      // A run that skips what's done ends as it's queued when nothing is left, with no row to show.
+      if (event.kind === 'queued' && event.steps === 0) {
+        toast.add({ type: 'info', title: i18n.t('inference.nothingLeft') })
+      }
+    }),
     listen(events.download, receiveDownload),
     listen(events.chapter, receiveChapter),
   ])

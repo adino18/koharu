@@ -73,6 +73,9 @@ pub struct Project {
     pub page: Option<PageId>,
     /// The page facing it, while the reader shows a two-page spread.
     pub facing: Option<FacingPage>,
+    /// The area other pages were searched for last, which clearing what was
+    /// found takes, whatever is marked by then.
+    pub sought: Option<Area>,
     /// The conversation with the agent, on the model it was made with.
     pub conversation: Option<(String, Arc<tokio::sync::Mutex<Agent>>)>,
     /// The agent's run going on, numbered, which closing aborts.
@@ -247,6 +250,7 @@ impl App {
                 session,
                 page,
                 facing: None,
+                sought: None,
                 conversation: None,
                 run: None,
                 loading: None,
@@ -309,13 +313,14 @@ impl App {
         )
     }
 
-    /// Runs `stages` on `target` in the open project, with `config` in the
-    /// pipeline's settings' place when given. The pipeline traces the run
-    /// under whatever asked for it.
+    /// Runs `stages` on `target` in the open project, but on what's done
+    /// when `skip_done`, with `config` in the pipeline's settings' place when
+    /// given. The pipeline traces the run under whatever asked for it.
     pub fn process(
         &self,
         target: Target,
         stages: BTreeSet<Stage>,
+        skip_done: bool,
         config: Option<PipelineConfig>,
     ) -> Result<RunId> {
         Ok(self.pipeline.run(
@@ -323,6 +328,7 @@ impl App {
             Request {
                 target,
                 stages,
+                skip_done,
                 config,
             },
         )?)
@@ -543,13 +549,17 @@ impl App {
                     mask,
                 } => self
                     .process(
-                        Target::Area {
-                            page,
-                            area: Area { rect, pixels: mask },
+                        Target::Areas {
+                            areas: vec![Area {
+                                page,
+                                rect,
+                                pixels: mask,
+                            }],
                             prompt: None,
                             onto: layer.map_or(Onto::Shown, Onto::Layer),
                         },
                         BTreeSet::from([Stage::Inpaint]),
+                        false,
                         None,
                     )
                     .map(drop),

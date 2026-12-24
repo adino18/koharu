@@ -211,6 +211,7 @@
     "model": "Modèle",
     "noModel": "Aucun modèle",
     "notSet": "Non défini",
+    "nothingLeft": "Il ne reste rien à traiter.",
     "output": "Sortie",
     "pipelineStages": "Étapes du pipeline",
     "providerDefault": "Par défaut du fournisseur",
@@ -228,6 +229,8 @@
     "selectedPages": "Pages sélectionnées",
     "selector": "Paramètres de traitement",
     "shortcuts": "Options de traitement",
+    "skipDone": "Ignorer ce qui est déjà fait",
+    "skipDoneDescription": "Exécute chaque étape uniquement là où son résultat manque.",
     "stageCount": "{{count}} étapes",
     "stageCount_one": "{{count}} étape",
     "stageCount_other": "{{count}} étapes",
@@ -453,6 +456,15 @@
     "minimal": "Minimal",
     "off": "Désactivé",
     "xhigh": "Très élevé"
+  },
+  "repeats": {
+    "clear": "Effacer",
+    "find": "Rechercher sur les autres pages…",
+    "found": "Trouvé sur {{found}} pages sur {{total}}",
+    "match": "{{score}} % de correspondance",
+    "plain": "La zone marquée est trop uniforme pour être retrouvée. Marquez un élément plus détaillé.",
+    "searching": "Recherche dans les pages…",
+    "title": "Effacer le contenu répété"
   },
   "settings": {
     "appearance": {

@@ -393,6 +393,12 @@
     "deleteTitle": "刪除頁面？",
     "emptyDescription": "匯入或拖入影像檔案或資料夾，或貼上影像以新增頁面。",
     "emptyTitle": "尚無頁面",
+    "filter": {
+      "clear": "顯示所有頁面",
+      "label": "篩選頁面",
+      "none": "沒有符合篩選條件的頁面。",
+      "selectListed": "選取清單中的所有頁面"
+    },
     "importAction": "匯入",
     "importFiles": "檔案…",
     "importFolder": "資料夾…",
@@ -408,6 +414,14 @@
       "translate": "翻譯"
     },
     "selected": "已選擇 {{count}}",
+    "state": {
+      "done": "已完成",
+      "partlyTranslated": "部分翻譯",
+      "uncleaned": "未修補",
+      "unprocessed": "未處理",
+      "unread": "未辨識（OCR）",
+      "untranslated": "未翻譯"
+    },
     "translated": "已翻譯 {{translated}}/{{total}}"
   },
   "outputPicker": {

@@ -393,6 +393,12 @@
     "deleteTitle": "Supprimer la page ?",
     "emptyDescription": "Importez ou déposez des fichiers image ou un dossier, ou collez une image, pour ajouter des pages.",
     "emptyTitle": "Aucune page pour l’instant",
+    "filter": {
+      "clear": "Afficher toutes les pages",
+      "label": "Filtrer les pages",
+      "none": "Aucune page ne correspond au filtre.",
+      "selectListed": "Sélectionner toutes les pages de la liste"
+    },
     "importAction": "Importer",
     "importFiles": "Fichiers…",
     "importFolder": "Dossier…",
@@ -408,6 +414,14 @@
       "translate": "Traduire"
     },
     "selected": "Sélection : {{count}}",
+    "state": {
+      "done": "Terminées",
+      "partlyTranslated": "Traduites en partie",
+      "uncleaned": "Non nettoyées",
+      "unprocessed": "Non traitées",
+      "unread": "Non lues (OCR)",
+      "untranslated": "Non traduites"
+    },
     "translated": "{{translated}} sur {{total}} traduits"
   },
   "outputPicker": {

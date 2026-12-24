@@ -393,6 +393,12 @@
     "deleteTitle": "要删除页面？",
     "emptyDescription": "要添加页面，先导入或者拖进图像文件、文件夹，或者粘贴一张图像。",
     "emptyTitle": "还呒没页面",
+    "filter": {
+      "clear": "页面侪显示",
+      "label": "筛选页面",
+      "none": "呒没符合筛选条件个页面。",
+      "selectListed": "列表里个页面侪选"
+    },
     "importAction": "导入",
     "importFiles": "文件…",
     "importFolder": "文件夹…",
@@ -408,6 +414,14 @@
       "translate": "翻译"
     },
     "selected": "拣中个页面：{{count}} 页",
+    "state": {
+      "done": "侪好哉",
+      "partlyTranslated": "翻译脱一部分",
+      "uncleaned": "呒没修补",
+      "unprocessed": "呒没处理",
+      "unread": "呒没识别（OCR）",
+      "untranslated": "呒没翻译"
+    },
     "translated": "译好 {{translated}}/{{total}}"
   },
   "outputPicker": {

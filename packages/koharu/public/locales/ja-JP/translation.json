@@ -393,6 +393,12 @@
     "deleteTitle": "ページを削除しますか？",
     "emptyDescription": "画像ファイルやフォルダーを読み込むかドロップするか、画像を貼り付けてページを追加します。",
     "emptyTitle": "ページがまだありません",
+    "filter": {
+      "clear": "すべてのページを表示",
+      "label": "ページを絞り込む",
+      "none": "条件に合うページはありません。",
+      "selectListed": "一覧のページをすべて選択"
+    },
     "importAction": "読み込む",
     "importFiles": "ファイル…",
     "importFolder": "フォルダー…",
@@ -408,6 +414,14 @@
       "translate": "翻訳"
     },
     "selected": "{{count}}件選択中",
+    "state": {
+      "done": "完了",
+      "partlyTranslated": "一部翻訳済み",
+      "uncleaned": "未インペイント",
+      "unprocessed": "未処理",
+      "unread": "未読み取り（OCR）",
+      "untranslated": "未翻訳"
+    },
     "translated": "{{total}} 件中 {{translated}} 件翻訳済み"
   },
   "outputPicker": {

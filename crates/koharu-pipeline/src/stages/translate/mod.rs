@@ -24,7 +24,7 @@ use icu_locale::LocaleExpander;
 use icu_locale_core::{LanguageIdentifier, Locale, langid, subtags::language};
 use indoc::formatdoc;
 use koharu_llm::rig::{completion::Reasoning, driver::DynModel};
-use koharu_scene::{Block, LayerId, Op, PageId, Project};
+use koharu_scene::{Block, Layer, LayerId, Op, PageId, Project, Text};
 use serde::{Deserialize, Deserializer, Serialize, de::Error as _};
 use serde_json::{Value, json};
 use tokio::sync::OwnedMutexGuard;
@@ -253,6 +253,30 @@ fn unchanged(block: &Block, text: &str) -> bool {
     text.trim() == block.source.content.text().trim()
 }
 
+/// What a text given back unchanged leaves in its layer's `koharu` namespace:
+/// the target it was asked in, and the text, so its translation is left to do
+/// again only once either is another.
+fn given_back(block: &Block, target: &LanguageIdentifier) -> Value {
+    json!({"targetLanguage": target, "source": block.source.content.text()})
+}
+
+/// Whether `layer`, `block`'s, needs no translation into `target`: it has one,
+/// or one the user typed, whose language is undetermined, or it has none as
+/// its text was given back unchanged.
+pub(crate) fn done(layer: &Layer, block: &Block, target: &LanguageIdentifier) -> bool {
+    // A cleared translation keeps its style, and is blank.
+    let translation = (block.translation.as_ref())
+        .filter(|translation| !translation.content.text().trim().is_empty());
+    match translation {
+        Some(Text { language, .. }) => {
+            language == target || *language == LanguageIdentifier::UNKNOWN
+        }
+        None => (layer.attributes.get("koharu"))
+            .and_then(|values| values.get("unchanged"))
+            .is_some_and(|unchanged| *unchanged == given_back(block, target)),
+    }
+}
+
 /// `translated` placed on `page`, as it is now.
 fn placed(
     project: &Project,
@@ -294,6 +318,12 @@ fn written(project: &Project, translated: Vec<Translated>, config: &TranslatorCo
                 ops.push(Op::UpdateLayer {
                     layer: block.into(),
                     patch: json!({"translation": null, "cleanup": {"visible": false}}),
+                });
+                ops.push(Op::SetAttribute {
+                    layer: block.into(),
+                    namespace: "koharu".to_owned(),
+                    key: "unchanged".to_owned(),
+                    value: Some(given_back(found, target)),
                 });
             }
             continue;
@@ -417,6 +447,68 @@ mod tests {
             .map(|(_, block)| block.translation.as_ref().map(|text| text.content.text()))
             .collect();
         assert_eq!(translations, [None, Some("Cat".to_owned())]);
+        Ok(())
+    }
+
+    /// A text given back unchanged has no translation, and yet is done, in the
+    /// target it was asked in, while it reads the same and has none.
+    #[test]
+    fn a_text_given_back_is_done() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let mut session =
+            Session::create(dir.path().join("test.khr"), koharu_scene::Meta::default())?;
+        session.apply(Edit {
+            label: "test".to_owned(),
+            ops: serde_json::from_value(json!([
+                {"op": "add_page", "id": "$p", "index": 0, "size": {"width": 400, "height": 400}},
+                {"op": "add_layer", "page": "$p", "index": 0,
+                    "layer": {"kind": "block", "source": {"content": "©2026"}}},
+            ]))?,
+        })?;
+        let project = session.project();
+        let page = project.pages().next().context("a page")?.id;
+        let block = project.blocks(page)?[0].0;
+        let translated = vec![Translated {
+            block,
+            source: langid!("ja"),
+            text: "©2026".to_owned(),
+            placed: None,
+        }];
+        let done = |session: &Session, target| -> Result<bool> {
+            let project = session.project();
+            let found = writable(&project, block).context("the block")?;
+            Ok(done(project.layer(block)?, found, &target))
+        };
+        assert!(!done(&session, langid!("en"))?);
+        session.apply(Edit {
+            label: "translate".to_owned(),
+            ops: written(&project, translated, &TranslatorConfig::default()),
+        })?;
+        assert!(done(&session, langid!("en"))?);
+        assert!(!done(&session, langid!("fr"))?);
+        let edit = |session: &mut Session, ops| -> Result<()> {
+            session.apply(Edit {
+                label: "test".to_owned(),
+                ops: serde_json::from_value(ops)?,
+            })?;
+            Ok(())
+        };
+        // Translated since, into another language, which then shows.
+        edit(
+            &mut session,
+            json!([
+                {"op": "set_text", "layer": block, "text": "©2026, tous droits"},
+                {"op": "update_layer", "layer": block, "patch": {"translation": {"language": "fr"}}},
+            ]),
+        )?;
+        assert!(!done(&session, langid!("en"))?);
+        assert!(done(&session, langid!("fr"))?);
+        edit(
+            &mut session,
+            json!([{"op": "update_layer", "layer": block,
+                "patch": {"translation": null, "source": {"content": "猫"}}}]),
+        )?;
+        assert!(!done(&session, langid!("en"))?);
         Ok(())
     }
 

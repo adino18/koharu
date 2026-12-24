@@ -393,6 +393,12 @@
     "deleteTitle": "حذف الصفحة؟",
     "emptyDescription": "استورد ملفات صور أو مجلدًا أو أفلتها هنا، أو الصق صورة لإضافة صفحات.",
     "emptyTitle": "لا توجد صفحات بعد",
+    "filter": {
+      "clear": "عرض كل الصفحات",
+      "label": "تصفية الصفحات",
+      "none": "لا توجد صفحة تطابق عامل التصفية.",
+      "selectListed": "تحديد كل الصفحات في القائمة"
+    },
     "importAction": "استيراد",
     "importFiles": "ملفات…",
     "importFolder": "مجلد…",
@@ -408,6 +414,14 @@
       "translate": "ترجمة"
     },
     "selected": "{{count}} محدّد",
+    "state": {
+      "done": "مكتملة",
+      "partlyTranslated": "مترجمة جزئيًا",
+      "uncleaned": "غير منظَّفة",
+      "unprocessed": "غير معالَجة",
+      "unread": "غير مقروءة (OCR)",
+      "untranslated": "غير مترجمة"
+    },
     "translated": "تمت ترجمة {{translated}} من {{total}}"
   },
   "outputPicker": {

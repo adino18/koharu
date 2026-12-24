@@ -12,7 +12,9 @@ import {
   projectKey,
   queryClient,
   refresh,
+  refreshStagesLeft,
   showError,
+  stagesLeftKey,
   textsKey,
   thumbnailKey,
   type ProjectView,
@@ -76,26 +78,44 @@ function receiveChapter(loading: Loading): void {
   if (loading.error) showError(i18n.t('reader.loadFailed'), loading.error)
 }
 
-/** Another project opened, or the open one closed: its selection and its conversation start empty,
- * and no thumbnail is kept, since its pages' revisions aren't. A project told again, after changes
- * the interface missed, is read again, its thumbnails and the texts Story and Find list too, and its pages'
- * selection starts again from the page shown, as those changes may have taken selected pages away. */
+/** Whether the stages left are about to be read again. */
+let rereading = false
+
+/** Reads the stages left again in half a second, once for every change until then, as a run changes
+ * page after page. */
+function rereadStagesLeft(): void {
+  if (rereading) return
+  rereading = true
+  setTimeout(() => {
+    rereading = false
+    refreshStagesLeft()
+  }, 500)
+}
+
+/** Another project opened, or the open one closed: its selection, its pages' filter, and its
+ * conversation start empty, and no thumbnail is kept, since its pages' revisions aren't. A project
+ * told again, after changes the interface missed, is read again, its thumbnails and the texts Story
+ * and Find list too, and its pages' selection starts again from the page shown, as those changes may
+ * have taken selected pages away. */
 function receiveProject(name: string | null): void {
   const previous = queryClient.getQueryData<ProjectView | null>(projectKey)
   const store = useKoharuStore.getState()
   store.selectPages([])
   if (previous?.name !== name) {
     store.selectLayers([])
+    store.setPageFilter([])
     useConversation.setState(useConversation.getInitialState())
     // A chapter loads only into the project that's open.
     useKoharuStore.setState({ loading: null })
     queryClient.removeQueries({ queryKey: thumbnailKey })
+    queryClient.removeQueries({ queryKey: stagesLeftKey })
   }
   if (name === null) {
     queryClient.setQueryData(projectKey, null)
     queryClient.setQueryData(pageKey, null)
   } else {
     void refresh(projectKey, pageKey, pagesKey, textsKey, thumbnailKey).catch(() => undefined)
+    refreshStagesLeft()
   }
 }
 
@@ -144,4 +164,5 @@ function receiveChange(change: Change): void {
   const texts = [textsKey, ...named.map((page) => [...pagesKey, page])]
   for (const queryKey of texts) void queryClient.cancelQueries({ queryKey, exact: true })
   void refresh(projectKey, pageKey, ...texts).catch(() => undefined)
+  rereadStagesLeft()
 }

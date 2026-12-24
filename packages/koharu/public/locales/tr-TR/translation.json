@@ -393,6 +393,12 @@
     "deleteTitle": "Sayfa silinsin mi?",
     "emptyDescription": "Sayfa eklemek için görüntü dosyalarını veya bir klasörü içe aktarın ya da sürükleyip bırakın veya bir görüntü yapıştırın.",
     "emptyTitle": "Henüz sayfa yok",
+    "filter": {
+      "clear": "Tüm sayfaları göster",
+      "label": "Sayfaları filtrele",
+      "none": "Filtreye uyan sayfa yok.",
+      "selectListed": "Listelenen tüm sayfaları seç"
+    },
     "importAction": "İçe Aktar",
     "importFiles": "Dosyalar…",
     "importFolder": "Klasör…",
@@ -408,6 +414,14 @@
       "translate": "Çevir"
     },
     "selected": "{{count}} seçili",
+    "state": {
+      "done": "Tamamlanmış",
+      "partlyTranslated": "Kısmen çevrilmiş",
+      "uncleaned": "Temizlenmemiş",
+      "unprocessed": "İşlenmemiş",
+      "unread": "Okunmamış (OCR)",
+      "untranslated": "Çevrilmemiş"
+    },
     "translated": "{{translated}}/{{total}} çevrildi"
   },
   "outputPicker": {

@@ -38,6 +38,8 @@ export const pageKey = ['page'] as const
 export const pagesKey = ['pages'] as const
 /** Every page's texts as Find searches them. */
 export const textsKey = ['texts'] as const
+/** Each page's stages left, by its id. */
+export const stagesLeftKey = ['stages-left'] as const
 /** Each page's thumbnails, by its id and what they show. */
 export const thumbnailKey = ['thumbnail'] as const
 export const projectsKey = ['projects'] as const
@@ -204,6 +206,22 @@ export function useTexts() {
   })
 }
 
+/** Each page's stages with something left to do, read only while something shows them. */
+export function useStagesLeft(enabled: boolean) {
+  return useQuery({
+    queryKey: stagesLeftKey,
+    queryFn: () => commands.getStagesLeft(),
+    enabled,
+  })
+}
+
+/** Reads the stages left again, after the project or the settings changed. A first read still under
+ * way may answer from before that, and a refetch would join it, so it's dropped first. */
+export function refreshStagesLeft(): void {
+  void queryClient.cancelQueries({ queryKey: stagesLeftKey })
+  void refresh(stagesLeftKey).catch(() => undefined)
+}
+
 export function useFonts(enabled = true) {
   return useQuery({ ...fontsQuery, enabled })
 }
@@ -248,6 +266,7 @@ export function useSavePreferences() {
       if (queryClient.getQueryData(preferencesKey) === preferences) {
         queryClient.setQueryData(preferencesKey, stored)
       }
+      refreshStagesLeft()
     },
   })
 }

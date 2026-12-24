@@ -1,8 +1,12 @@
 //! The pipeline's runs on the open project.
 
-use std::{collections::BTreeSet, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 
 use koharu_pipeline::{Area, Event, Inpainter, Onto, PipelineConfig, RunId, Stage, Target};
+use koharu_scene::PageId;
 use tauri::State;
 
 use super::Result;
@@ -13,6 +17,21 @@ use crate::app::App;
 #[specta::specta]
 pub fn run_pipeline(app: State<'_, Arc<App>>, target: Target, stages: Vec<Stage>) -> Result<RunId> {
     Ok(app.process(target, stages.into_iter().collect(), None)?)
+}
+
+/// Each page's stages with something left to do, with the settings as they are.
+#[tauri::command]
+#[specta::specta]
+pub async fn get_stages_left(
+    app: State<'_, Arc<App>>,
+) -> Result<BTreeMap<PageId, BTreeSet<Stage>>> {
+    let session = app.session()?;
+    Ok(tokio::task::spawn_blocking(move || -> anyhow::Result<_> {
+        let config = koharu_config::get::<PipelineConfig>()?;
+        let project = session.lock().project();
+        Ok(koharu_pipeline::stages_left(&project, &config)?)
+    })
+    .await??)
 }
 
 /// Fills the area the marquee, the lasso, and the magic wand marked with

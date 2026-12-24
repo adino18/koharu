@@ -393,6 +393,12 @@
     "deleteTitle": "Удалить страницу?",
     "emptyDescription": "Импортируйте или перетащите изображения или папку либо вставьте изображение, чтобы добавить страницы.",
     "emptyTitle": "Страниц пока нет",
+    "filter": {
+      "clear": "Показать все страницы",
+      "label": "Фильтр страниц",
+      "none": "Нет страниц, подходящих под фильтр.",
+      "selectListed": "Выбрать все страницы в списке"
+    },
     "importAction": "Импорт",
     "importFiles": "Файлы…",
     "importFolder": "Папка…",
@@ -408,6 +414,14 @@
       "translate": "Перевести"
     },
     "selected": "Выбрано: {{count}}",
+    "state": {
+      "done": "Готовы",
+      "partlyTranslated": "Переведены частично",
+      "uncleaned": "Не очищены",
+      "unprocessed": "Не обработаны",
+      "unread": "Не распознаны (OCR)",
+      "untranslated": "Не переведены"
+    },
     "translated": "Переведено {{translated}} из {{total}}"
   },
   "outputPicker": {

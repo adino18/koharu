@@ -16,6 +16,7 @@ pub use error::{Error, Result};
 pub use event::{Event, Outcome, RunId};
 pub use pipeline::Pipeline;
 pub use request::{Area, Onto, Request, Stage, Target};
+pub use scheduler::stages_left;
 pub use stages::{
     detect::{Detector, DetectorConfig, Thresholds},
     inpaint::{Inpainter, InpainterConfig},

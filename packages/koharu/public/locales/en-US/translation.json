@@ -393,6 +393,12 @@
     "deleteTitle": "Delete page?",
     "emptyDescription": "Import or drop image files or a folder, or paste an image, to add pages.",
     "emptyTitle": "No pages yet",
+    "filter": {
+      "clear": "Show all pages",
+      "label": "Filter pages",
+      "none": "No page matches the filter.",
+      "selectListed": "Select all listed pages"
+    },
     "importAction": "Import",
     "importFiles": "Files…",
     "importFolder": "Folder…",
@@ -408,6 +414,14 @@
       "translate": "Translate"
     },
     "selected": "{{count}} selected",
+    "state": {
+      "done": "Done",
+      "partlyTranslated": "Partly translated",
+      "uncleaned": "Not cleaned",
+      "unprocessed": "Not processed",
+      "unread": "Not read (OCR)",
+      "untranslated": "Not translated"
+    },
     "translated": "{{translated}} of {{total}} translated"
   },
   "outputPicker": {

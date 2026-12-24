@@ -1616,6 +1616,11 @@ export const commands = {
   /** Runs `stages` on `target`; each run's events go out as `pipeline`. */
   runPipeline: (target: Target, stages: Stage[]) =>
     runner('run_pipeline', (options) => invoke<RunId>('run_pipeline', { target, stages }, options)),
+  /** Each page's stages with something left to do, with the settings as they are. */
+  getStagesLeft: () =>
+    runner('get_stages_left', (options) =>
+      invoke<{ [key in PageId]: Stage[] }>('get_stages_left', {}, options),
+    ),
   /** Stops every run, running and queued; what they finished stays. */
   stopPipeline: () =>
     runner('stop_pipeline', (options) => invoke<null>('stop_pipeline', {}, options)),

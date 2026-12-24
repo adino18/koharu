@@ -61,6 +61,10 @@ do: with the scene's own queries and edits, its undo and redo, and its history.
   whichever writer made it, and the window redraws and tells the interface.
   It redraws only for a change it may show: one to a page it shows, or one
   that takes a page away.
+- **The page filter asks the pipeline.** Which stages a page has left comes from
+  its `stages_left`, since only a stage knows what it leaves on a page. It's
+  read while the filter is in use, at most twice a second as the project
+  changes.
 - **Outside agents** reach the open project over MCP at `127.0.0.1:7878`, always
   on, with the same tools as the agent panel. The port is fixed so a client's
   settings stay valid from one launch to the next.

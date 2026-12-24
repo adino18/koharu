@@ -28,6 +28,20 @@ only.
 - **A run starts fresh.** It runs every stage it's given on everything it
   names, replacing what's there. To go on with an unfinished chapter, run the
   remaining pages.
+- **What's left on a page,** `stages_left` tells, for the app to list its pages
+  by: each stage a block still misses the result of.
+
+  | Stage | Done |
+  |---|---|
+  | detect | the page holds a panel, a balloon, or a block; a raster, which repairs are painted on, isn't one |
+  | recognize | the block has a source text, typed or read, or was read as nothing |
+  | inpaint | the block's clean-up holds a pixel |
+  | translate | the block has a translation that isn't blank into the settings' target, or one the user typed, or gave its text back unchanged in that target |
+
+  What a stage could do nothing for isn't left either: a locked block, one
+  with no frame to read or no mask to clean, or a page without a scan. A page
+  still to be detected has every later stage left, and a block still to be read
+  is still to be translated.
 - **A stage never runs another.** A stage with nothing to do, such as
   recognition on a page of artwork, does nothing, and that isn't a failure.
 - **A model can overwrite anything,** the user's own edits included, and undo
@@ -259,7 +273,8 @@ changing the model or the instructions, loses nothing.
   | its answer leaves a text blank, as when a sentence split over balloons ends sooner in the target | once as it was, or a local model as below |
   | a local model's answer was cut off, as one that repeats itself is, or leaves a text blank | twice, at 0.4 and 0.8, as Whisper falls back [Whisper]: greedy, it would come out the same |
 - **A text given back unchanged**, such as a copyright line, keeps its own
-  lettering: its clean-up is hidden and it gets no translation.
+  lettering: its clean-up is hidden and it gets no translation. The layer
+  records the text and the target, so its translation isn't told as left to do.
 - **Vision** shows the model the scan, 1,280 pixels on its longer side, ahead
   of the texts; a model that reads no images goes without it. **Reasoning** lets
   it think first, and the answer is held to the schema once the thinking ends,

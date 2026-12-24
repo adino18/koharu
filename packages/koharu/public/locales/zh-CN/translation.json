@@ -393,6 +393,7 @@
     "deleteTitle": "删除页面？",
     "emptyDescription": "导入或拖入图像文件或文件夹，或粘贴图像以添加页面。",
     "emptyTitle": "还没有页面",
+    "goToPage": "转到页面",
     "importAction": "导入",
     "importFiles": "文件…",
     "importFolder": "文件夹…",

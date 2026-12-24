@@ -2,11 +2,12 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render as testingRender, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode, type ReactNode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { TitleBar } from '@/components/app/TitleBar'
 import { WindowControls } from '@/components/app/WindowChrome'
-import { queryClient } from '@/lib/queries'
+import { projectKey, queryClient } from '@/lib/queries'
+import { commands } from '@koharu/ipc/protocol'
 
 const nativeWindow = vi.hoisted(() => ({
   close: vi.fn(async () => undefined),
@@ -104,5 +105,73 @@ describe('window chrome', () => {
     expect(await screen.findByText('0.62.0')).toBeInTheDocument()
     expect(screen.getByText('Mayo Takanashi')).toBeInTheDocument()
     expect(nativeGetVersion).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the page field', () => {
+  const field = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Go to page' })
+
+  /** Shows the title bar over a project of five pages, with the second shown. */
+  function open() {
+    const size = { width: 100, height: 100 }
+    const pages = ['p1', 'p2', 'p3', 'p4', 'p5'].map((id) => ({
+      id,
+      size,
+      background: null,
+      texts: 0,
+      translated: 0,
+    }))
+    queryClient.setQueryData(projectKey, {
+      name: 'Book',
+      page: 'p2',
+      pages,
+      history: { steps: [], current: 0 },
+      meta: {},
+      revisions: {},
+    })
+    queryClient.setQueryData(['page'], { id: 'p2', size, layers: [] })
+    render(<TitleBar />)
+  }
+
+  beforeEach(() => {
+    vi.spyOn(commands, 'show')
+      .mockReset()
+      .mockResolvedValue(null as never)
+  })
+
+  it('goes to the page typed on Enter, or the nearest there is', async () => {
+    const user = userEvent.setup()
+    open()
+    for (const [typed, shown] of [
+      ['4', 'p4'],
+      ['99', 'p5'],
+      ['0', 'p1'],
+      ['３', 'p3'],
+    ]) {
+      await user.click(field())
+      await user.clear(field())
+      await user.type(field(), `${typed}{Enter}`)
+      await waitFor(() => expect(commands.show).toHaveBeenLastCalledWith(shown, null))
+      expect(field()).not.toHaveFocus()
+    }
+  })
+
+  it('keeps the page shown on Escape and when it is left', async () => {
+    const user = userEvent.setup()
+    open()
+    await user.type(field(), '4{Escape}')
+    expect(field()).toHaveValue('2')
+    await user.type(field(), '4')
+    await user.tab()
+    expect(field()).toHaveValue('2')
+    expect(commands.show).not.toHaveBeenCalled()
+  })
+
+  it('leaves Enter to an input method while it composes', () => {
+    open()
+    fireEvent.change(field(), { target: { value: '４' } })
+    fireEvent.keyDown(field(), { key: 'Enter', isComposing: true })
+    expect(field()).toHaveValue('４')
+    expect(commands.show).not.toHaveBeenCalled()
   })
 })

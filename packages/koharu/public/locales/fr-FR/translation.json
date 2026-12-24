@@ -393,6 +393,7 @@
     "deleteTitle": "Supprimer la page ?",
     "emptyDescription": "Importez ou déposez des fichiers image ou un dossier, ou collez une image, pour ajouter des pages.",
     "emptyTitle": "Aucune page pour l’instant",
+    "goToPage": "Aller à la page",
     "importAction": "Importer",
     "importFiles": "Fichiers…",
     "importFolder": "Dossier…",

@@ -18,6 +18,7 @@ import { allLayers, removableLayers } from '@/lib/document'
 import { openFind } from '@/lib/find'
 import {
   send,
+  showPage,
   useCommand,
   useImportPages,
   usePage,
@@ -48,6 +49,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@koharu/ui/components/dialog'
+import { Input } from '@koharu/ui/components/input'
 import {
   Menubar,
   MenubarCheckboxItem,
@@ -420,15 +422,16 @@ export function TitleBar() {
         <div className='min-w-0 flex-1' />
         <div className='pointer-events-none absolute inset-y-0 left-1/2 flex max-w-[40vw] min-w-16 -translate-x-1/2 items-center justify-center px-3 text-[11px] text-muted-foreground select-none'>
           {project ? (
-            <span className='truncate'>
-              <span className='font-medium text-foreground'>{project.name}</span>
+            <>
+              <span className='truncate font-medium text-foreground'>{project.name}</span>
               {page && (
-                <>
-                  <span className='mx-2'>/</span>
-                  <span>{t('navigator.pageNumber', { number: pageNumber })}</span>
-                </>
+                <PageField
+                  shown={pageNumber}
+                  count={pages.length}
+                  onGo={(number) => send(showPage, pages[number - 1].id)}
+                />
               )}
-            </span>
+            </>
           ) : (
             <span>Koharu</span>
           )}
@@ -473,6 +476,47 @@ export function TitleBar() {
         <ReplaceDialog replacing={replacing} open={replaceOpen} onOpenChange={setReplaceOpen} />
       )}
     </>
+  )
+}
+
+/** The page shown among `count`, as Acrobat's page box: a number typed there and Enter goes to that
+ * page, or the nearest there is, and Escape or leaving the field drops it. */
+function PageField({
+  shown,
+  count,
+  onGo,
+}: {
+  shown: number
+  count: number
+  onGo: (number: number) => void
+}) {
+  const { t } = useTranslation()
+  const [typed, setTyped] = useState<string | null>(null)
+  return (
+    // The title lets the pointer through to drag the window; the field takes it.
+    <span className='ml-2 flex shrink-0 items-center gap-1 tabular-nums'>
+      <Input
+        aria-label={t('navigator.goToPage')}
+        inputMode='numeric'
+        value={typed ?? shown}
+        className='pointer-events-auto h-5 rounded-md px-1 py-0 text-center text-[11px] text-foreground'
+        style={{ width: `calc(${String(count).length}ch + 14px)` }}
+        onFocus={(event) => event.currentTarget.select()}
+        onChange={(event) => setTyped(event.target.value)}
+        onBlur={() => setTyped(null)}
+        onKeyDown={(event) => {
+          if (event.nativeEvent.isComposing) return
+          if (event.key === 'Enter') {
+            // An input method may type full-width digits.
+            const typedNumber = Number.parseInt((typed ?? '').normalize('NFKC'), 10)
+            const number = Math.min(Math.max(typedNumber, 1), count)
+            if (!Number.isNaN(number) && number !== shown) onGo(number)
+          } else if (event.key !== 'Escape') return
+          event.currentTarget.blur()
+        }}
+      />
+      / {count}
+    </span>
   )
 }
 

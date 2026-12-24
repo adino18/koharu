@@ -393,6 +393,7 @@
     "deleteTitle": "ページを削除しますか？",
     "emptyDescription": "画像ファイルやフォルダーを読み込むかドロップするか、画像を貼り付けてページを追加します。",
     "emptyTitle": "ページがまだありません",
+    "goToPage": "ページへ移動",
     "importAction": "読み込む",
     "importFiles": "ファイル…",
     "importFolder": "フォルダー…",

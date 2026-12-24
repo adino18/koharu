@@ -115,6 +115,7 @@ html:lang(wuu) {
   }
 
   button,
+  input,
   [role='button'],
   .window-resize-handle {
     -webkit-app-region: no-drag;

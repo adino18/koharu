@@ -493,13 +493,20 @@
     "xhigh": "Rất cao"
   },
   "repeats": {
+    "anywhere": "Bất kỳ đâu trên trang",
+    "badRange": "Nhập các trang như 1-50, 60, 72-. Dự án có {{total}} trang.",
     "clear": "Xóa",
     "find": "Tìm trên các trang khác…",
     "found": "Tìm thấy trên {{found}}/{{total}} trang",
     "match": "Khớp {{score}}%",
+    "place": "Tìm ở đâu",
     "plain": "Vùng đã đánh dấu quá trơn nên không thể tìm lại. Hãy đánh dấu phần có nhiều chi tiết hơn.",
-    "searching": "Đang tìm trong các trang…",
-    "title": "Xóa nội dung lặp lại"
+    "progress": "Đã tìm {{done}}/{{total}} trang",
+    "range": "Khoảng trang",
+    "recognised": "Đã nhận ra",
+    "same": "Cùng vị trí",
+    "title": "Xóa nội dung lặp lại",
+    "unrecognised": "Chưa nhận ra: hãy xem trước khi chọn"
   },
   "settings": {
     "appearance": {

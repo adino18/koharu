@@ -1276,11 +1276,15 @@ export type RendererConfig = {
   styles?: Partial<{ [key in Kernel]: { [key in string]: Face } }>
 }
 
-/**  Where a page shows what was marked, and how alike they are, up to 1. */
+/**
+ *  Where a page shows what was marked, and how alike they are, up to 1, or
+ *  where it would lie if the page isn't recognised to show it.
+ */
 export type Repeat = {
   page: PageId
   rect: Rect
   score: number
+  recognised: boolean
 }
 
 export type Result<T, E> = ({ Ok: T } & { Err?: never }) | ({ Err: E } & { Ok?: never })
@@ -1648,6 +1652,11 @@ export type Wand = {
   antialias: boolean
 }
 
+/**  Where to look for a mark on a page. */
+export type Within =
+  /**  Near where it was marked. */
+  'place' | 'page'
+
 export const commands = {
   /** The projects folders, Koharu's own first, whether or not they're there now. */
   listLocations: () =>
@@ -1881,10 +1890,13 @@ export const commands = {
   /** Fills the area the marquee, the lasso, and the magic wand marked with `model` after `prompt`, or the inpainter's own prompt when there's none, as Photoshop's Generative Fill does with the model its bar shows; `None` while no area is marked. The model is this run's only, in the settings' place. */
   fill: (prompt: string | null, model: Inpainter) =>
     runner('fill', (options) => invoke<RunId | null>('fill', { prompt, model }, options)),
-  /** Where `pages` show what the marked area holds, such as a site's mark or a running head, the marked place among them; `None` when it's too small or too plain to find again. */
-  findRepeats: (pages: PageId[]) =>
+  /** Starts a search for what the marked area holds, such as a site's mark or a running head; `false` when it's too small or too plain to be told by its look, so only its place can be cleared. */
+  seekRepeats: () =>
+    runner('seek_repeats', (options) => invoke<boolean>('seek_repeats', {}, options)),
+  /** Where `page` shows what the search last started is for: near the place it was marked at, recognised there or not, or anywhere. A page at a time, so the interface shows what's found so far, and stops by asking no more. */
+  findRepeats: (page: PageId, within: Within) =>
     runner('find_repeats', (options) =>
-      invoke<Repeat[] | null>('find_repeats', { pages }, options),
+      invoke<Repeat[]>('find_repeats', { page, within }, options),
     ),
   /** Clears what the area last searched for holds from `repeats`, the places it was found at, with the settings' inpainter, as the Remove brush clears what it paints. The interface has only the places: each one's mask is that area's, moved and scaled there. */
   clearRepeats: (repeats: Repeat[]) =>

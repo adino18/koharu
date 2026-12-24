@@ -34,7 +34,7 @@ use self::{
 };
 pub use self::{
     model::Inpainter,
-    repeats::{Repeat, repeats},
+    repeats::{Repeat, Search, Within},
 };
 use super::{Task, action, key};
 use crate::{Area, Onto, PipelineConfig, Stage};

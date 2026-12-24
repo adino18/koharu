@@ -20,6 +20,7 @@ import type {
   Transfer,
   Typed,
   Wand,
+  Within,
 } from '@koharu/ipc/protocol'
 
 export type CanvasTool = Tool
@@ -108,6 +109,8 @@ interface KoharuStore {
   processingStages: Stage[]
   /** Whether Run leaves what's already done. */
   skipDone: boolean
+  /** Where on a page the repeats dialog looks for the marked area. */
+  repeatsWithin: Within
   settingsOpen: boolean
   /** The tab Settings opens on. */
   settingsTab: string
@@ -144,6 +147,7 @@ interface KoharuStore {
   setProcessingScope: (scope: PipelineScope) => void
   setProcessingStages: (stages: Stage[]) => void
   setSkipDone: (skipDone: boolean) => void
+  setRepeatsWithin: (within: Within) => void
   setSettingsOpen: (open: boolean, tab?: string) => void
   setOriginal: (original: boolean) => void
   setRulers: (rulers: boolean) => void
@@ -192,6 +196,8 @@ export const useKoharuStore = create<KoharuStore>()(
       processingScope: 'project',
       processingStages: [...pipelineStages],
       skipDone: false,
+      // Marks are laid in one place on every page more often than not.
+      repeatsWithin: 'place',
       settingsOpen: false,
       settingsTab: 'appearance',
       original: false,
@@ -214,6 +220,7 @@ export const useKoharuStore = create<KoharuStore>()(
       setProcessingScope: (processingScope) => set({ processingScope }),
       setProcessingStages: (processingStages) => set({ processingStages }),
       setSkipDone: (skipDone) => set({ skipDone }),
+      setRepeatsWithin: (repeatsWithin) => set({ repeatsWithin }),
       setSettingsOpen: (settingsOpen, settingsTab = 'appearance') =>
         set({ settingsOpen, settingsTab }),
       setOriginal: (original) => set({ original }),
@@ -266,6 +273,7 @@ export const useKoharuStore = create<KoharuStore>()(
         processingScope,
         processingStages,
         skipDone,
+        repeatsWithin,
         galleryOpen,
       }) => ({
         tool,
@@ -282,6 +290,7 @@ export const useKoharuStore = create<KoharuStore>()(
         processingScope,
         processingStages,
         skipDone,
+        repeatsWithin,
         galleryOpen,
       }),
     },

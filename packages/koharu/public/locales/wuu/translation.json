@@ -493,13 +493,20 @@
     "xhigh": "超高"
   },
   "repeats": {
+    "anywhere": "页面随便啥地方",
+    "badRange": "请输入页码，比方 1-50, 60, 72-。项目一共 {{total}} 页。",
     "clear": "清脱",
     "find": "勒其他页面里寻…",
     "found": "勒 {{total}} 页里向个 {{found}} 页寻着",
     "match": "匹配度 {{score}}%",
+    "place": "寻个地方",
     "plain": "标出来个区域忒单调，寻勿着第二趟。请标细节多点个内容。",
-    "searching": "勒拉寻页面…",
-    "title": "清脱重复个内容"
+    "progress": "寻过 {{done}} / {{total}} 页哉",
+    "range": "页码范围",
+    "recognised": "认出来个",
+    "same": "同一个地方",
+    "title": "清脱重复个内容",
+    "unrecognised": "呒没认出来：先看看再勾"
   },
   "settings": {
     "appearance": {

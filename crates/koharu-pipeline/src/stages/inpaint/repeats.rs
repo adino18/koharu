@@ -1,7 +1,9 @@
 //! Content repeated across a project's pages, such as a site's mark, a logo,
 //! or a running head: where what's marked on one page shows on others, to be
-//! cleared there as an area is. It's found by its look, never by its place,
-//! which on a page without it holds art.
+//! cleared there as an area is. It's told by its look, never by its place
+//! alone, which on a page without it holds art: either anywhere on a page, or
+//! only near the place it was marked at, where most marks are laid and one too
+//! faint to find among a whole page's art can still be told.
 //!
 //! A page is matched as the app draws it without its lettering, which is what
 //! an area is filled over: whichever layer took an earlier clearing, a
@@ -15,7 +17,10 @@
 //! straight edge and screentone look the same a little further on, so one
 //! matching another says nothing, and pages are full of both.
 
-use std::collections::HashMap;
+use std::{
+    collections::{BTreeMap, HashMap},
+    sync::Arc,
+};
 
 use anyhow::Result;
 use image::{GrayImage, Luma, imageops};
@@ -64,72 +69,205 @@ const TRACE: f64 = 0.5;
 /// is looked for.
 const OFF: f64 = 0.03;
 
-/// Where a page shows what was marked, and how alike they are, up to 1.
+/// How far off its place a mark is looked for at the same place, of the page's
+/// width: 25 pixels on one of 1,500. As much as 40 recognised none more.
+const REACH: f64 = 1.0 / 60.0;
+/// The side of the cells a mark is told by at its place, and the least part of
+/// one that tells its place.
+const CELL: u32 = 14;
+const PART: usize = (CELL * CELL) as usize / 3;
+
+/// Where to look for a mark on a page.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum Within {
+    /// Near where it was marked.
+    Place,
+    Page,
+}
+
+/// Where a page shows what was marked, and how alike they are, up to 1, or
+/// where it would lie if the page isn't recognised to show it.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct Repeat {
     pub page: PageId,
     pub rect: Rect,
     pub score: f32,
+    pub recognised: bool,
 }
 
-/// Where `pages` show what `area` marks, page by page in their order, the
-/// marked place itself among them when its page is; `None` when what's marked
-/// is too small or too plain to tell from anything else, as paper, screentone,
-/// and a straight line are. It blocks while it draws and searches each page.
-pub fn repeats(
-    session: &Mutex<Session>,
-    area: &Area,
-    pages: &[PageId],
-) -> Result<Option<Vec<Repeat>>> {
-    // The pages pass through, so what they draw isn't kept.
-    let renderer = Renderer::get().passing();
-    let shown = |page| -> Result<Option<GrayImage>> {
-        let drawn = read::drawn(session, page, &renderer)?;
-        Ok(drawn.map(|image| imageops::grayscale(&image)))
-    };
-    let Some(marked) = shown(area.page)? else {
-        return Ok(None);
-    };
-    let Some(own) = Mark::new(&marked, area, marked.width()) else {
-        return Ok(None);
-    };
-    // The mark as a page of each width has it, made once.
-    let mut marks = HashMap::from([(marked.width(), Some(own))]);
-    let mut found = Vec::new();
-    for &page in pages {
+/// A search for what an area marks, page by page, so whoever asks can show
+/// what's found so far and stop.
+pub struct Search {
+    area: Area,
+    /// The area's page.
+    marked: GrayImage,
+    /// The mark as a page of each width has it, made once; `None` when there
+    /// it's too small or too plain to tell from anything else, as paper,
+    /// screentone, and a straight line are.
+    marks: Mutex<HashMap<u32, Option<Arc<Mark>>>>,
+}
+
+impl Search {
+    /// A search for what `area` marks; `None` when its page has no scan.
+    pub fn new(session: &Mutex<Session>, area: Area) -> Result<Option<Self>> {
+        Ok(shown(session, area.page)?.map(|marked| Self {
+            area,
+            marked,
+            marks: Mutex::default(),
+        }))
+    }
+
+    pub fn area(&self) -> &Area {
+        &self.area
+    }
+
+    /// Whether what's marked can be told by its look.
+    pub fn telling(&self) -> bool {
+        self.mark(self.marked.width()).is_some()
+    }
+
+    /// Where `page` shows it: anywhere, best first, the marked place itself
+    /// among them on its page; or the one place it lies at, recognised or not.
+    /// It blocks while it draws and searches the page.
+    pub fn on(
+        &self,
+        session: &Mutex<Session>,
+        page: PageId,
+        within: Within,
+    ) -> Result<Vec<Repeat>> {
         let _span = tracing::info_span!("search", %page).entered();
-        let Some(image) = shown(page)? else {
-            continue;
+        let own = page == self.area.page;
+        if own && within == Within::Place {
+            return Ok(vec![self.own()]);
+        }
+        let Some(image) = shown(session, page)? else {
+            return Ok(Vec::new());
         };
+        Ok(match within {
+            Within::Place => vec![self.same(page, &image)],
+            Within::Page => self.anywhere(page, &image),
+        })
+    }
+
+    /// The marked place itself.
+    fn own(&self) -> Repeat {
+        Repeat {
+            page: self.area.page,
+            rect: self.area.rect,
+            score: 1.0,
+            recognised: true,
+        }
+    }
+
+    /// The mark as a page `width` wide has it.
+    fn mark(&self, width: u32) -> Option<Arc<Mark>> {
+        let mut marks = self.marks.lock();
+        (marks.entry(width))
+            .or_insert_with(|| Mark::new(&self.marked, &self.area, width).map(Arc::new))
+            .clone()
+    }
+
+    fn anywhere(&self, page: PageId, image: &GrayImage) -> Vec<Repeat> {
         let mut hits = Vec::new();
-        for width in widths(image.width(), marked.width()) {
-            let mark = marks
-                .entry(width)
-                .or_insert_with(|| Mark::new(&marked, area, width));
-            let exact = width == image.width() || width == marked.width();
-            let hits_here = mark.iter().flat_map(|mark| mark.on(&image));
+        for width in widths(image.width(), self.marked.width()) {
+            let exact = width == image.width() || width == self.marked.width();
+            let mark = self.mark(width);
+            let hits_here = mark.iter().flat_map(|mark| mark.on(image));
             hits.extend(hits_here.map(|(rect, score)| match exact {
                 true => (rect, score),
                 false => (grown(rect), score),
             }));
         }
-        let mut hits = distinct(hits);
-        if page == area.page {
+        let mut found: Vec<Repeat> = distinct(hits)
+            .into_iter()
+            .map(|(rect, score)| Repeat {
+                page,
+                rect,
+                score,
+                recognised: true,
+            })
+            .collect();
+        if page == self.area.page {
             let Rect {
                 x,
                 y,
                 width,
                 height,
-            } = area.rect;
-            hits.retain(|(rect, _)| !near((rect.x, rect.y), (x, y), (width, height)));
-            hits.push((area.rect, 1.0));
+            } = self.area.rect;
+            found.retain(|it| !near((it.rect.x, it.rect.y), (x, y), (width, height)));
+            found.push(self.own());
         }
-        found.extend(
-            hits.into_iter()
-                .map(|(rect, score)| Repeat { page, rect, score }),
-        );
+        found
     }
-    Ok(Some(found))
+
+    /// The place on `page` the mark was marked at on its own, moved to where
+    /// near it the mark is recognised.
+    fn same(&self, page: PageId, image: &GrayImage) -> Repeat {
+        let reach = (f64::from(image.width()) * REACH).round() as u32;
+        let own = self.marked.width();
+        let best = widths(image.width(), own)
+            .into_iter()
+            .filter_map(|width| {
+                let mark = self.mark(width)?;
+                let place = self.placed(image, width);
+                let (rect, score) = mark.near(image, place, reach)?;
+                let exact = width == image.width() || width == own;
+                let rect = if exact { rect } else { grown(rect) };
+                Some((rect, score, score - mark.least_near()))
+            })
+            .max_by(|a, b| a.2.total_cmp(&b.2));
+        match best {
+            Some((rect, score, over)) if over >= 0.0 => Repeat {
+                page,
+                rect,
+                score,
+                recognised: true,
+            },
+            best => Repeat {
+                page,
+                rect: self.placed(image, image.width()),
+                score: best.map_or(0.0, |(_, score, _)| score),
+                recognised: false,
+            },
+        }
+    }
+
+    /// Where the marked area lies on `image`, a page of its own, at the size a
+    /// page `width` wide has it: as far from the page's edge it's nearest, or
+    /// from its middle when that's nearer, as a running head is laid.
+    fn placed(&self, image: &GrayImage, width: u32) -> Rect {
+        let scale = f64::from(width) / f64::from(self.marked.width());
+        let rect = self.area.rect;
+        let along = |at: i32, length: u32, own: u32, page: u32| {
+            let (at, length, page) = (f64::from(at), f64::from(length), f64::from(page));
+            let laid = f64::from(scaled(length as u32, scale));
+            let last = f64::from(own) - at - length;
+            let middle = at + length / 2.0 - f64::from(own) / 2.0;
+            let nearest = at.min(last).min(middle.abs());
+            let at = if nearest == at {
+                at * scale
+            } else if nearest == last {
+                page - last * scale - laid
+            } else {
+                page / 2.0 + middle * scale - laid / 2.0
+            };
+            at.round() as i32
+        };
+        Rect {
+            x: along(rect.x, rect.width, self.marked.width(), image.width()),
+            y: along(rect.y, rect.height, self.marked.height(), image.height()),
+            width: scaled(rect.width, scale),
+            height: scaled(rect.height, scale),
+        }
+    }
+}
+
+/// `page` as the app draws it without its lettering, in gray, or `None`
+/// without a scan. It passes through, so what it draws isn't kept.
+fn shown(session: &Mutex<Session>, page: PageId) -> Result<Option<GrayImage>> {
+    let drawn = read::drawn(session, page, &Renderer::get().passing())?;
+    Ok(drawn.map(|image| imageops::grayscale(&image)))
 }
 
 /// The page widths to take a mark's size from on a page `width` wide, the mark
@@ -242,13 +380,7 @@ impl Mark {
         );
         let margin = MARGIN as i32;
         let (wide, high) = (size.0 + 2 * MARGIN, size.1 + 2 * MARGIN);
-        let gray = GrayImage::from_fn(wide, high, |dx, dy| {
-            let at = |at: i32, length: u32| at.clamp(0, length as i32 - 1) as u32;
-            *page.get_pixel(
-                at(left + dx as i32 - margin, page.width()),
-                at(top + dy as i32 - margin, page.height()),
-            )
-        });
+        let gray = cut(&page, (left - margin, top - margin), (wide, high));
         let mut marked = GrayImage::new(wide, high);
         imageops::replace(
             &mut marked,
@@ -281,6 +413,52 @@ impl Mark {
     /// 2,300 or more, 0.42 at most, and marks drawn alike 0.46 or more.
     fn least(&self) -> f32 {
         0.36 + 6.8 / (self.pattern.points.len() as f32).sqrt()
+    }
+
+    /// The least a match near its place scores, a boxed name 0.57 or more. Of
+    /// 4,800 comparisons with pages that had art, panels' corners, and page
+    /// numbers there, none passed, and at 0.28 two did.
+    fn least_near(&self) -> f32 {
+        0.33 + 10.0 / (self.pattern.points.len() as f32).sqrt()
+    }
+
+    /// Where within `reach` of `place` `page` is most like it, and how much; or
+    /// `None` when it's drawn too faint there, as what a clearing leaves is.
+    ///
+    /// Each cell is compared by itself, and lighter or darker alike: a
+    /// see-through mark is darker than white art and lighter than black, so
+    /// over art of both its cells disagree, and cancel out in one sum. A whole
+    /// page has places enough for cells to agree by chance; one place hasn't.
+    fn near(&self, page: &GrayImage, place: Rect, reach: u32) -> Option<(Rect, f32)> {
+        // Detail reads as far around a pixel.
+        let around = (reach + CLOSE) as i32;
+        let corner = (place.x - self.rect.x, place.y - self.rect.y);
+        let size = (
+            self.size.0 + 2 * around as u32,
+            self.size.1 + 2 * around as u32,
+        );
+        let gray = cut(page, (corner.0 - around, corner.1 - around), size);
+        let detail = detail(&gray);
+        let cells = self.pattern.cells(detail.width());
+        let last = CLOSE + 2 * reach;
+        let best = (CLOSE..=last)
+            .into_par_iter()
+            .flat_map_iter(|y| (CLOSE..=last).map(move |x| (x, y)))
+            .map(|(x, y)| Hit {
+                x,
+                y,
+                score: alike(&cells, &detail, (x, y)),
+            })
+            .max_by(|a, b| a.score.total_cmp(&b.score))?;
+        let contrast = self.pattern.contrast(&gray, (best.x, best.y));
+        (contrast >= TRACE * self.contrast).then_some((
+            Rect {
+                x: place.x + best.x as i32 - around,
+                y: place.y + best.y as i32 - around,
+                ..self.rect
+            },
+            best.score,
+        ))
     }
 
     /// Where `page` shows it, best first: each place once, however many
@@ -352,6 +530,18 @@ impl Mark {
             .collect();
         apart(found, self.size)
     }
+}
+
+/// The pixels of `page` over the rectangle of `size` with its corner at `at`,
+/// the page's edge drawn on past it.
+fn cut(page: &GrayImage, at: (i32, i32), size: (u32, u32)) -> GrayImage {
+    let held = |at: i32, length: u32| at.clamp(0, length as i32 - 1) as u32;
+    GrayImage::from_fn(size.0, size.1, |x, y| {
+        *page.get_pixel(
+            held(at.0 + x as i32, page.width()),
+            held(at.1 + y as i32, page.height()),
+        )
+    })
 }
 
 fn scaled(length: u32, scale: f64) -> u32 {
@@ -546,15 +736,21 @@ impl Pattern {
             .map(|(x, y, _)| (x - margin, y - margin, detail.get_pixel(x, y).0[0]))
             .filter(|&(x, y, _)| x < size.0 && y < size.1)
             .collect();
-        let mean = points.iter().map(|point| point.2).sum::<f32>() / points.len() as f32;
-        points.iter_mut().for_each(|point| point.2 -= mean);
-        let length = points
-            .iter()
-            .map(|point| point.2 * point.2)
-            .sum::<f32>()
-            .sqrt();
-        points.iter_mut().for_each(|point| point.2 /= length);
+        let length = evened(points.iter_mut().map(|point| &mut point.2).collect());
         (length > 0.0).then_some(Self { points })
+    }
+
+    /// The offsets of each cell with enough points, as a pattern of its own.
+    fn cells(&self, width: u32) -> Vec<Vec<(usize, f32)>> {
+        let mut cells = BTreeMap::<(u32, u32), Vec<(usize, f32)>>::new();
+        for ((x, y, _), offset) in self.points.iter().zip(self.offsets(width)) {
+            cells.entry((x / CELL, y / CELL)).or_default().push(offset);
+        }
+        let mut cells: Vec<_> = cells.into_values().collect();
+        cells.retain_mut(|cell| {
+            cell.len() >= PART && evened(cell.iter_mut().map(|(_, detail)| detail).collect()) > 0.0
+        });
+        cells
     }
 
     /// Each point's place from the corner's in the pixels of an image `width`
@@ -574,6 +770,37 @@ impl Pattern {
         }
         let count = self.points.len() as f64;
         (squares / count - (sum / count).powi(2)).max(0.0).sqrt()
+    }
+}
+
+/// Takes `values`' mean out and has their squares add up to 1, from the length
+/// it gives.
+fn evened(values: Vec<&mut f32>) -> f32 {
+    let mean = values.iter().map(|value| **value).sum::<f32>() / values.len() as f32;
+    let length = (values.iter())
+        .map(|value| (**value - mean).powi(2))
+        .sum::<f32>()
+        .sqrt();
+    for value in values {
+        *value = (*value - mean) / length;
+    }
+    length
+}
+
+/// How alike `cells` and `detail` are with the corner at `at`, up to 1, each
+/// cell lighter or darker alike: the mean of their squared scores, as many
+/// times as they have points, rooted.
+fn alike(cells: &[Vec<(usize, f32)>], detail: &Image<Luma<f32>>, at: (u32, u32)) -> f32 {
+    let (mut sum, mut count) = (0.0, 0.0);
+    for cell in cells {
+        let points = cell.len() as f32;
+        sum += points * score(cell, detail, at).powi(2);
+        count += points;
+    }
+    if count > 0.0 {
+        (sum / count).sqrt()
+    } else {
+        0.0
     }
 }
 
@@ -752,6 +979,75 @@ mod tests {
         assert_eq!((rect.width, rect.height), (180, 54));
         let area = area(40, 30, 120, 36);
         assert_eq!(area.moved(area.page, rect).pixels, vec![u8::MAX; 180 * 54]);
+    }
+
+    /// A search for the mark `first` shows at `x`, `y`.
+    fn search(first: GrayImage, (x, y): (i32, i32), size: (u32, u32)) -> Search {
+        Search {
+            area: area(x, y, size.0, size.1),
+            marked: first,
+            marks: Mutex::default(),
+        }
+    }
+
+    /// At the same place a mark is recognised a little off it too, and on a
+    /// page of another size as far from the nearest edges, whether it grew with
+    /// the page or kept its size. One laid elsewhere on the page isn't taken
+    /// for it: the page is given with the very place, not recognised.
+    #[test]
+    fn a_mark_is_recognised_at_its_place_only() {
+        let mut first = page(600, 800, 1);
+        stamp(&mut first, (450, 740), 1.0, INK);
+        let search = search(first, (450, 740), (120, 36));
+        let on = |size: (u32, u32), at: Option<((i32, i32), f64)>| {
+            let mut other = page(size.0, size.1, 2);
+            if let Some((corner, scale)) = at {
+                stamp(&mut other, corner, scale, INK);
+            }
+            let found = search.same(PageId(Uuid::from_u128(1)), &other);
+            (found.recognised, found.rect)
+        };
+        let place = area(450, 740, 120, 36).rect;
+        assert_eq!(on((600, 800), Some(((450, 740), 1.0))), (true, place));
+        let shifted = area(456, 736, 120, 36).rect;
+        assert_eq!(on((600, 800), Some(((456, 736), 1.0))), (true, shifted));
+        let grown = area(675, 1110, 180, 54).rect;
+        assert_eq!(on((900, 1200), Some(((675, 1110), 1.5))), (true, grown));
+        let kept = area(750, 1140, 120, 36).rect;
+        assert_eq!(on((900, 1200), Some(((750, 1140), 1.0))), (true, kept));
+        assert_eq!(on((600, 800), Some(((60, 300), 1.0))), (false, place));
+        assert_eq!(on((600, 800), None), (false, place));
+        assert_eq!(on((900, 1200), None), (false, grown));
+    }
+
+    /// A gray mark half through art is lighter than black and darker than
+    /// white, so its cells disagree: it's recognised at its place, though the
+    /// whole page's search can't tell it.
+    #[test]
+    fn a_see_through_mark_is_recognised_at_its_place() {
+        let art = |seed: u32| {
+            GrayImage::from_fn(600, 800, |x, y| {
+                let level = (x / 37 + seed) * 7919 % 13 + (y / 29) * 104_729 % 11;
+                Luma([if level % 2 == 0 { 235 } else { 15 }])
+            })
+        };
+        let laid = |mut page: GrayImage| {
+            let mut mark = GrayImage::new(600, 800);
+            stamp(&mut mark, (200, 640), 3.0, (1, 0));
+            for (pixel, set) in page.iter_mut().zip(mark.iter()) {
+                *pixel = if *set == 1 { *pixel / 2 + 62 } else { *pixel };
+            }
+            page
+        };
+        let paper = GrayImage::from_pixel(600, 800, Luma([255]));
+        let search = search(laid(paper), (200, 640), (360, 108));
+        let other = PageId(Uuid::from_u128(1));
+        for seed in 1..4 {
+            let held = laid(art(seed));
+            assert!(search.same(other, &held).recognised, "{seed}");
+            assert!(search.anywhere(other, &held).is_empty(), "{seed}");
+            assert!(!search.same(other, &art(seed)).recognised, "{seed}");
+        }
     }
 
     /// Paper, though it isn't quite even, screentone, and a panel's border

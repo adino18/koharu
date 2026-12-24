@@ -6,7 +6,9 @@ use std::{
 };
 
 use anyhow::Context as _;
-use koharu_pipeline::{Area, Event, Inpainter, Onto, PipelineConfig, Repeat, RunId, Stage, Target};
+use koharu_pipeline::{
+    Area, Event, Inpainter, Onto, PipelineConfig, Repeat, RunId, Search, Stage, Target, Within,
+};
 use koharu_scene::PageId;
 use tauri::State;
 
@@ -72,29 +74,46 @@ pub async fn fill(
     )?))
 }
 
-/// Where `pages` show what the marked area holds, such as a site's mark or a
-/// running head, the marked place among them; `None` when it's too small or
-/// too plain to find again.
+/// Starts a search for what the marked area holds, such as a site's mark or a
+/// running head; `false` when it's too small or too plain to be told by its
+/// look, so only its place can be cleared.
+#[tauri::command]
+#[specta::specta]
+pub async fn seek_repeats(app: State<'_, Arc<App>>) -> Result<bool> {
+    let marked = app.screen.area().await.ok().flatten();
+    let (page, rect, pixels) = marked.context("no area is marked")?;
+    let area = Area { page, rect, pixels };
+    let session = app.session()?;
+    let (sought, held) = (area.clone(), Arc::clone(&session));
+    let search = tokio::task::spawn_blocking(move || Search::new(&held, sought)).await??;
+    let search = Arc::new(search.context("the marked page has no scan")?);
+    {
+        let mut project = app.project.lock();
+        let open = (project.as_mut()).filter(|open| Arc::ptr_eq(&open.session, &session));
+        let open = open.context("the project closed")?;
+        open.sought = Some(area);
+        open.search = Some(Arc::clone(&search));
+    }
+    Ok(tokio::task::spawn_blocking(move || search.telling()).await?)
+}
+
+/// Where `page` shows what the search last started is for: near the place it
+/// was marked at, recognised there or not, or anywhere. A page at a time, so
+/// the interface shows what's found so far, and stops by asking no more.
 #[tauri::command]
 #[specta::specta]
 pub async fn find_repeats(
     app: State<'_, Arc<App>>,
-    pages: Vec<PageId>,
-) -> Result<Option<Vec<Repeat>>> {
-    let marked = app.screen.area().await.ok().flatten();
-    let (page, rect, pixels) = marked.context("no area is marked")?;
-    let area = Area { page, rect, pixels };
-    let session = {
-        let mut project = app.project.lock();
-        let project = project.as_mut().context("no project is open")?;
-        project.sought = Some(area.clone());
-        Arc::clone(&project.session)
+    page: PageId,
+    within: Within,
+) -> Result<Vec<Repeat>> {
+    let (session, search) = {
+        let project = app.project.lock();
+        let open = project.as_ref().context("no project is open")?;
+        let search = open.search.clone().context("nothing was searched for")?;
+        (Arc::clone(&open.session), search)
     };
-    let found =
-        tokio::task::spawn_blocking(move || koharu_pipeline::repeats(&session, &area, &pages))
-            .await??;
-    tracing::info!(places = found.as_ref().map(Vec::len), "find repeats");
-    Ok(found)
+    Ok(tokio::task::spawn_blocking(move || search.on(&session, page, within)).await??)
 }
 
 /// Clears what the area last searched for holds from `repeats`, the places it

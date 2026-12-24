@@ -493,13 +493,20 @@
     "xhigh": "Très élevé"
   },
   "repeats": {
+    "anywhere": "N’importe où sur la page",
+    "badRange": "Saisissez des pages, par exemple 1-50, 60, 72-. Le projet compte {{total}} pages.",
     "clear": "Effacer",
     "find": "Rechercher sur les autres pages…",
     "found": "Trouvé sur {{found}} pages sur {{total}}",
     "match": "{{score}} % de correspondance",
+    "place": "Où chercher",
     "plain": "La zone marquée est trop uniforme pour être retrouvée. Marquez un élément plus détaillé.",
-    "searching": "Recherche dans les pages…",
-    "title": "Effacer le contenu répété"
+    "progress": "Pages parcourues : {{done}} sur {{total}}",
+    "range": "Plage de pages",
+    "recognised": "Reconnues",
+    "same": "Même endroit",
+    "title": "Effacer le contenu répété",
+    "unrecognised": "Non reconnues : vérifiez avant de cocher"
   },
   "settings": {
     "appearance": {

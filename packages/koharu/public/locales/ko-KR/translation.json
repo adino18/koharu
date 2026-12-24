@@ -493,13 +493,20 @@
     "xhigh": "매우 높음"
   },
   "repeats": {
+    "anywhere": "페이지 전체",
+    "badRange": "1-50, 60, 72-처럼 페이지를 입력하세요. 프로젝트는 {{total}}페이지입니다.",
     "clear": "지우기",
     "find": "다른 페이지에서 찾기…",
     "found": "{{total}}페이지 중 {{found}}페이지에서 찾음",
     "match": "{{score}}% 일치",
+    "place": "찾을 위치",
     "plain": "표시한 영역이 너무 단조로워 다시 찾을 수 없습니다. 세부가 더 많은 부분을 표시하세요.",
-    "searching": "페이지를 검색하는 중…",
-    "title": "반복되는 내용 지우기"
+    "progress": "{{total}}페이지 중 {{done}}페이지 검색함",
+    "range": "페이지 범위",
+    "recognised": "인식됨",
+    "same": "같은 위치",
+    "title": "반복되는 내용 지우기",
+    "unrecognised": "인식되지 않음: 확인한 뒤 선택하세요"
   },
   "settings": {
     "appearance": {

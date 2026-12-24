@@ -13,7 +13,9 @@ use anyhow::{Context as _, Result};
 use futures::StreamExt as _;
 use koharu_agent::{Agent, McpServer, Tools};
 use koharu_canvas::{Arrange, Arrangement, Canvas, Effect, Facing, Side, Snapshot};
-use koharu_pipeline::{Area, Onto, Pipeline, PipelineConfig, Request, RunId, Stage, Target};
+use koharu_pipeline::{
+    Area, Onto, Pipeline, PipelineConfig, Request, RunId, Search, Stage, Target,
+};
 use koharu_renderer::Renderer;
 use koharu_scene::{Change, EXTENSION, Edit, LayerId, PageId, Session};
 use parking_lot::Mutex;
@@ -76,6 +78,8 @@ pub struct Project {
     /// The area other pages were searched for last, which clearing what was
     /// found takes, whatever is marked by then.
     pub sought: Option<Area>,
+    /// The search for it, page by page.
+    pub search: Option<Arc<Search>>,
     /// The conversation with the agent, on the model it was made with.
     pub conversation: Option<(String, Arc<tokio::sync::Mutex<Agent>>)>,
     /// The agent's run going on, numbered, which closing aborts.
@@ -251,6 +255,7 @@ impl App {
                 page,
                 facing: None,
                 sought: None,
+                search: None,
                 conversation: None,
                 run: None,
                 loading: None,

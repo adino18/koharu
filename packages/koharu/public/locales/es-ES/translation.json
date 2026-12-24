@@ -493,13 +493,20 @@
     "xhigh": "Muy alto"
   },
   "repeats": {
+    "anywhere": "En cualquier parte de la página",
+    "badRange": "Escribe páginas como 1-50, 60, 72-. El proyecto tiene {{total}} páginas.",
     "clear": "Borrar",
     "find": "Buscar en otras páginas…",
     "found": "Encontrado en {{found}} de {{total}} páginas",
     "match": "{{score}} % de coincidencia",
+    "place": "Dónde buscar",
     "plain": "El área marcada es demasiado uniforme para volver a encontrarla. Marca algo con más detalle.",
-    "searching": "Buscando en las páginas…",
-    "title": "Borrar contenido repetido"
+    "progress": "Páginas revisadas: {{done}} de {{total}}",
+    "range": "Intervalo de páginas",
+    "recognised": "Reconocidas",
+    "same": "Mismo lugar",
+    "title": "Borrar contenido repetido",
+    "unrecognised": "Sin reconocer: míralas antes de marcarlas"
   },
   "settings": {
     "appearance": {

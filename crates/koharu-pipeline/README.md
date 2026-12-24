@@ -265,15 +265,35 @@ more of it [Photoshop combine variations].
 ### Content repeated across pages
 
 A site's mark, a logo, or a running head comes back on page after page.
-`repeats` finds what an area marks on other pages, and a run on the areas it
-gives clears them, each the marked one moved and scaled to its match, so
+A `Search` finds what an area marks on other pages, a page at a time, and a run
+on the areas it gives clears them, each the marked one moved and scaled to its
+match, so
 stopping, progress, and undo are a run's. Several pages' areas are a batch, in
 line behind the runs on blocks and on one page's areas.
 
-- **By its look, not its place.** The same place on a page without the mark
-  holds art. A page is compared with the mark at every position by zero-mean
-  normalized cross-correlation, on gray, and a page nothing matches on is left
-  as it is.
+- **Told by its look, never its place alone,** as the same place on a page
+  without the mark holds art. A page is compared with the mark by zero-mean
+  normalized cross-correlation, on gray: at every position, or only near the
+  place it was marked at, where most marks are laid.
+- **At the same place** each page has one place, recognised or not, and it's
+  the user's to clear one that isn't. It's as far from the page's nearest edges
+  as the marked area is from its own page's, or from the middle when that's
+  nearer, as a running head is, and the mark is looked for within a sixtieth of
+  the page's width of it, 25 pixels on 1,500: 40 found no more of pages cropped
+  by up to 14 pixels.
+- **Lighter or darker alike** there: the mark is compared in cells of 14 pixels,
+  and what counts is the mean of their squared scores. Gray lettering half
+  through art is darker than its white and lighter than its black, so its cells
+  disagree and cancel out in one score. Over a whole page cells agree by chance
+  somewhere; at one place they don't, so 0.33 and 10 over the square root of the
+  telling pixels' number is enough. On 37 drawn pages the corner mark scored
+  0.57 or more on all 20 other pages it lies in the corner of, where 0.46 is
+  enough, a piece of the mark itself, laid a little off on another page, 0.41,
+  and anything else 0.37 at most. On 672 synthetic pages, half of them with
+  see-through marks, 464 were recognised, 156 of the 336 see-through and 37 of
+  96 redrawn a size smaller, where the whole page's search found 337, 53, and
+  11; none of 4,800 comparisons with pages without the mark was wrong, and at
+  0.28, which recognised 500, two were.
 - **By detail,** each pixel against the mean and deviation within 5 pixels of
   it. On the gray itself a dark box matched dark figures and panels' corners,
   up to 0.77 where the mark itself, half see-through, scored 0.69.
@@ -286,7 +306,7 @@ line behind the runs on blocks and on one page's areas.
 - **Reduced, then at full size.** The page and the mark are shrunk until
   comparing them all takes 650 million pixels at most, or to a quarter, and the
   likely places are looked at again at full size, a reduced pixel each way.
-- **A match** scores 0.36 and 6.8 over the square root of the telling pixels'
+- **A match** anywhere on a page scores 0.36 and 6.8 over the square root of the telling pixels'
   number, as fewer of them agree more by chance: 0.44 for 7,000, 0.58 for
   1,000. It was measured on 37 drawn pages with a boxed name, and on 312
   synthetic ones, saved as JPEG at quality 55 to 85, with 13 marks over light
@@ -296,7 +316,7 @@ line behind the runs on blocks and on one page's areas.
   alone at 0.5 found 493 and 2,232 wrong ones. None was wrong: a mark of 60 by
   26 scored 0.58 or more and what wasn't it 0.54 at most, and any other 0.42 at
   most.
-- **What isn't found.** Lettering at 43 to 55% over changing art was found on
+- **What isn't found** anywhere on a page. Lettering at 43 to 55% over changing art was found on
   no page, though a box at 55% was on all. On pages of one width, a mark
   redrawn with its letters a size smaller, 4% narrower, scored 0.23 to 0.33.
   An area marked so wide that it would run past a page's edge isn't
@@ -311,8 +331,8 @@ line behind the runs on blocks and on one page's areas.
 - **As the page is drawn** without its lettering, which is what an area is
   filled over. Whichever layer took an earlier clearing shows there, so what
   was cleared isn't found again, and neither is a mark a clean-up hides.
-- **A plain area,** with fewer than 200 pixels that tell its place, is refused:
-  paper, screentone, or a line.
+- **A plain area,** with fewer than 200 pixels that tell its place, can't be
+  told by its look: paper, screentone, or a line. Only its place can be cleared.
 
 ## 4. Translation
 

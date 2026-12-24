@@ -352,6 +352,7 @@
     "exportSelected": "导出所选页面",
     "feedback": "发送反馈",
     "file": "文件",
+    "filmstrip": "缩略图条",
     "find": "查找",
     "fit": "适应窗口",
     "github": "GitHub",
@@ -396,6 +397,12 @@
     "deleteTitle": "删除页面？",
     "emptyDescription": "导入或拖入图像文件或文件夹，或粘贴图像以添加页面。",
     "emptyTitle": "还没有页面",
+    "filter": {
+      "clear": "显示所有页面",
+      "label": "筛选页面",
+      "none": "没有符合筛选条件的页面。",
+      "selectListed": "选择列表中的所有页面"
+    },
     "importAction": "导入",
     "importFiles": "文件…",
     "importFolder": "文件夹…",
@@ -411,6 +418,14 @@
       "translate": "翻译"
     },
     "selected": "已选择 {{count}}",
+    "state": {
+      "done": "已完成",
+      "partlyTranslated": "部分翻译",
+      "uncleaned": "未修补",
+      "unprocessed": "未处理",
+      "unread": "未识别（OCR）",
+      "untranslated": "未翻译"
+    },
     "translated": "已翻译 {{translated}}/{{total}}"
   },
   "outputPicker": {
@@ -699,6 +714,7 @@
     "title": "正在准备 Koharu"
   },
   "status": {
+    "goToPage": "转到页面",
     "zoom": "缩放"
   },
   "story": {

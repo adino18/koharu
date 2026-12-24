@@ -13,6 +13,7 @@ use koharu_runtime::{Awake, keep_awake};
 use koharu_scene::{Content, LayerId, Page, PageId, Project, ProjectId, Rect, Session};
 use parking_lot::Mutex;
 use petgraph::stable_graph::{NodeIndex, StableDiGraph};
+use strum::VariantArray as _;
 use tokio_util::sync::CancellationToken;
 
 use super::Mode;
@@ -172,6 +173,22 @@ impl Plan {
             }
         })
     }
+}
+
+/// Each page's stages a run of every stage would run with `config` if it skips
+/// what's done; none for a finished page.
+pub fn stages_left(
+    project: &Project,
+    config: &PipelineConfig,
+) -> Result<BTreeMap<PageId, BTreeSet<Stage>>> {
+    let every = Stage::VARIANTS.iter().copied().collect();
+    project
+        .pages()
+        .map(|page| {
+            let left = left(project, page, &every, config)?;
+            Ok((page.id, left.into_keys().collect()))
+        })
+        .collect()
 }
 
 /// Those of `stages` that `page` still needs, each with the blocks missing its
@@ -570,6 +587,44 @@ mod tests {
         assert_eq!(ready(&run), [(0, Stage::Translate)]);
         finish(&mut run, 0, Stage::Translate);
         assert_eq!(ready(&run), [(1, Stage::Translate)]);
+        Ok(())
+    }
+
+    /// The stages told as left are those a skipping run of every stage plans,
+    /// into whichever language the settings name, a finished page having none.
+    #[test]
+    fn the_stages_left_are_a_skipping_runs() -> anyhow::Result<()> {
+        let (_dir, session) = scanned(
+            4,
+            json!([
+                block("$p0", "finished", "猫", translation("Cat", "en")),
+                paint("$finished.mask"),
+                paint("$finished.cleanup"),
+                block("$p1", "drawn", "", json!({})),
+                paint("$drawn.mask"),
+                block("$p2", "read", "犬", json!({})),
+            ]),
+        )?;
+        let project = session.project();
+        for (target, finished) in [(langid!("en"), true), (langid!("fr"), false)] {
+            let mut config = PipelineConfig::default();
+            config.translator.target = target;
+            let left = stages_left(&project, &config)?;
+            assert_eq!(left.len(), 4);
+            let first = project.pages().next().expect("a page").id;
+            assert_eq!(left[&first].is_empty(), finished);
+            let plan = Plan::new(&project, &skipping(&ALL), &config)?;
+            let planned: BTreeMap<PageId, BTreeSet<Stage>> = plan
+                .pages
+                .into_iter()
+                .map(|(page, stages)| (page, stages.into_keys().collect()))
+                .collect();
+            let unfinished: BTreeMap<PageId, BTreeSet<Stage>> = left
+                .into_iter()
+                .filter(|(_, stages)| !stages.is_empty())
+                .collect();
+            assert_eq!(unfinished, planned);
+        }
         Ok(())
     }
 

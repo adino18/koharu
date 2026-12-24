@@ -352,6 +352,7 @@
     "exportSelected": "Exportar páginas selecionadas",
     "feedback": "Enviar feedback",
     "file": "Arquivo",
+    "filmstrip": "Faixa de páginas",
     "find": "Localizar",
     "fit": "Ajustar à janela",
     "github": "GitHub",
@@ -396,6 +397,12 @@
     "deleteTitle": "Excluir página?",
     "emptyDescription": "Importe ou arraste arquivos de imagem ou uma pasta, ou cole uma imagem, para adicionar páginas.",
     "emptyTitle": "Ainda não há páginas",
+    "filter": {
+      "clear": "Mostrar todas as páginas",
+      "label": "Filtrar páginas",
+      "none": "Nenhuma página corresponde ao filtro.",
+      "selectListed": "Selecionar todas as páginas da lista"
+    },
     "importAction": "Importar",
     "importFiles": "Arquivos…",
     "importFolder": "Pasta…",
@@ -411,6 +418,14 @@
       "translate": "Traduzir"
     },
     "selected": "{{count}} selecionadas",
+    "state": {
+      "done": "Concluídas",
+      "partlyTranslated": "Traduzidas em parte",
+      "uncleaned": "Não limpas",
+      "unprocessed": "Não processadas",
+      "unread": "Não lidas (OCR)",
+      "untranslated": "Não traduzidas"
+    },
     "translated": "{{translated}} de {{total}} traduzidos"
   },
   "outputPicker": {
@@ -699,6 +714,7 @@
     "title": "Preparando o Koharu"
   },
   "status": {
+    "goToPage": "Ir para a página",
     "zoom": "Zoom"
   },
   "story": {

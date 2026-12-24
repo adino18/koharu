@@ -24,6 +24,12 @@ The processing selector above the canvas sets the model, page scope, stages, and
 
 Turn on **Skip what's done** under **Scope** to go on with an unfinished chapter. Each stage then runs only where its result is missing: detection on pages with no panels, balloons, or text blocks yet, and the other stages on the text blocks they haven't done, so finished and hand-edited texts stay as they are. A translation counts as done in the current target language only. The setting applies to **Run** and stays on until you turn it off; a stage run from a page's or a text's menu always runs again.
 
+## Find the pages left to do
+
+The filter button at the top of the page list lists only the pages in the states you check, with how many pages are in each: **Not processed**, where detection is still to run, **Not read (OCR)**, **Not cleaned**, **Not translated**, **Partly translated**, and **Done**. A page shows when any checked state fits it, so one not processed yet is also not read, cleaned, or translated. The states are what **Skip what's done** goes by, in the current target language. The filmstrip shows the same pages, and each keeps its number.
+
+To run a stage on them, choose **Select all listed pages** in the same menu, then run on **Selected pages**. As a page is finished it leaves the list and the selection, while the canvas keeps showing the page you're on. **Show all pages** clears the filter, and so does opening another project.
+
 ## Choose stages
 
 Select one or more stages, then choose **Run**. Selected stages always run in this order:

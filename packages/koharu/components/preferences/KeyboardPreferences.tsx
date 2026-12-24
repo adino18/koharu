@@ -46,6 +46,7 @@ const names: Record<Shortcut, ParseKeys> = {
   grid: 'menu.grid',
   snap: 'menu.snapToGrid',
   layers: 'settings.keyboard.layers',
+  goToPage: 'status.goToPage',
   bold: 'inspector.fontStyles.bold',
   italic: 'inspector.fontStyles.italic',
   biggerType: 'settings.keyboard.biggerType',
@@ -67,7 +68,18 @@ const groups: [ParseKeys, Shortcut[]][] = [
   ['menu.edit', ['undo', 'redo', 'paste', 'selectAll', 'find', 'deselect', 'delete']],
   [
     'menu.view',
-    ['zoomIn', 'zoomOut', 'fit', 'actualSize', 'original', 'rulers', 'grid', 'snap', 'layers'],
+    [
+      'zoomIn',
+      'zoomOut',
+      'fit',
+      'actualSize',
+      'original',
+      'rulers',
+      'grid',
+      'snap',
+      'layers',
+      'goToPage',
+    ],
   ],
   [
     'settings.keyboard.text',

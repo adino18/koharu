@@ -20,6 +20,8 @@ export const commandKeys = {
   find: 'mod+f',
   /** Of the area the marquee, the lasso, and the magic wand marked. */
   deselect: 'mod+d',
+  /** Acrobat's Go to Page. */
+  goToPage: 'mod+shift+n',
   delete: 'Delete',
   /** Fit on Screen. */
   fit: 'mod+Digit0',

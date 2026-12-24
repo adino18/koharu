@@ -352,6 +352,7 @@
     "exportSelected": "Xuất các trang đã chọn",
     "feedback": "Gửi phản hồi",
     "file": "Tệp",
+    "filmstrip": "Dải trang",
     "find": "Tìm",
     "fit": "Vừa cửa sổ",
     "github": "GitHub",
@@ -396,6 +397,12 @@
     "deleteTitle": "Xóa trang này?",
     "emptyDescription": "Nhập hoặc kéo thả tệp ảnh hay thư mục, hoặc dán ảnh để thêm trang.",
     "emptyTitle": "Chưa có trang nào",
+    "filter": {
+      "clear": "Hiện tất cả các trang",
+      "label": "Lọc trang",
+      "none": "Không có trang nào khớp bộ lọc.",
+      "selectListed": "Chọn mọi trang trong danh sách"
+    },
     "importAction": "Nhập",
     "importFiles": "Tệp…",
     "importFolder": "Thư mục…",
@@ -411,6 +418,14 @@
       "translate": "Dịch"
     },
     "selected": "Đã chọn {{count}}",
+    "state": {
+      "done": "Đã xong",
+      "partlyTranslated": "Dịch chưa hết",
+      "uncleaned": "Chưa phục hồi nền",
+      "unprocessed": "Chưa xử lý",
+      "unread": "Chưa nhận dạng chữ (OCR)",
+      "untranslated": "Chưa dịch"
+    },
     "translated": "Đã dịch {{translated}}/{{total}}"
   },
   "outputPicker": {
@@ -699,6 +714,7 @@
     "title": "Đang chuẩn bị Koharu"
   },
   "status": {
+    "goToPage": "Đi tới trang",
     "zoom": "Thu phóng"
   },
   "story": {

@@ -45,6 +45,8 @@ optionally settings for that run only.
   still to be detected takes every later stage it's given, on whatever blocks
   are found, and a block still to be read is translated after. A page
   detection found nothing on is looked at again.
+  `stages_left` tells what such a run would do on each page, for the app to
+  list its pages by.
 - **A stage never runs another.** A stage with nothing to do, such as
   recognition on a page of artwork, does nothing, and that isn't a failure.
 - **A model can overwrite anything,** the user's own edits included, and undo

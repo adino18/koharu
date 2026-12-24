@@ -3,6 +3,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
+import type { PageState } from '@/lib/pages'
 import type { Keys } from '@/lib/shortcuts'
 import type {
   Bounds,
@@ -91,6 +92,8 @@ interface KoharuStore {
   /** The selection the canvas has, so one it published isn't sent back to it. */
   canvasSelection: LayerId[]
   selectedPages: PageId[]
+  /** The states the page list and the filmstrip show pages in; every page while empty. */
+  pageFilter: PageState[]
   tool: CanvasTool
   brush: CanvasBrush
   wand: Wand
@@ -112,6 +115,8 @@ interface KoharuStore {
   rulers: boolean
   /** The grid over the page, and whether a drag snaps to it. */
   grid: Grid
+  /** Whether the pages show in a row under the canvas. */
+  filmstrip: boolean
   canvasColor: CanvasColor
   /** The custom color, kept while another is picked, as Photoshop keeps its last one. */
   customCanvasColor: string
@@ -129,6 +134,7 @@ interface KoharuStore {
   /** How far an extension's chapter loading into the open project went. */
   loading: Loading | null
   selectPages: (pages: PageId[]) => void
+  setPageFilter: (states: PageState[]) => void
   showPanel: (panel: Panel) => void
   setStoryHover: (layer: LayerId | null) => void
   setProcessingScope: (scope: PipelineScope) => void
@@ -138,6 +144,7 @@ interface KoharuStore {
   setOriginal: (original: boolean) => void
   setRulers: (rulers: boolean) => void
   setGrid: (grid: Partial<Grid>) => void
+  setFilmstrip: (filmstrip: boolean) => void
   setCanvasColor: (color: CanvasColor) => void
   setCustomCanvasColor: (color: string) => void
   setShortcuts: (shortcuts: Keys) => void
@@ -169,6 +176,7 @@ export const useKoharuStore = create<KoharuStore>()(
       selectedLayers: [],
       canvasSelection: [],
       selectedPages: [],
+      pageFilter: [],
       tool: 'select',
       brush: { diameter: 48, color: '#FFFFFF' },
       // Photoshop's defaults, as the canvas's.
@@ -184,6 +192,7 @@ export const useKoharuStore = create<KoharuStore>()(
       original: false,
       rulers: false,
       grid: { shown: false, snap: true, every: 100, subdivisions: 4 },
+      filmstrip: false,
       canvasColor: 'default',
       customCanvasColor: '#808080',
       shortcuts: {},
@@ -193,6 +202,7 @@ export const useKoharuStore = create<KoharuStore>()(
       reading: false,
       loading: null,
       selectPages: (selectedPages) => set({ selectedPages: [...new Set(selectedPages)] }),
+      setPageFilter: (pageFilter) => set({ pageFilter }),
       showPanel: (panel) => set({ panel, storyHover: null }),
       setStoryHover: (storyHover) => set({ storyHover }),
       setProcessingScope: (processingScope) => set({ processingScope }),
@@ -203,6 +213,7 @@ export const useKoharuStore = create<KoharuStore>()(
       setOriginal: (original) => set({ original }),
       setRulers: (rulers) => set({ rulers }),
       setGrid: (grid) => set((state) => ({ grid: { ...state.grid, ...grid } })),
+      setFilmstrip: (filmstrip) => set({ filmstrip }),
       setCanvasColor: (canvasColor) => set({ canvasColor }),
       setCustomCanvasColor: (customCanvasColor) => set({ customCanvasColor }),
       setShortcuts: (shortcuts) => set({ shortcuts }),
@@ -232,7 +243,7 @@ export const useKoharuStore = create<KoharuStore>()(
       name: 'koharu.workspace',
       // The choices a user makes once and expects again next time, as Photoshop keeps its tool,
       // brush, tool options, rulers, grid, canvas color, keys, and where a bar is pinned; what's
-      // selected, running, or open starts afresh.
+      // selected, filtered, running, or open starts afresh.
       partialize: ({
         tool,
         brush,
@@ -240,6 +251,7 @@ export const useKoharuStore = create<KoharuStore>()(
         stamp,
         rulers,
         grid,
+        filmstrip,
         canvasColor,
         customCanvasColor,
         shortcuts,
@@ -255,6 +267,7 @@ export const useKoharuStore = create<KoharuStore>()(
         stamp,
         rulers,
         grid,
+        filmstrip,
         canvasColor,
         customCanvasColor,
         shortcuts,

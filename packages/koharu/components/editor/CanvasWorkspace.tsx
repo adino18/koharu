@@ -7,17 +7,20 @@ import { useTranslation } from 'react-i18next'
 import { useColorSampling } from '@/components/controls/ColorSampling'
 import { CanvasCommandBar } from '@/components/editor/CanvasCommandBar'
 import { FillBar } from '@/components/editor/FillBar'
+import { Filmstrip } from '@/components/editor/Filmstrip'
 import { HistoryWindow } from '@/components/editor/HistoryWindow'
+import { NoPagesListed } from '@/components/editor/PageFilter'
 import { StatusBar } from '@/components/editor/StatusBar'
 import { ToolBar } from '@/components/editor/ToolBar'
 import { TypeBar } from '@/components/editor/TypeBar'
 import { toRgba } from '@/lib/color'
 import { allLayers } from '@/lib/document'
-import { send, usePage, usePaste, useProject } from '@/lib/queries'
+import { useListedPages } from '@/lib/pages'
+import { send, showPage, usePage, usePaste, useProject } from '@/lib/queries'
 import { deleteSelection } from '@/lib/scene'
 import { pressesSpace, toolKeys, useShortcut } from '@/lib/shortcuts'
 import { useKoharuStore, type CanvasTool } from '@/lib/store'
-import { commands, type Rgba } from '@koharu/ipc/protocol'
+import { commands, type PageId, type Rgba } from '@koharu/ipc/protocol'
 
 /** A menu bar's button keeps the focus after its menu closes, and react-hotkeys-hook skips its
  * `menuitem` role as it skips a field's. A shortcut on a key the button doesn't use works there,
@@ -107,7 +110,8 @@ export function CanvasWorkspace() {
   const page = usePage().data
   // The project says whether it shows a page: the page is read after it, and holds the closed
   // project's none until then.
-  const empty = useProject().data?.page === null
+  const shown = useProject().data?.page
+  const empty = shown === null
   const tool = useKoharuStore((state) => state.tool)
   const brush = useKoharuStore((state) => state.brush)
   const colorSampling = useColorSampling()
@@ -134,6 +138,7 @@ export function CanvasWorkspace() {
     send(commands.setRulers, rulers)
     return () => send(commands.setRulers, false)
   }, [rulers])
+  const filmstrip = useKoharuStore((state) => state.filmstrip)
   const grid = useKoharuStore((state) => state.grid)
   useEffect(() => {
     send(commands.setGrid, grid)
@@ -330,8 +335,26 @@ export function CanvasWorkspace() {
           )}
         </div>
       </div>
+      {filmstrip && shown && <ListedFilmstrip shown={shown} />}
       <StatusBar onZoomChange={(zoom) => send(commands.setZoom, zoom)} />
     </main>
+  )
+}
+
+/** The filmstrip of the pages the page list has. */
+function ListedFilmstrip({ shown }: { shown: PageId }) {
+  const { listed } = useListedPages()
+  if (listed.length === 0) {
+    return (
+      <NoPagesListed className='h-24 shrink-0 border-t border-border/80 bg-[var(--surface-toolbar)]' />
+    )
+  }
+  return (
+    <Filmstrip
+      listed={listed}
+      shown={[shown]}
+      onShow={({ page }) => page.id !== shown && send(showPage, page.id)}
+    />
   )
 }
 

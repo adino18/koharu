@@ -12,11 +12,13 @@ import {
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { observeElementRect, useVirtualizer } from '@tanstack/react-virtual'
 import { FilePlus2, FolderOpen, LoaderCircle, MoreHorizontal, Settings } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDebounce } from 'use-debounce'
 
 import { HardwareStatus } from '@/components/editor/HardwareStatus'
+import { NoPagesListed, PageFilter } from '@/components/editor/PageFilter'
+import { useListedPages, useShownInView } from '@/lib/pages'
 import { send, thumbnailKey, useImportPages, usePage, useProject } from '@/lib/queries'
 import { deletePages, movePage } from '@/lib/scene'
 import { pipelineStages, useKoharuStore } from '@/lib/store'
@@ -62,13 +64,14 @@ export function PageRail() {
   const { t } = useTranslation()
   const project = useProject().data
   const pages = project?.pages ?? emptyPages
+  const { listed, filtered } = useListedPages()
   const active = usePage().data?.id ?? null
   const selected = useKoharuStore((state) => state.selectedPages)
   const selectPages = useKoharuStore((state) => state.selectPages)
   const selectLayers = useKoharuStore((state) => state.selectLayers)
   const setSettingsOpen = useKoharuStore((state) => state.setSettingsOpen)
   const { importPages, importing } = useImportPages()
-  const anchor = useRef<number | null>(null)
+  const anchor = useRef<PageId | null>(null)
   // A page being dragged, and the place of the page it's over.
   const [dragged, setDragged] = useState<{ page: string; target: number | null } | null>(null)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
@@ -77,12 +80,14 @@ export function PageRail() {
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const pageList = useRef<HTMLDivElement>(null)
   const pageVirtualizer = useVirtualizer({
-    count: pages.length,
+    count: listed.length,
     getScrollElement: () => pageList.current,
-    getItemKey: (index) => pages[index]?.id ?? index,
+    getItemKey: (index) => listed[index]?.page.id ?? index,
     estimateSize: () => 72,
     gap: 2,
     overscan: 6,
+    // The viewport's padding above and below the pages.
+    scrollPaddingEnd: 12,
     initialRect: { width: 240, height: 600 },
     observeElementRect: (instance, callback) =>
       observeElementRect(instance, (rect) =>
@@ -90,23 +95,44 @@ export function PageRail() {
       ),
   })
 
-  const select = (index: number, additive: boolean, range: boolean) => {
-    const page = pages[index]
+  useShownInView(
+    pageVirtualizer,
+    active,
+    listed.findIndex(({ page }) => page.id === active),
+  )
+
+  // The filter hides no selected page but the one shown, so a run or a deletion never takes one
+  // the list doesn't show: a page that leaves the list leaves the selection.
+  const listedOnly = (chosen: PageId[]) =>
+    chosen.filter((id) => listed.some(({ page }) => page.id === id))
+  const dropHidden = useEffectEvent(() => {
+    const kept = listedOnly(selected)
+    if (kept.length > 0) selectPages(kept)
+    else if (active !== null) selectPages([active])
+  })
+  useEffect(() => {
+    if (filtered) dropHidden()
+  }, [listed, filtered])
+
+  /** Selects the page at `position` in the list. */
+  const select = (position: number, additive: boolean, range: boolean) => {
+    const page = listed[position]?.page
     if (!page) return
+    const from = listed.findIndex(({ page }) => page.id === anchor.current)
     let next: string[]
-    if (range && anchor.current !== null) {
-      const start = Math.min(anchor.current, index)
-      const end = Math.max(anchor.current, index)
-      const rangeIds = pages.slice(start, end + 1).map((item) => item.id)
-      next = additive ? [...new Set([...selected, ...rangeIds])] : rangeIds
+    if (range && from >= 0) {
+      const rangeIds = listed
+        .slice(Math.min(from, position), Math.max(from, position) + 1)
+        .map(({ page }) => page.id)
+      next = additive ? [...listedOnly(selected), ...rangeIds] : rangeIds
     } else if (additive) {
       next = selected.includes(page.id)
         ? selected.filter((id) => id !== page.id)
-        : [...selected, page.id]
-      anchor.current = index
+        : [...listedOnly(selected), page.id]
+      anchor.current = page.id
     } else {
       next = [page.id]
-      anchor.current = index
+      anchor.current = page.id
     }
     selectPages(next)
     if (page.id !== active) {
@@ -141,24 +167,28 @@ export function PageRail() {
   return (
     <>
       <aside className='flex h-full min-h-0 flex-col bg-[var(--surface-sidebar)]'>
-        <header className='flex h-10 shrink-0 items-center px-2.5'>
-          <div className='flex min-w-0 items-center gap-2'>
-            <h2 className='text-[11px] font-semibold'>{t('navigator.pages')}</h2>
-            <span className='rounded-full bg-primary/[0.07] px-1.5 py-0.5 text-[9px] text-muted-foreground tabular-nums'>
-              {pages.length}
+        <header className='flex h-10 shrink-0 items-center gap-1.5 pr-1.5 pl-2.5'>
+          {/* Short of room, the title goes before what's selected does. */}
+          <div className='flex min-w-0 shrink-[99] items-center gap-1.5 overflow-hidden'>
+            <h2 className='min-w-0 truncate text-[11px] font-semibold'>{t('navigator.pages')}</h2>
+            <span className='shrink-0 rounded-full bg-primary/[0.07] px-1.5 py-0.5 text-[9px] text-muted-foreground tabular-nums'>
+              {listed.length}
             </span>
           </div>
-          {/* One selected page behaves exactly like acting on the active
-              page, so saying so would be noise. */}
-          {selected.length > 1 && (
-            <span
-              role='status'
-              aria-live='polite'
-              className='ml-auto text-[9px] text-muted-foreground tabular-nums'
-            >
-              {t('navigator.selected', { count: selected.length })}
-            </span>
-          )}
+          <div className='ml-auto flex min-w-0 items-center gap-1'>
+            {/* One selected page behaves exactly like acting on the active
+                page, so saying so would be noise. */}
+            {selected.length > 1 && (
+              <span
+                role='status'
+                aria-live='polite'
+                className='min-w-0 overflow-hidden text-[9px] whitespace-nowrap text-muted-foreground tabular-nums'
+              >
+                {t('navigator.selected', { count: selected.length })}
+              </span>
+            )}
+            {pages.length > 0 && <PageFilter listed={listed} />}
+          </div>
         </header>
 
         {pages.length === 0 ? (
@@ -171,6 +201,8 @@ export function PageRail() {
               <PageImportMenu importing={importing} onImport={importPages} />
             </div>
           </div>
+        ) : listed.length === 0 ? (
+          <NoPagesListed className='min-h-0 flex-1 flex-col' />
         ) : (
           <DndContext
             sensors={sensors}
@@ -200,9 +232,9 @@ export function PageRail() {
                 style={{ height: pageVirtualizer.getTotalSize() }}
               >
                 {pageVirtualizer.getVirtualItems().map((virtualRow) => {
-                  const page = pages[virtualRow.index]
-                  if (!page) return null
-                  const index = virtualRow.index
+                  const entry = listed[virtualRow.index]
+                  if (!entry) return null
+                  const { page, index } = entry
                   return (
                     <div
                       key={virtualRow.key}
@@ -219,7 +251,9 @@ export function PageRail() {
                         selection={selected}
                         dragged={dragged?.page === page.id}
                         target={dragged !== null && dragged.target === index}
-                        onSelect={(additive, range) => select(index, additive, range)}
+                        // A filtered list's places aren't the project's.
+                        movable={!filtered}
+                        onSelect={(additive, range) => select(virtualRow.index, additive, range)}
                         onDelete={askDelete}
                       />
                     </div>
@@ -363,6 +397,7 @@ function PageItem({
   selection,
   dragged,
   target,
+  movable,
   onSelect,
   onDelete,
 }: {
@@ -377,12 +412,14 @@ function PageItem({
   selection: PageId[]
   dragged: boolean
   target: boolean
+  /** Whether a drag moves it. */
+  movable: boolean
   onSelect: (additive: boolean, range: boolean) => void
   onDelete: (pages: PageId[]) => void
 }) {
   const { t } = useTranslation()
   const name = t('navigator.pageNumber', { number: index + 1 })
-  const handle = useDraggable({ id: page.id })
+  const handle = useDraggable({ id: page.id, disabled: !movable })
   const { setNodeRef } = useDroppable({ id: page.id })
   // A press on the page's own buttons and menus doesn't drag it.
   const { onPointerDown, ...listeners } = handle.listeners ?? {}
@@ -561,15 +598,18 @@ function PageActions({
   )
 }
 
-/** The page as it renders, fetched again when `version` changes. */
+/** The page as it renders, fetched again when `version` changes, but not while its list is `passing`
+ * it by, where only one fetched before shows. */
 export function PageThumbnail({
   page,
   version,
   label,
+  passing = false,
 }: {
   page: string
   version: string
   label: string
+  passing?: boolean
 }) {
   const { t } = useTranslation()
   const [source, setSource] = useState<string | null>(null)
@@ -579,6 +619,7 @@ export function PageThumbnail({
   const thumbnail = useQuery({
     queryKey: [...thumbnailKey, page, settled],
     queryFn: async () => new Uint8Array(await commands.getPageThumbnail(page)),
+    enabled: !passing,
     staleTime: Number.POSITIVE_INFINITY,
     notifyOnChangeProps: ['data'],
   }).data

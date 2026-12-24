@@ -13,9 +13,12 @@ import { useHotkeys } from 'react-hotkeys-hook'
 import { useTranslation } from 'react-i18next'
 
 import { useCanvasViewport } from '@/components/editor/CanvasWorkspace'
+import { Filmstrip } from '@/components/editor/Filmstrip'
+import { PageField } from '@/components/editor/PageField'
 import { useGallery } from '@/lib/gallery'
 import { send, useProject } from '@/lib/queries'
 import { pressesSpace } from '@/lib/shortcuts'
+import { useKoharuStore } from '@/lib/store'
 import { commands, type FacingPage, type PageId, type PageSide } from '@koharu/ipc/protocol'
 import { Button } from '@koharu/ui/components/button'
 import { cn } from '@koharu/ui/lib/utils'
@@ -114,6 +117,7 @@ export function Reader() {
     send(commands.show, page.id, beside)
   }
   const turn = (by: number) => show(spreadsShown[at + by])
+  const goTo = (page: number) => show(spreadsShown.find((spread) => spread.includes(page)))
   // The spread holding the page shown, which another page shown from elsewhere moves to; the
   // canvas's facing page goes with any other show.
   const spread = spreadsShown[at]
@@ -167,6 +171,8 @@ export function Reader() {
     }
   }
 
+  const filmstrip = useKoharuStore((state) => state.filmstrip)
+
   // The page indicator stays out of the page's way until the pointer comes near the bottom.
   const [indicating, setIndicating] = useState(false)
   const point = (event: PointerEvent) => {
@@ -175,64 +181,88 @@ export function Reader() {
   }
 
   return (
-    <div
-      className='relative h-full min-h-0 bg-transparent'
-      onPointerMove={point}
-      onPointerLeave={() => setIndicating(false)}
-    >
-      <div ref={surface} className='absolute inset-0' onWheel={wheel}>
-        {/* The halves turn pages. Painted all but invisibly, so the pointer is the interface's,
-            not the canvas's, and reading never edits. */}
-        <button
-          type='button'
-          aria-label={left > 0 ? t('reader.next') : t('reader.previous')}
-          className='absolute inset-y-0 left-0 w-1/2 cursor-default bg-black/[0.004] outline-none'
-          onClick={() => turn(left)}
-        />
-        <button
-          type='button'
-          aria-label={right > 0 ? t('reader.next') : t('reader.previous')}
-          className='absolute inset-y-0 right-0 w-1/2 cursor-default bg-black/[0.004] outline-none'
-          onClick={() => turn(right)}
-        />
-      </div>
+    <div className='flex h-full min-h-0 flex-col'>
       <div
-        className={cn(
-          'pointer-events-none absolute inset-x-0 bottom-3 flex justify-center transition-opacity duration-150',
-          indicating ? 'opacity-100' : 'opacity-0 focus-within:opacity-100',
-        )}
+        className='relative min-h-0 flex-1 bg-transparent'
+        onPointerMove={point}
+        onPointerLeave={() => setIndicating(false)}
       >
+        <div ref={surface} className='absolute inset-0' onWheel={wheel}>
+          {/* The halves turn pages. Painted all but invisibly, so the pointer is the interface's,
+            not the canvas's, and reading never edits. */}
+          <button
+            type='button'
+            aria-label={left > 0 ? t('reader.next') : t('reader.previous')}
+            className='absolute inset-y-0 left-0 w-1/2 cursor-default bg-black/[0.004] outline-none'
+            onClick={() => turn(left)}
+          />
+          <button
+            type='button'
+            aria-label={right > 0 ? t('reader.next') : t('reader.previous')}
+            className='absolute inset-y-0 right-0 w-1/2 cursor-default bg-black/[0.004] outline-none'
+            onClick={() => turn(right)}
+          />
+        </div>
         <div
           className={cn(
-            'flex items-center gap-2 rounded-full border border-border/60 bg-[var(--surface-panel)]/90 px-3 py-1 text-[10px] text-muted-foreground shadow-sm backdrop-blur',
-            indicating && 'pointer-events-auto',
+            'pointer-events-none absolute inset-x-0 bottom-3 flex justify-center transition-opacity duration-150',
+            indicating ? 'opacity-100' : 'opacity-0 focus-within:opacity-100',
           )}
         >
-          <span className='tabular-nums'>
-            {pages.length === 0
-              ? t('reader.noPages')
-              : `${spread && spread.length > 1 ? `${spread[0] + 1}–${spread[1] + 1}` : index + 1} / ${pages.length}`}
-          </span>
-          {spreading && (
-            <Button
-              size='sm'
-              variant='ghost'
-              className='h-6 gap-1 px-2 text-[10px] aria-pressed:bg-foreground/[0.07] aria-pressed:text-foreground'
-              aria-pressed={firstAlone}
-              onClick={() => setShifted(!shifted)}
-            >
-              <BookOpen className='size-3' />
-              {t('reader.coverAlone')}
-            </Button>
-          )}
-          {!reading?.direction && (
-            <Button size='sm' variant='ghost' className='h-6 gap-1 px-2 text-[10px]' onClick={flip}>
-              <ArrowLeftRight className='size-3' />
-              {preferred === 'rtl' ? t('reader.rtl') : t('reader.ltr')}
-            </Button>
-          )}
+          <div
+            className={cn(
+              'flex items-center gap-2 rounded-full border border-border/60 bg-[var(--surface-panel)]/90 px-3 py-1 text-[10px] text-muted-foreground shadow-sm backdrop-blur',
+              indicating && 'pointer-events-auto',
+            )}
+          >
+            {pages.length === 0 && t('reader.noPages')}
+            {spread && (
+              <PageField
+                shown={spread.map((page) => page + 1).join('–')}
+                count={pages.length}
+                first={at === 0}
+                last={at === spreadsShown.length - 1}
+                rtl={direction === 'rtl'}
+                onGo={goTo}
+                onTurn={turn}
+              />
+            )}
+            {spreading && (
+              <Button
+                size='sm'
+                variant='ghost'
+                className='h-6 gap-1 px-2 text-[10px] aria-pressed:bg-foreground/[0.07] aria-pressed:text-foreground'
+                aria-pressed={firstAlone}
+                onClick={() => setShifted(!shifted)}
+              >
+                <BookOpen className='size-3' />
+                {t('reader.coverAlone')}
+              </Button>
+            )}
+            {!reading?.direction && (
+              <Button
+                size='sm'
+                variant='ghost'
+                className='h-6 gap-1 px-2 text-[10px]'
+                onClick={flip}
+              >
+                <ArrowLeftRight className='size-3' />
+                {preferred === 'rtl' ? t('reader.rtl') : t('reader.ltr')}
+              </Button>
+            )}
+          </div>
         </div>
       </div>
+      {filmstrip && spread && (
+        <Filmstrip
+          // The other way round it starts again at the page shown.
+          key={direction}
+          listed={pages.map((page, index) => ({ page, index }))}
+          shown={spread.flatMap((page) => pages[page]?.id ?? [])}
+          rtl={direction === 'rtl'}
+          onShow={({ index }) => goTo(index)}
+        />
+      )}
     </div>
   )
 }

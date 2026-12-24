@@ -12,6 +12,7 @@ function ScrollArea({
   viewportRef,
   viewportRender,
   scrollbarClassName,
+  thumbLabel,
   orientation = "vertical",
   ...props
 }: ScrollAreaPrimitive.Root.Props & {
@@ -19,6 +20,8 @@ function ScrollArea({
   viewportRef?: React.Ref<React.ComponentRef<typeof ScrollAreaPrimitive.Viewport>>
   viewportRender?: ScrollAreaPrimitive.Viewport.Props["render"]
   scrollbarClassName?: string
+  /** Shows over the horizontal scrollbar's thumb while it's dragged. */
+  thumbLabel?: React.ReactNode
   orientation?: "vertical" | "horizontal" | "both"
 }) {
   return (
@@ -54,6 +57,7 @@ function ScrollArea({
         <ScrollBar
           orientation="horizontal"
           className={scrollbarClassName}
+          thumbLabel={thumbLabel}
         />
       )}
       <ScrollAreaPrimitive.Corner />
@@ -63,16 +67,17 @@ function ScrollArea({
 
 function ScrollBar({
   className,
+  thumbLabel,
   orientation = "vertical",
   ...props
-}: ScrollAreaPrimitive.Scrollbar.Props) {
+}: ScrollAreaPrimitive.Scrollbar.Props & { thumbLabel?: React.ReactNode }) {
   return (
     <ScrollAreaPrimitive.Scrollbar
       data-slot="scroll-area-scrollbar"
       data-orientation={orientation}
       orientation={orientation}
       className={cn(
-        "pointer-events-none flex touch-none p-px opacity-0 transition-opacity duration-150 select-none group-hover/scroll-area:pointer-events-auto group-hover/scroll-area:opacity-100 data-hovering:pointer-events-auto data-hovering:opacity-100 data-scrolling:pointer-events-auto data-scrolling:opacity-100 data-horizontal:h-2.5 data-horizontal:flex-col data-horizontal:border-t data-horizontal:border-t-transparent data-vertical:h-full data-vertical:w-2.5 data-vertical:border-l data-vertical:border-l-transparent",
+        "group/scrollbar pointer-events-none flex touch-none p-px opacity-0 transition-opacity duration-150 select-none group-hover/scroll-area:pointer-events-auto group-hover/scroll-area:opacity-100 data-hovering:pointer-events-auto data-hovering:opacity-100 data-scrolling:pointer-events-auto data-scrolling:opacity-100 data-horizontal:h-2.5 data-horizontal:flex-col data-horizontal:border-t data-horizontal:border-t-transparent data-vertical:h-full data-vertical:w-2.5 data-vertical:border-l data-vertical:border-l-transparent",
         className
       )}
       {...props}
@@ -80,7 +85,13 @@ function ScrollBar({
       <ScrollAreaPrimitive.Thumb
         data-slot="scroll-area-thumb"
         className="relative flex-1 rounded-full bg-border"
-      />
+      >
+        {thumbLabel !== undefined && (
+          <span className="pointer-events-none absolute bottom-full left-1/2 mb-1 hidden -translate-x-1/2 rounded-md bg-foreground px-2 py-1 text-xs font-semibold text-background tabular-nums group-active/scrollbar:block">
+            {thumbLabel}
+          </span>
+        )}
+      </ScrollAreaPrimitive.Thumb>
     </ScrollAreaPrimitive.Scrollbar>
   )
 }

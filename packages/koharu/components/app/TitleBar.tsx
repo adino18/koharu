@@ -97,6 +97,8 @@ export function TitleBar() {
   const setRulers = useKoharuStore((state) => state.setRulers)
   const grid = useKoharuStore((state) => state.grid)
   const setGrid = useKoharuStore((state) => state.setGrid)
+  const filmstrip = useKoharuStore((state) => state.filmstrip)
+  const setFilmstrip = useKoharuStore((state) => state.setFilmstrip)
   const historyOpen = useKoharuStore((state) => state.historyOpen)
   const setHistoryOpen = useKoharuStore((state) => state.setHistoryOpen)
   const selectedLayers = useKoharuStore((state) => state.selectedLayers)
@@ -372,6 +374,15 @@ export function TitleBar() {
                 <KeyShortcut shortcut='snap' />
               </MenubarCheckboxItem>
               <MenubarSeparator />
+              {/* The reader shows it too. */}
+              <MenubarCheckboxItem
+                disabled={settingsOpen || !page}
+                checked={filmstrip}
+                onCheckedChange={setFilmstrip}
+                closeOnClick
+              >
+                {t('menu.filmstrip')}
+              </MenubarCheckboxItem>
               <MenubarCheckboxItem
                 disabled={covered || !page}
                 checked={historyOpen}

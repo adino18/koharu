@@ -1651,6 +1651,11 @@ export const commands = {
     runner('run_pipeline', (options) =>
       invoke<RunId>('run_pipeline', { target, stages, skipDone }, options),
     ),
+  /** Each page's stages that a run skipping what's done still has to run, with the settings as they are. */
+  getStagesLeft: () =>
+    runner('get_stages_left', (options) =>
+      invoke<{ [key in PageId]: Stage[] }>('get_stages_left', {}, options),
+    ),
   /** Stops every run, running and queued; what they finished stays. */
   stopPipeline: () =>
     runner('stop_pipeline', (options) => invoke<null>('stop_pipeline', {}, options)),

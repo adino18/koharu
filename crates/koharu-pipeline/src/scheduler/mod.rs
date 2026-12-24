@@ -23,6 +23,7 @@ use tokio::{
 };
 
 use self::run::Job;
+pub use self::run::stages_left;
 pub(crate) use self::run::{Plan, Run};
 use crate::{
     Event, Outcome, PipelineConfig, RunId, Stage,

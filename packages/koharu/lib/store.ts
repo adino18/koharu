@@ -124,6 +124,8 @@ interface KoharuStore {
   galleryOpen: boolean
   /** Whether the main window reads the open project, not edits it. */
   reading: boolean
+  /** Whether the cover hides everything in the window. */
+  hidden: boolean
   /** How far an extension's chapter loading into the open project went. */
   loading: Loading | null
   selectPages: (pages: PageId[]) => void
@@ -142,6 +144,7 @@ interface KoharuStore {
   setHistoryOpen: (open: boolean) => void
   setGalleryOpen: (open: boolean) => void
   setReading: (reading: boolean) => void
+  setHidden: (hidden: boolean) => void
   selectLayers: (layers: LayerId[]) => void
   setTool: (tool: CanvasTool) => void
   setBrush: (brush: CanvasBrush) => void
@@ -187,6 +190,7 @@ export const useKoharuStore = create<KoharuStore>()(
       historyOpen: false,
       galleryOpen: false,
       reading: false,
+      hidden: false,
       loading: null,
       selectPages: (selectedPages) => set({ selectedPages: [...new Set(selectedPages)] }),
       showPanel: (panel) => set({ panel, storyHover: null }),
@@ -205,6 +209,7 @@ export const useKoharuStore = create<KoharuStore>()(
       setHistoryOpen: (historyOpen) => set({ historyOpen }),
       setGalleryOpen: (galleryOpen) => set({ galleryOpen }),
       setReading: (reading) => set({ reading }),
+      setHidden: (hidden) => set({ hidden }),
       selectLayers: (selectedLayers) => set({ selectedLayers: [...new Set(selectedLayers)] }),
       setTool: (tool) => set({ tool }),
       setBrush: (brush) => set({ brush }),

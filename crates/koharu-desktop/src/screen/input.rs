@@ -391,7 +391,8 @@ pub fn pointer(app: &Arc<App>, window: &dyn Window, pointer: Pointer) {
                 let under = main.under(at);
                 let first = main.input.drag.side().is_none();
                 let side = main.input.drag.press(button.flag(), under);
-                if first {
+                // A press on the cover leaves the keys whose they were under it.
+                if first && !main.hidden {
                     main.input.keyboard = side;
                 }
                 (side, main.input.click(button.flag(), scale), first)
@@ -549,9 +550,10 @@ pub fn pointer(app: &Arc<App>, window: &dyn Window, pointer: Pointer) {
 pub fn key(app: &Arc<App>, event: &KeyEvent) {
     let taken = with(|main| {
         let typing = main.canvas.as_ref().is_some_and(Canvas::is_typing);
-        let side = match (main.input.field, typing) {
+        let side = match (main.input.field || main.hidden, typing) {
             // A field of the page's has the keys however it took the focus,
-            // as Find's does from its shortcut after a press on the canvas.
+            // as Find's does from its shortcut after a press on the canvas,
+            // and so has the cover that hides the canvas.
             (true, _) => Side::Web,
             // While the canvas types, it takes them, as Photoshop's type
             // takes them back after its options bar.
@@ -575,6 +577,7 @@ pub fn key(app: &Arc<App>, event: &KeyEvent) {
     }
     let held = with(|main| {
         if event.state == ElementState::Pressed
+            && !main.hidden
             && event.logical_key == WinitKey::Named(NamedKey::Tab)
         {
             main.input.keyboard = Side::Web;

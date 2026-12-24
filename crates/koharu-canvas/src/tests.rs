@@ -2355,6 +2355,9 @@ fn shortcuts_while_typing_take_the_typed_letter_or_its_us_key_without_latin_lett
     assert_eq!(chord("z", Code::KeyW).as_deref(), Some(""));
     // Spanish Ñ has no US letter key.
     assert_eq!(chord("ñ", Code::Semicolon), None);
+    // F9, which hides the window's content in a hurry, is the host's.
+    let hide = key_down(Key::Named(NamedKey::F9), Code::F9, Modifiers::default());
+    assert!(fixture.canvas.key(&hide).expect("a key").is_none());
 }
 
 /// A 40-pixel point text of `content` with its origin at (100, 200).

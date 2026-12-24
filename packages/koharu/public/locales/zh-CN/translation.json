@@ -167,6 +167,10 @@
     "title": "图库",
     "yourSeries": "你的系列"
   },
+  "hidden": {
+    "title": "内容已隐藏",
+    "show": "重新显示"
+  },
   "history": {
     "close": "关闭历史记录",
     "opened": "打开时",
@@ -354,6 +358,7 @@
     "github": "GitHub",
     "grid": "网格",
     "help": "帮助",
+    "hideContent": "隐藏内容",
     "history": "历史记录",
     "import": "导入页面",
     "original": "显示原图",

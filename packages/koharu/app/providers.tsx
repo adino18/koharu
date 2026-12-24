@@ -11,7 +11,7 @@ import { hear } from '@/lib/events'
 import i18n from '@/lib/i18n'
 import { queryClient, useProject } from '@/lib/queries'
 import { useKoharuStore } from '@/lib/store'
-import { Toaster } from '@koharu/ui/components/toast'
+import { Toaster, useToastManager } from '@koharu/ui/components/toast'
 import { TooltipProvider } from '@koharu/ui/components/tooltip'
 
 export function Providers({ children }: { children: ReactNode }) {
@@ -45,7 +45,9 @@ export function Providers({ children }: { children: ReactNode }) {
         <TooltipProvider delay={0}>
           <ClientOnly>
             <StartupBoundary>{children}</StartupBoundary>
-            <Toaster />
+            <Toaster>
+              <HeldToasts />
+            </Toaster>
           </ClientOnly>
         </TooltipProvider>
       </I18nextProvider>
@@ -66,6 +68,19 @@ function StartupBoundary({ children }: { children: ReactNode }) {
       <Updater />
     </>
   )
+}
+
+/** Keeps the toasts from timing out while the cover hides them, those that come meanwhile too, and
+ * gives each its whole time once it can be read. */
+function HeldToasts() {
+  const hidden = useKoharuStore((state) => state.hidden)
+  const { toasts, update } = useToastManager()
+  useEffect(() => {
+    for (const { id, timeout } of toasts) {
+      if (hidden !== (timeout === 0)) update(id, { timeout: hidden ? 0 : undefined })
+    }
+  }, [hidden, toasts, update])
+  return null
 }
 
 export default Providers

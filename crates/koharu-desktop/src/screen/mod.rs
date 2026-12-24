@@ -347,6 +347,11 @@ impl Screen {
         });
     }
 
+    /// Whether the interface's cover hides the window, the canvas under it.
+    pub fn set_hidden(&self, hidden: bool) {
+        self.change(move |main| main.hidden = hidden);
+    }
+
     /// Fits the page in the canvas.
     pub fn fit(&self) {
         self.change(|main| {
@@ -482,6 +487,9 @@ struct Main {
     lockstep: Lockstep,
     /// What the interface set, for a canvas made later.
     settings: Settings,
+    /// Whether the interface's cover hides the window. The keys are then the
+    /// interface's, and the canvas keeps what's typed into it as it is.
+    hidden: bool,
     /// The camera as the interface last heard it.
     camera: Option<Camera>,
     /// Where the selection lies on the page, as the interface last heard it.
@@ -1034,6 +1042,7 @@ pub fn open(
         viewport: Rect::ZERO,
         lockstep: Lockstep::default(),
         settings: Settings::default(),
+        hidden: false,
         camera: None,
         selection: None,
         scale: None,
@@ -1245,10 +1254,11 @@ pub fn on_window_event(app: &Arc<App>, label: &str, window: Arc<dyn Window>, eve
             let mut field = false;
             change(|main| {
                 field = main.input.field;
+                let kept = field || main.hidden;
                 let Some(canvas) = main
                     .canvas
                     .as_mut()
-                    .filter(|canvas| !field && canvas.is_typing())
+                    .filter(|canvas| !kept && canvas.is_typing())
                 else {
                     return;
                 };

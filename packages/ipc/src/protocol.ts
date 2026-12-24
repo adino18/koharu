@@ -1738,6 +1738,9 @@ export const commands = {
   /** The grid over the page, and whether a drag snaps to it. */
   setGrid: (grid: Grid) =>
     runner('set_grid', (options) => invoke<null>('set_grid', { grid }, options)),
+  /** Whether the interface hides everything in the window behind its cover, so no key reaches the text the canvas types under it. */
+  setHidden: (hidden: boolean) =>
+    runner('set_hidden', (options) => invoke<null>('set_hidden', { hidden }, options)),
   /** The type bar's character settings for the text being typed: the selected characters take them, or at a caret the next ones typed. */
   styleTyping: (patch: CharStyle) =>
     runner('style_typing', (options) => invoke<null>('style_typing', { patch }, options)),

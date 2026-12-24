@@ -167,6 +167,10 @@
     "title": "图库",
     "yourSeries": "侬个系列"
   },
+  "hidden": {
+    "title": "内容囥脱哉",
+    "show": "再显示出来"
+  },
   "history": {
     "close": "关脱历史记录",
     "opened": "打开辰光",
@@ -354,6 +358,7 @@
     "github": "GitHub",
     "grid": "网格",
     "help": "帮助",
+    "hideContent": "囥脱内容",
     "history": "历史记录",
     "import": "导入页面",
     "original": "显示原图",

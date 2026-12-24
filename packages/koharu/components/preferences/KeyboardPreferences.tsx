@@ -46,6 +46,7 @@ const names: Record<Shortcut, ParseKeys> = {
   grid: 'menu.grid',
   snap: 'menu.snapToGrid',
   layers: 'settings.keyboard.layers',
+  hide: 'menu.hideContent',
   bold: 'inspector.fontStyles.bold',
   italic: 'inspector.fontStyles.italic',
   biggerType: 'settings.keyboard.biggerType',
@@ -67,7 +68,18 @@ const groups: [ParseKeys, Shortcut[]][] = [
   ['menu.edit', ['undo', 'redo', 'paste', 'selectAll', 'find', 'deselect', 'delete']],
   [
     'menu.view',
-    ['zoomIn', 'zoomOut', 'fit', 'actualSize', 'original', 'rulers', 'grid', 'snap', 'layers'],
+    [
+      'zoomIn',
+      'zoomOut',
+      'fit',
+      'actualSize',
+      'original',
+      'rulers',
+      'grid',
+      'snap',
+      'layers',
+      'hide',
+    ],
   ],
   [
     'settings.keyboard.text',
@@ -167,6 +179,7 @@ export function KeyboardPreferences() {
                   type='button'
                   variant='outline'
                   aria-pressed={listening}
+                  data-recording={listening}
                   className={cn(
                     'h-8 min-w-32 justify-start px-3 text-[12px] font-normal',
                     (listening || label === undefined) && 'text-muted-foreground',

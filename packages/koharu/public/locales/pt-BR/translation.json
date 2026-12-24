@@ -167,6 +167,10 @@
     "title": "Galeria",
     "yourSeries": "Suas séries"
   },
+  "hidden": {
+    "title": "Conteúdo oculto",
+    "show": "Mostrar novamente"
+  },
   "history": {
     "close": "Fechar histórico",
     "opened": "Ao abrir",
@@ -354,6 +358,7 @@
     "github": "GitHub",
     "grid": "Grade",
     "help": "Ajuda",
+    "hideContent": "Ocultar conteúdo",
     "history": "Histórico",
     "import": "Importar páginas",
     "original": "Mostrar original",

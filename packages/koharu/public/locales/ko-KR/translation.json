@@ -167,6 +167,10 @@
     "title": "갤러리",
     "yourSeries": "내 시리즈"
   },
+  "hidden": {
+    "title": "콘텐츠를 숨겼습니다",
+    "show": "다시 표시"
+  },
   "history": {
     "close": "작업 내역 닫기",
     "opened": "열었을 때",
@@ -354,6 +358,7 @@
     "github": "GitHub",
     "grid": "격자",
     "help": "도움말",
+    "hideContent": "콘텐츠 숨기기",
     "history": "작업 내역",
     "import": "페이지 가져오기",
     "original": "원본 보기",

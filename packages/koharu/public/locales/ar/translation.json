@@ -167,6 +167,10 @@
     "title": "المعرض",
     "yourSeries": "سلاسلك"
   },
+  "hidden": {
+    "title": "المحتوى مخفي",
+    "show": "إظهار مجددًا"
+  },
   "history": {
     "close": "إغلاق السجل",
     "opened": "عند الفتح",
@@ -354,6 +358,7 @@
     "github": "GitHub",
     "grid": "الشبكة",
     "help": "مساعدة",
+    "hideContent": "إخفاء المحتوى",
     "history": "السجل",
     "import": "استيراد الصفحات",
     "original": "إظهار الأصل",

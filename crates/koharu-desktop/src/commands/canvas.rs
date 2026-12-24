@@ -96,6 +96,14 @@ pub fn set_grid(app: State<'_, Arc<App>>, grid: Grid) {
     app.screen.set_grid(grid);
 }
 
+/// Whether the interface hides everything in the window behind its cover, so
+/// no key reaches the text the canvas types under it.
+#[tauri::command]
+#[specta::specta]
+pub fn set_hidden(app: State<'_, Arc<App>>, hidden: bool) {
+    app.screen.set_hidden(hidden);
+}
+
 /// Fits the page in the canvas, as the fit shortcut does.
 #[tauri::command]
 #[specta::specta]

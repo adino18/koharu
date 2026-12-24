@@ -167,6 +167,10 @@
     "title": "ギャラリー",
     "yourSeries": "あなたのシリーズ"
   },
+  "hidden": {
+    "title": "コンテンツを隠しています",
+    "show": "もう一度表示"
+  },
   "history": {
     "close": "ヒストリーを閉じる",
     "opened": "開いた状態",
@@ -354,6 +358,7 @@
     "github": "GitHub",
     "grid": "グリッド",
     "help": "ヘルプ",
+    "hideContent": "コンテンツを隠す",
     "history": "ヒストリー",
     "import": "ページを読み込む",
     "original": "元の画像を表示",

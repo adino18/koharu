@@ -54,6 +54,17 @@ Object.defineProperty(window, 'matchMedia', {
     removeListener: vi.fn(),
   })),
 })
+// jsdom has no modal dialogs: this one opens, and closing it gives the focus back, as the browser's
+// does; what it leaves inert isn't.
+let focused: Element | null = null
+HTMLDialogElement.prototype.showModal = function () {
+  focused = document.activeElement
+  this.open = true
+}
+HTMLDialogElement.prototype.close = function () {
+  this.open = false
+  if (focused instanceof HTMLElement) focused.focus()
+}
 Element.prototype.scrollIntoView = vi.fn()
 Element.prototype.setPointerCapture = vi.fn()
 Element.prototype.hasPointerCapture = vi.fn(() => true)

@@ -167,6 +167,10 @@
     "title": "圖庫",
     "yourSeries": "你的系列"
   },
+  "hidden": {
+    "title": "內容已隱藏",
+    "show": "重新顯示"
+  },
   "history": {
     "close": "關閉步驟記錄",
     "opened": "開啟時",
@@ -354,6 +358,7 @@
     "github": "GitHub",
     "grid": "格點",
     "help": "說明",
+    "hideContent": "隱藏內容",
     "history": "步驟記錄",
     "import": "匯入頁面",
     "original": "顯示原圖",

@@ -167,6 +167,10 @@
     "title": "Thư viện truyện",
     "yourSeries": "Truyện của bạn"
   },
+  "hidden": {
+    "title": "Nội dung đang được ẩn",
+    "show": "Hiện lại"
+  },
   "history": {
     "close": "Đóng lịch sử",
     "opened": "Đã mở",
@@ -354,6 +358,7 @@
     "github": "GitHub",
     "grid": "Lưới",
     "help": "Trợ giúp",
+    "hideContent": "Ẩn nội dung",
     "history": "Lịch sử",
     "import": "Nhập trang",
     "original": "Hiện bản gốc",

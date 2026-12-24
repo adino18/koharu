@@ -167,6 +167,10 @@
     "title": "Gallery",
     "yourSeries": "Your series"
   },
+  "hidden": {
+    "title": "Content hidden",
+    "show": "Show again"
+  },
   "history": {
     "close": "Close history",
     "opened": "Opened",
@@ -354,6 +358,7 @@
     "github": "GitHub",
     "grid": "Grid",
     "help": "Help",
+    "hideContent": "Hide Content",
     "history": "History",
     "import": "Import Pages",
     "original": "Show Original",

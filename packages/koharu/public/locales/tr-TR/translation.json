@@ -167,6 +167,10 @@
     "title": "Galeri",
     "yourSeries": "Serileriniz"
   },
+  "hidden": {
+    "title": "İçerik gizlendi",
+    "show": "Yeniden göster"
+  },
   "history": {
     "close": "Geçmişi kapat",
     "opened": "Açıldığında",
@@ -354,6 +358,7 @@
     "github": "GitHub",
     "grid": "Izgara",
     "help": "Yardım",
+    "hideContent": "İçeriği Gizle",
     "history": "Geçmiş",
     "import": "Sayfaları İçe Aktar",
     "original": "Orijinali Göster",

@@ -22,6 +22,10 @@ pub(crate) use self::tree::{Content, MaskNode, Node, ShapeVector};
 /// models use until Koharu closes.
 const PIECE: u32 = 4096;
 
+/// The least alpha a layer shows with: two layers that only share an
+/// antialiased edge don't overlap to the eye.
+const SHOWN: u8 = 32;
+
 /// A page at one revision, immutable and cheap to clone.
 #[derive(Clone)]
 pub struct Frame(pub(crate) Arc<FrameData>);
@@ -346,6 +350,63 @@ impl Frame {
         shares.push((bottom, left));
         shares.retain(|(_, share)| share.iter().any(|&covered| covered > 0));
         Ok(shares)
+    }
+
+    /// Those of `others` that `layer` overlaps on the page, in their order:
+    /// both draw some pixel there. A layer that holds others counts by what
+    /// they draw, and a block by its clean-up and its translation; what's
+    /// hidden draws nothing.
+    pub fn overlapping(&self, layer: LayerId, others: &[LayerId]) -> Result<Vec<LayerId>> {
+        // Where `layer` can draw, in whole pixels of the page.
+        let area = |layer| {
+            let drawn = self.layer(layer).filter(Drawn::visible)?;
+            let area = drawn.bounds()?.intersect(self.area());
+            (area.area() > 0.0).then(|| area.expand())
+        };
+        let Some(own) = area(layer) else {
+            return Ok(Vec::new());
+        };
+        let drawn = self.only(layer).rasterize_rect(own)?;
+        let mut overlapped = Vec::new();
+        for &other in others {
+            let Some(shared) = area(other)
+                .map(|area| area.intersect(own))
+                .filter(|shared| shared.area() > 0.0)
+            else {
+                continue;
+            };
+            let (left, top) = ((shared.x0 - own.x0) as u32, (shared.y0 - own.y0) as u32);
+            let over = self.only(other).rasterize_rect(shared)?;
+            let meets = over.enumerate_pixels().any(|(x, y, pixel)| {
+                pixel.0[3] >= SHOWN && drawn.get_pixel(left + x, top + y).0[3] >= SHOWN
+            });
+            if meets {
+                overlapped.push(other);
+            }
+        }
+        Ok(overlapped)
+    }
+
+    /// The same frame with only `layer`, everything inside it, and the groups
+    /// holding it, each opaque unless it's faded out: a faint layer is where
+    /// it is as much as a full one.
+    fn only(&self, layer: LayerId) -> Frame {
+        /// `layer` among `nodes`, or all of them once `inside` it.
+        fn keep(nodes: &[Node], layer: LayerId, inside: bool) -> Vec<Node> {
+            nodes
+                .iter()
+                .filter_map(|node| {
+                    let inside = inside || node.layer == Some(layer);
+                    let children = keep(&node.children, layer, inside);
+                    (inside || !children.is_empty()).then(|| Node {
+                        opacity: f32::from(node.opacity > 0.0),
+                        children,
+                        ..node.clone()
+                    })
+                })
+                .collect()
+        }
+        self.with(self.0.area, keep(&self.0.nodes, layer, false))
     }
 
     /// The same frame with only what draws over `layer`: what follows it in

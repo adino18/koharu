@@ -13,9 +13,9 @@ use std::{
 use anyhow::Context as _;
 use cursor_icon::CursorIcon;
 use image::RgbaImage;
-use koharu_renderer::{Drawing, Gpu, Label, Renderer};
+use koharu_renderer::{Drawing, Drawn, Gpu, Label, Renderer};
 use koharu_scene::{CharStyle, Content, Layer, LayerId, PageId, Projection, Rgba, Session, Text};
-use kurbo::{Affine, Point, Rect, Shape as _, Size, TranslateScale, Vec2};
+use kurbo::{Affine, BezPath, Point, Rect, Shape as _, Size, TranslateScale, Vec2};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use ui_events::keyboard::{Code, Key, KeyState, KeyboardEvent, Modifiers, NamedKey};
@@ -383,9 +383,11 @@ impl Canvas {
     /// Where the selection lies on the page, in page pixels, which the host
     /// places its own controls beside: its layers as they're laid out, a
     /// point text's lines included, and the handles drawn on them as far as
-    /// a pointer reaches them, so the host's controls keep off those; `None`
-    /// while nothing selected shows. While typing, the text as typed, with a
-    /// box's frame and the handles on it.
+    /// a pointer reaches them, so the host's controls keep off those. A
+    /// panel, a balloon, and a group have no handles: with nothing else
+    /// selected, their outline, or what a group draws. `None` while nothing
+    /// selected shows. While typing, the text as typed, with a box's frame
+    /// and the handles on it.
     pub fn selection_bounds(&self) -> Option<Rect> {
         let reach = self.view.page_length(REACH);
         let reached = |control: &Control| {
@@ -406,13 +408,22 @@ impl Canvas {
                 .chain(text)
                 .reduce(|all, bounds| all.union(bounds));
         }
-        self.snapshot
-            .as_ref()?
+        let snapshot = self.snapshot.as_ref()?;
+        let holder = |&layer: &LayerId| {
+            let drawn = snapshot.frame().layer(layer).filter(Drawn::visible)?;
+            let outline = snapshot.outline(layer).map(BezPath::bounding_box);
+            outline.or(drawn.bounds())
+        };
+        snapshot
             .controls()
             .iter()
             .filter(|control| self.selection.contains(control.layer))
             .map(reached)
             .reduce(|all, bounds| all.union(bounds))
+            .or_else(|| {
+                (self.selection.ids().iter().filter_map(holder))
+                    .reduce(|all, bounds| all.union(bounds))
+            })
     }
 
     /// The scale fitting draws the selection's text at, 1 at its set size,

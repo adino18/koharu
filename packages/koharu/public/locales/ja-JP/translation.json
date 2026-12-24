@@ -42,6 +42,21 @@
     "using": "{{tool}} を使用中",
     "working": "作業中…"
   },
+  "arrange": {
+    "title": "重ね順",
+    "bringToFront": "最前面へ",
+    "bringForward": "前面へ",
+    "sendBackward": "背面へ",
+    "sendToBack": "最背面へ",
+    "overlapping": "重なっているもの（前面から順）",
+    "inFrontOf": "これの前へ",
+    "behind": "これの後ろへ",
+    "inFrontOfNamed": "{{name}}の前へ",
+    "behindNamed": "{{name}}の後ろへ",
+    "alone": "ページ上で重なっているものはありません。",
+    "locked": "ロック中のため動かせません。",
+    "reorders": "テキストを読む順番も変わります"
+  },
   "canvas": {
     "empty": "ページを選択して開始します。",
     "moveBar": "バーを移動",

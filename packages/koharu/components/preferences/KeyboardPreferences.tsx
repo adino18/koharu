@@ -10,6 +10,7 @@ import {
   PreferenceRow,
   PreferenceSection,
 } from '@/components/preferences/PreferenceFields'
+import { arranges } from '@/lib/document'
 import { keyOf, toolKeys, useKeyboard, type Shortcut } from '@/lib/shortcuts'
 import { useKoharuStore } from '@/lib/store'
 import type { Tool } from '@koharu/ipc/protocol'
@@ -46,6 +47,10 @@ const names: Record<Shortcut, ParseKeys> = {
   grid: 'menu.grid',
   snap: 'menu.snapToGrid',
   layers: 'settings.keyboard.layers',
+  bringToFront: 'arrange.bringToFront',
+  bringForward: 'arrange.bringForward',
+  sendBackward: 'arrange.sendBackward',
+  sendToBack: 'arrange.sendToBack',
   bold: 'inspector.fontStyles.bold',
   italic: 'inspector.fontStyles.italic',
   biggerType: 'settings.keyboard.biggerType',
@@ -69,6 +74,7 @@ const groups: [ParseKeys, Shortcut[]][] = [
     'menu.view',
     ['zoomIn', 'zoomOut', 'fit', 'actualSize', 'original', 'rulers', 'grid', 'snap', 'layers'],
   ],
+  ['arrange.title', [...arranges]],
   [
     'settings.keyboard.text',
     [

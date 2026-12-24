@@ -19,7 +19,7 @@ use ui_events::{
 };
 
 use crate::{
-    Brush, Canvas, CharKey, Colors, Effect, Grid, Notice, RubyEdit, Stamp, Tool, Wand,
+    Arrange, Brush, Canvas, CharKey, Colors, Effect, Grid, Notice, RubyEdit, Stamp, Tool, Wand,
     control::Resize,
 };
 
@@ -2860,4 +2860,341 @@ fn a_stroke_ends_only_when_its_own_button_is_let_go() {
         let raster = layers(&fixture)[0];
         assert_eq!(pixel(&fixture, raster, (80, row)), [255, 0, 0, 255]);
     }
+}
+
+/// `layer`, named and labelled `name`, added last in the layer labelled
+/// `parent`, or on the page.
+fn named(name: &str, parent: Option<&str>, index: usize, mut layer: Value) -> Value {
+    layer["name"] = json!(name);
+    let mut op = json!({"op": "add_layer", "id": format!("${name}"), "page": "$page",
+        "index": index, "layer": layer});
+    if let Some(parent) = parent {
+        op["parent"] = json!(format!("${parent}"));
+    }
+    op
+}
+
+/// A filled rectangle of `width`×`height` at `(x, y)`.
+fn filled(x: u32, y: u32, width: u32, height: u32) -> Value {
+    json!({"kind": "shape", "path": format!("M{x} {y} h{width} v{height} h-{width} Z"),
+        "fill": [1.0, 0.0, 0.0, 1.0]})
+}
+
+/// A word set at `(x, y)`.
+fn word(x: f64, y: f64) -> Value {
+    json!({"kind": "text", "content": "HHHH", "style": {"chars": {"size": 40}},
+        "transform": [[1.0, 0.0, x], [0.0, 1.0, y]]})
+}
+
+fn outlined(kind: &str) -> Value {
+    json!({"kind": kind, "outline": "M10 10 H390 V390 H10 Z"})
+}
+
+/// The page's layers' names with their ids, depth first, those inside
+/// another in parentheses after it.
+fn tree(fixture: &Fixture) -> (String, std::collections::HashMap<String, LayerId>) {
+    fn walk(
+        layers: &[koharu_scene::Layer],
+        ids: &mut std::collections::HashMap<String, LayerId>,
+    ) -> String {
+        let named = layers.iter().map(|layer| {
+            ids.insert(layer.name.clone(), layer.id);
+            match layer.children.is_empty() {
+                true => layer.name.clone(),
+                false => format!("{}({})", layer.name, walk(&layer.children, ids)),
+            }
+        });
+        named.collect::<Vec<_>>().join(" ")
+    }
+    let mut ids = std::collections::HashMap::new();
+    let project = fixture.session.lock().project();
+    let page = project.page(fixture.page).expect("the page");
+    (walk(&page.layers, &mut ids), ids)
+}
+
+fn page_snapshot(fixture: &Fixture) -> crate::Snapshot {
+    let session = fixture.session.lock();
+    let frame = (fixture.renderer.render(&session, fixture.page)).expect("a frame");
+    crate::Snapshot::new(frame, &session, session.project()).expect("the page")
+}
+
+/// The names of what `layer` overlaps with itself, front to back, one whose
+/// passing changes the reading order marked with a `*`.
+fn arrangement(fixture: &Fixture, layer: &str) -> String {
+    let (_, ids) = tree(fixture);
+    let found = page_snapshot(fixture)
+        .arrangement(ids[layer])
+        .expect("an arrangement")
+        .expect("a layer");
+    let name = |id| {
+        ids.iter()
+            .find(|(_, other)| **other == id)
+            .expect("a name")
+            .0
+    };
+    let marked = (found.layers.iter()).map(|over| {
+        format!(
+            "{}{}",
+            name(over.layer),
+            if over.reorders { "*" } else { "" }
+        )
+    });
+    marked.collect::<Vec<_>>().join(" ")
+}
+
+/// Puts `layer` where `to` says in one edit; how many moves it took.
+fn arrange(fixture: &mut Fixture, layer: &str, to: Arrange) -> usize {
+    let (_, ids) = tree(fixture);
+    let ops = (page_snapshot(fixture).arrange(ids[layer], to)).expect("the moves");
+    let moves = ops.len();
+    if moves > 0 {
+        let edit = Edit {
+            label: "move_layer".into(),
+            ops,
+        };
+        fixture.session.lock().apply(edit).expect("the moves apply");
+    }
+    moves
+}
+
+#[test]
+fn arranging_passes_the_siblings_a_layer_overlaps_and_no_others() {
+    let Some(mut fixture) = unscaled(vec![
+        named("a", None, 0, filled(0, 0, 100, 100)),
+        named("far", None, 1, filled(200, 200, 50, 50)),
+        named("b", None, 2, filled(50, 50, 100, 100)),
+        named("hidden", None, 3, {
+            let mut hidden = filled(0, 0, 400, 400);
+            hidden["visible"] = json!(false);
+            hidden
+        }),
+        named("c", None, 4, filled(80, 0, 100, 100)),
+    ]) else {
+        return;
+    };
+    assert_eq!(arrangement(&fixture, "a"), "c b a");
+    assert_eq!(arrange(&mut fixture, "a", Arrange::BringForward), 1);
+    assert_eq!(tree(&fixture).0, "far b a hidden c");
+    assert_eq!(arrange(&mut fixture, "a", Arrange::BringToFront), 1);
+    assert_eq!(tree(&fixture).0, "far b hidden c a");
+    // In front of everything it overlaps, it has nothing to pass.
+    assert_eq!(arrange(&mut fixture, "a", Arrange::BringForward), 0);
+    assert_eq!(arrange(&mut fixture, "a", Arrange::SendBackward), 1);
+    assert_eq!(tree(&fixture).0, "far b hidden a c");
+    assert_eq!(arrange(&mut fixture, "a", Arrange::SendToBack), 1);
+    assert_eq!(tree(&fixture).0, "far a b hidden c");
+    assert_eq!(arrangement(&fixture, "far"), "far");
+    for to in [Arrange::BringToFront, Arrange::SendToBack] {
+        assert_eq!(arrange(&mut fixture, "far", to), 0);
+    }
+}
+
+/// What it passes under another parent takes the branches holding both past
+/// each other, so each text stays in its balloon and each balloon in its
+/// panel; to the front, a layer passes what it overlaps at every depth in
+/// one step.
+#[test]
+fn arranging_past_a_layer_under_another_parent_moves_the_branches() {
+    let Some(mut fixture) = unscaled(vec![
+        named("p1", None, 0, outlined("panel")),
+        named("b1", Some("p1"), 0, outlined("balloon")),
+        named("t1", Some("b1"), 0, word(50.0, 100.0)),
+        named("u1", Some("b1"), 1, word(60.0, 110.0)),
+        named("p2", None, 1, outlined("panel")),
+        named("b2", Some("p2"), 0, outlined("balloon")),
+        named("t2", Some("b2"), 0, word(70.0, 105.0)),
+    ]) else {
+        return;
+    };
+    assert_eq!(arrangement(&fixture, "t1"), "t2* u1* t1");
+    let t2 = tree(&fixture).1["t2"];
+    assert_eq!(arrange(&mut fixture, "t1", Arrange::Behind(t2)), 0);
+    assert_eq!(arrange(&mut fixture, "t1", Arrange::InFrontOf(t2)), 1);
+    assert_eq!(tree(&fixture).0, "p2(b2(t2)) p1(b1(t1 u1))");
+    assert_eq!(arrange(&mut fixture, "t1", Arrange::SendToBack), 1);
+    assert_eq!(arrange(&mut fixture, "t1", Arrange::BringToFront), 2);
+    assert_eq!(tree(&fixture).0, "p2(b2(t2)) p1(b1(u1 t1))");
+    fixture.session.lock().undo().expect("one step");
+    assert_eq!(tree(&fixture).0, "p1(b1(t1 u1)) p2(b2(t2))");
+}
+
+/// A balloon and a text in it can't pass each other, so neither lists the
+/// other; the balloon passes what its text overlaps.
+#[test]
+fn a_layer_and_one_it_holds_pass_neither_way() {
+    let Some(mut fixture) = unscaled(vec![
+        named("balloon", None, 0, outlined("balloon")),
+        named("text", Some("balloon"), 0, word(50.0, 100.0)),
+        named("sign", None, 1, filled(60, 100, 40, 200)),
+    ]) else {
+        return;
+    };
+    assert_eq!(arrangement(&fixture, "balloon"), "sign balloon");
+    assert_eq!(arrangement(&fixture, "text"), "sign text");
+    assert_eq!(arrange(&mut fixture, "balloon", Arrange::BringForward), 1);
+    assert_eq!(tree(&fixture).0, "sign balloon(text)");
+}
+
+/// A locked layer, and one in a locked layer, stays where it is, and can
+/// still be passed, as only the other's branch moves.
+#[test]
+fn a_locked_layer_stays_and_is_passed() {
+    let Some(mut fixture) = unscaled(vec![
+        named("under", None, 0, filled(0, 0, 100, 100)),
+        named("panel", None, 1, outlined("panel")),
+        named("held", Some("panel"), 0, filled(20, 20, 100, 100)),
+        json!({"op": "update_layer", "layer": "$panel", "patch": {"locked": true}}),
+    ]) else {
+        return;
+    };
+    let ids = tree(&fixture).1;
+    let snapshot = page_snapshot(&fixture);
+    let locks = |layer: &str| {
+        let found = snapshot.arrangement(ids[layer]).expect("an arrangement");
+        found.expect("a layer").locked
+    };
+    assert!(locks("held") && locks("panel") && !locks("under"));
+    for layer in ["held", "panel"] {
+        assert_eq!(arrange(&mut fixture, layer, Arrange::SendToBack), 0);
+    }
+    assert_eq!(arrange(&mut fixture, "under", Arrange::BringForward), 1);
+    assert_eq!(tree(&fixture).0, "panel(held) under");
+}
+
+/// Passing a layer changes the reading order when both branches hold a
+/// text, a hidden one too, or a branch between them does.
+#[test]
+fn arranging_tells_when_it_changes_the_reading_order() {
+    let mut hidden = word(200.0, 300.0);
+    hidden["visible"] = json!(false);
+    let Some(fixture) = unscaled(vec![
+        named("text", None, 0, word(50.0, 100.0)),
+        named("near", None, 1, filled(50, 100, 100, 40)),
+        named("hidden", None, 2, hidden),
+        named("far", None, 3, filled(50, 100, 100, 40)),
+    ]) else {
+        return;
+    };
+    assert_eq!(arrangement(&fixture, "text"), "far* near text");
+    assert_eq!(arrangement(&fixture, "far"), "far near text");
+}
+
+/// Layers overlap where both draw, not where their boxes meet: a turned
+/// shape misses its box's corner, a raster its gaps, and a text reaches as
+/// far as it overflows its frame. A faint layer still counts. The masks
+/// among a group's children keep their places as a layer passes another there.
+#[test]
+fn layers_overlap_by_what_they_draw() {
+    let dot = |x: i32| {
+        json!({"op": "write_pixels", "layer": "$raster",
+            "rect": {"x": x, "y": 300, "width": 4, "height": 4}, "pixels": vec![255; 64]})
+    };
+    let Some(mut fixture) = unscaled(vec![
+        named("raster", None, 0, json!({"kind": "raster"})),
+        dot(0),
+        dot(390),
+        named("between", None, 1, filled(100, 290, 100, 30)),
+        named("faint", None, 2, {
+            let mut faint = filled(190, 290, 30, 30);
+            faint["opacity"] = json!(0.05);
+            faint
+        }),
+        named(
+            "turned",
+            None,
+            3,
+            json!({
+                "kind": "shape", "path": "M100 0 L200 100 L100 200 L0 100 Z", "fill": [0.0, 0.0, 1.0, 1.0],
+            }),
+        ),
+        named("corner", None, 4, filled(0, 0, 40, 40)),
+        named("group", None, 5, json!({"kind": "group"})),
+        named(
+            "mask",
+            Some("group"),
+            0,
+            json!({"kind": "mask", "mode": "subtract"}),
+        ),
+        named(
+            "text",
+            Some("group"),
+            1,
+            json!({
+                "kind": "text", "content": "HHHH", "style": {"chars": {"size": 40}},
+                "frame": {"box": {"bounds": {"x": 250, "y": 100, "width": 20, "height": 30}, "fit": "none"}},
+            }),
+        ),
+        named("beyond", Some("group"), 2, filled(250, 140, 30, 20)),
+    ]) else {
+        return;
+    };
+    assert_eq!(arrangement(&fixture, "between"), "faint between");
+    assert_eq!(arrangement(&fixture, "corner"), "corner");
+    assert_eq!(arrangement(&fixture, "text"), "beyond text");
+    assert_eq!(arrange(&mut fixture, "text", Arrange::BringToFront), 1);
+    assert_eq!(
+        tree(&fixture).0,
+        "raster between faint turned corner group(mask beyond text)"
+    );
+}
+
+/// A block draws by its clean-up and its translation: either overlapping
+/// counts, and its own parts aren't layers to arrange.
+#[test]
+fn a_block_overlaps_by_its_cleanup_and_its_translation() {
+    let Some(fixture) = unscaled(vec![
+        named(
+            "block",
+            None,
+            0,
+            json!({
+                "kind": "block", "source": {"content": "やあ"}, "translation": {
+                    "content": "HHHH", "style": {"chars": {"size": 40}},
+                    "transform": [[1.0, 0.0, 50.0], [0.0, 1.0, 100.0]],
+                },
+            }),
+        ),
+        named("over", None, 1, filled(60, 90, 40, 60)),
+        named("patched", None, 2, filled(300, 300, 40, 40)),
+    ]) else {
+        return;
+    };
+    assert_eq!(arrangement(&fixture, "block"), "over block");
+    let block = layer(&fixture, tree(&fixture).1["block"]);
+    let ops = ["cleanup", "mask"].map(|part| {
+        let channels = if part == "cleanup" { 4 } else { 1 };
+        serde_json::from_value(json!({"op": "write_pixels", "layer": block[part]["id"],
+            "rect": {"x": 300, "y": 300, "width": 10, "height": 10},
+            "pixels": vec![255; 100 * channels]}))
+        .expect("an op")
+    });
+    let edit = Edit {
+        label: "test".into(),
+        ops: ops.into(),
+    };
+    fixture.session.lock().apply(edit).expect("a clean-up");
+    assert_eq!(arrangement(&fixture, "block"), "patched over block");
+    let cleanup: LayerId = serde_json::from_value(block["cleanup"]["id"].clone()).expect("an id");
+    let part = page_snapshot(&fixture).arrangement(cleanup);
+    assert_eq!(part.expect("no failure"), None);
+}
+
+/// A panel has no handles: its outline is where the host's controls go
+/// beside it, while it shows.
+#[test]
+fn a_selected_panels_bounds_are_its_outlines() {
+    let mut hidden = outlined("panel");
+    hidden["visible"] = json!(false);
+    let Some(mut fixture) = unscaled(vec![
+        named("panel", None, 0, outlined("panel")),
+        named("hidden", None, 1, hidden),
+    ]) else {
+        return;
+    };
+    let ids = tree(&fixture).1;
+    fixture.canvas.select(vec![ids["panel"]]);
+    let outline = Rect::new(10.0, 10.0, 390.0, 390.0);
+    assert_eq!(fixture.canvas.selection_bounds(), Some(outline));
+    fixture.canvas.select(vec![ids["hidden"]]);
+    assert_eq!(fixture.canvas.selection_bounds(), None);
 }

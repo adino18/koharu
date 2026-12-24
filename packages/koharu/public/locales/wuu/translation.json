@@ -42,6 +42,21 @@
     "using": "正在用 {{tool}}",
     "working": "来勒处理任务…"
   },
+  "arrange": {
+    "title": "排列",
+    "bringToFront": "摆到顶浪向",
+    "bringForward": "朝前移一层",
+    "sendBackward": "朝后移一层",
+    "sendToBack": "摆到底浪向",
+    "overlapping": "搭伊叠牢个物事（从前到后）",
+    "inFrontOf": "摆到伊前头",
+    "behind": "摆到伊后头",
+    "inFrontOfNamed": "摆到 {{name}} 前头",
+    "behindNamed": "摆到 {{name}} 后头",
+    "alone": "页面浪呒没搭伊叠牢个物事。",
+    "locked": "锁牢哉，移勿动。",
+    "reorders": "文本个阅读顺序也会得变"
+  },
   "canvas": {
     "empty": "先选一页，就好开始。",
     "moveBar": "移动工具条",

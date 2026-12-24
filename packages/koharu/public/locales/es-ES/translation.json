@@ -42,6 +42,21 @@
     "using": "Usando {{tool}}",
     "working": "Trabajando…"
   },
+  "arrange": {
+    "title": "Organizar",
+    "bringToFront": "Traer al frente",
+    "bringForward": "Traer adelante",
+    "sendBackward": "Enviar atrás",
+    "sendToBack": "Enviar al fondo",
+    "overlapping": "Lo que solapa, de delante a atrás",
+    "inFrontOf": "Poner delante",
+    "behind": "Poner detrás",
+    "inFrontOfNamed": "Poner delante de {{name}}",
+    "behindNamed": "Poner detrás de {{name}}",
+    "alone": "No solapa nada en la página.",
+    "locked": "Está bloqueada y no se puede mover.",
+    "reorders": "También cambia el orden de lectura de los textos"
+  },
   "canvas": {
     "empty": "Selecciona una página para empezar.",
     "moveBar": "Mover la barra",

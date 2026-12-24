@@ -3,9 +3,10 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import type { LayerActions } from '@/lib/document'
-import { send } from '@/lib/queries'
-import { deleteLayers, setLocked, setVisibility } from '@/lib/scene'
+import { arranges, passedBy, type LayerActions } from '@/lib/document'
+import { send, useArrangement } from '@/lib/queries'
+import { arrange, deleteLayers, setLocked, setVisibility } from '@/lib/scene'
+import { useKeyboard } from '@/lib/shortcuts'
 import { pipelineStages } from '@/lib/store'
 import { commands } from '@koharu/ipc/protocol'
 import {
@@ -13,6 +14,7 @@ import {
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuSeparator,
+  ContextMenuShortcut,
   ContextMenuTrigger,
 } from '@koharu/ui/components/context-menu'
 
@@ -20,7 +22,7 @@ import {
 const blockStages = pipelineStages.filter((stage) => stage !== 'detect')
 
 /** The Layers panel's right-click menu over its rows, `children`, with the items `actions` has layers
- * for: the pipeline's stages, then showing, hiding, and locking, then deleting. */
+ * for: the pipeline's stages, then arranging, then showing, hiding, and locking, then deleting. */
 export function LayersMenu({
   actions,
   children,
@@ -41,7 +43,9 @@ export function LayersMenu({
 
 function Items({ actions }: { actions: LayerActions }) {
   const { t } = useTranslation()
-  const { blocks, show, hide, lock, unlock, remove } = actions
+  const { blocks, show, hide, lock, unlock, remove, arrange: arranged } = actions
+  const keyboard = useKeyboard()
+  const arrangement = useArrangement(arranged).data
   const changes = [
     ['show', show, () => setVisibility(show, true, null)],
     ['hide', hide, () => setVisibility(hide, false, null)],
@@ -59,6 +63,21 @@ function Items({ actions }: { actions: LayerActions }) {
               onClick={() => send(commands.runPipeline, { blocks }, [stage])}
             >
               {t(`navigator.run.${stage}`)}
+            </ContextMenuItem>
+          ))}
+          <ContextMenuSeparator />
+        </>
+      )}
+      {arranged && (
+        <>
+          {arranges.map((command) => (
+            <ContextMenuItem
+              key={command}
+              disabled={passedBy(arrangement, arranged)[command].length === 0}
+              onClick={() => send(arrange, arranged, command)}
+            >
+              {t(`arrange.${command}`)}
+              <ContextMenuShortcut>{keyboard.label(command)}</ContextMenuShortcut>
             </ContextMenuItem>
           ))}
           <ContextMenuSeparator />

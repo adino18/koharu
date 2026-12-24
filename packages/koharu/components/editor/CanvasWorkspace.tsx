@@ -5,6 +5,7 @@ import { useHotkeys } from 'react-hotkeys-hook'
 import { useTranslation } from 'react-i18next'
 
 import { useColorSampling } from '@/components/controls/ColorSampling'
+import { ArrangeBar } from '@/components/editor/Arrange'
 import { CanvasCommandBar } from '@/components/editor/CanvasCommandBar'
 import { FillBar } from '@/components/editor/FillBar'
 import { HistoryWindow } from '@/components/editor/HistoryWindow'
@@ -12,9 +13,9 @@ import { StatusBar } from '@/components/editor/StatusBar'
 import { ToolBar } from '@/components/editor/ToolBar'
 import { TypeBar } from '@/components/editor/TypeBar'
 import { toRgba } from '@/lib/color'
-import { allLayers } from '@/lib/document'
+import { allLayers, arrangeable, arranges } from '@/lib/document'
 import { send, usePage, usePaste, useProject } from '@/lib/queries'
-import { deleteSelection } from '@/lib/scene'
+import { arrange, deleteSelection } from '@/lib/scene'
 import { pressesSpace, toolKeys, useShortcut } from '@/lib/shortcuts'
 import { useKoharuStore, type CanvasTool } from '@/lib/store'
 import { commands, type Rgba } from '@koharu/ipc/protocol'
@@ -202,6 +203,14 @@ export function CanvasWorkspace() {
   useShortcut('paste', () => paste.run(), command)
   useShortcut('selectAll', () => page && selectLayers(allLayers(page.layers)), command)
   useShortcut('deselect', () => send(commands.deselect), command)
+  useShortcut(
+    arranges,
+    (to) => {
+      const layer = arrangeable(page?.layers ?? [], selectedLayers)
+      if (layer) send(arrange, layer, to)
+    },
+    command,
+  )
   useShortcut('fit', () => send(commands.fit), command)
   useShortcut('actualSize', () => send(commands.setZoom, 1), command)
   useShortcut('zoomIn', () => zoomStep(1), command)
@@ -321,6 +330,7 @@ export function CanvasWorkspace() {
           className='relative min-h-0 min-w-0 flex-1 overflow-clip'
         >
           {page && <TypeBar />}
+          {page && <ArrangeBar />}
           {page && <FillBar />}
           {page && <HistoryWindow />}
           {empty && (

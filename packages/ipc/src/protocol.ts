@@ -66,6 +66,29 @@ export type Area = {
   pixels: number[]
 }
 
+/**  Where Arrange puts a layer. */
+export type Arrange =
+  /**  In front of everything it overlaps. */
+  | 'bringToFront'
+  /**  In front of the nearest it overlaps that draws over it. */
+  | 'bringForward'
+  /**  Behind the nearest it overlaps that draws under it. */
+  | 'sendBackward'
+  /**  Behind everything it overlaps. */
+  | 'sendToBack'
+  /**  In front of this one. */
+  | ({ inFrontOf: LayerId } & { behind?: never })
+  /**  Behind this one. */
+  | ({ behind: LayerId } & { inFrontOf?: never })
+
+/**  A layer among those it overlaps. */
+export type Arrangement = {
+  /**  What it overlaps and the layer itself, front to back. */
+  layers: Overlapping[]
+  /**  Whether it's locked, or a layer it's in is, so it passes none. */
+  locked: boolean
+}
+
 /**
  *  The API a device computes through, with what a model needs to know of it.
  *  As a `&'static str` it's the name Koharu's native builds give its variant:
@@ -954,6 +977,15 @@ export type Outcome =
   | { kind: 'failed'; page: PageId; stage: Stage; reason: string }
   | { kind: 'stopped' }
 
+export type Overlapping = {
+  layer: LayerId
+  /**
+   *  Whether going past it changes the order of the page's texts, which is
+   *  the order they're numbered and translated in.
+   */
+  reorders: boolean
+}
+
 /**
  *  A page: its size, the scan under it, and its layers with everything
  *  inside them.
@@ -1604,6 +1636,14 @@ export const commands = {
   /** Shows the page as `edit` would leave it, without making it, while its value is still being chosen; or as it is without one. */
   preview: (edit: Edit | null) =>
     runner('preview', (options) => invoke<null>('preview', { edit }, options)),
+  /** The layer among what it overlaps on the page shown, front to back; none for what isn't a layer of the page's own. */
+  getArrangement: (layer: LayerId) =>
+    runner('get_arrangement', (options) =>
+      invoke<Arrangement | null>('get_arrangement', { layer }, options),
+    ),
+  /** Puts the layer in front of or behind what it overlaps, as one undo step. */
+  arrange: (layer: LayerId, to: Arrange) =>
+    runner('arrange', (options) => invoke<null>('arrange', { layer, to }, options)),
   undo: () => runner('undo', (options) => invoke<null>('undo', {}, options)),
   redo: () => runner('redo', (options) => invoke<null>('redo', {}, options)),
   /** Goes to the project as it was after `step` steps, as a click in Photoshop's History panel does; 0 is the project as it opened. */

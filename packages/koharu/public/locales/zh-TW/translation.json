@@ -42,6 +42,21 @@
     "using": "正在使用 {{tool}}",
     "working": "正在工作…"
   },
+  "arrange": {
+    "title": "排列順序",
+    "bringToFront": "移至最前",
+    "bringForward": "前移",
+    "sendBackward": "後移",
+    "sendToBack": "移至最後",
+    "overlapping": "與其重疊的內容（由前到後）",
+    "inFrontOf": "放到它前面",
+    "behind": "放到它後面",
+    "inFrontOfNamed": "放到 {{name}} 前面",
+    "behindNamed": "放到 {{name}} 後面",
+    "alone": "頁面上沒有與其重疊的內容。",
+    "locked": "已鎖定，無法移動。",
+    "reorders": "同時會改變文字的閱讀順序"
+  },
   "canvas": {
     "empty": "請選擇頁面以開始。",
     "moveBar": "移動工具列",

@@ -42,6 +42,21 @@
     "using": "Using {{tool}}",
     "working": "Working..."
   },
+  "arrange": {
+    "title": "Arrange",
+    "bringToFront": "Bring to Front",
+    "bringForward": "Bring Forward",
+    "sendBackward": "Send Backward",
+    "sendToBack": "Send to Back",
+    "overlapping": "What it overlaps, front to back",
+    "inFrontOf": "Put in front of it",
+    "behind": "Put behind it",
+    "inFrontOfNamed": "Put in front of {{name}}",
+    "behindNamed": "Put behind {{name}}",
+    "alone": "It overlaps nothing on the page.",
+    "locked": "It’s locked, so it can’t move.",
+    "reorders": "Also changes the order the texts are read in"
+  },
   "canvas": {
     "empty": "Select a page to begin.",
     "moveBar": "Move bar",

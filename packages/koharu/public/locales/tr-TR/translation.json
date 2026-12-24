@@ -42,6 +42,21 @@
     "using": "{{tool}} kullanılıyor",
     "working": "Çalışıyor…"
   },
+  "arrange": {
+    "title": "Yerleştir",
+    "bringToFront": "En Öne Getir",
+    "bringForward": "Öne Getir",
+    "sendBackward": "Arkaya Gönder",
+    "sendToBack": "En Arkaya Gönder",
+    "overlapping": "Çakıştığı öğeler, önden arkaya",
+    "inFrontOf": "Önüne koy",
+    "behind": "Arkasına koy",
+    "inFrontOfNamed": "{{name}} öğesinin önüne koy",
+    "behindNamed": "{{name}} öğesinin arkasına koy",
+    "alone": "Sayfada hiçbir şeyle çakışmıyor.",
+    "locked": "Kilitli olduğu için taşınamaz.",
+    "reorders": "Metinlerin okunma sırasını da değiştirir"
+  },
   "canvas": {
     "empty": "Başlamak için bir sayfa seçin.",
     "moveBar": "Çubuğu taşı",

@@ -12,10 +12,10 @@ use std::{
 use anyhow::{Context as _, Result};
 use futures::StreamExt as _;
 use koharu_agent::{Agent, McpServer, Tools};
-use koharu_canvas::{Canvas, Effect, Facing, Side, Snapshot};
+use koharu_canvas::{Arrange, Arrangement, Canvas, Effect, Facing, Side, Snapshot};
 use koharu_pipeline::{Area, Onto, Pipeline, PipelineConfig, Request, RunId, Stage, Target};
 use koharu_renderer::Renderer;
-use koharu_scene::{Change, EXTENSION, Edit, PageId, Session};
+use koharu_scene::{Change, EXTENSION, Edit, LayerId, PageId, Session};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager as _};
@@ -344,6 +344,29 @@ impl App {
         };
         let snapshot = draw(&self.renderer.passing(), &session, project, page)?;
         self.screen.show(snapshot, None);
+        Ok(())
+    }
+
+    /// `layer` among what it overlaps on the page shown.
+    pub fn arrangement(&self, layer: LayerId) -> Result<Option<Arrangement>> {
+        let (session, page) = self.shown_page().context("no page is shown")?;
+        self.render(&session, page)?.arrangement(layer)
+    }
+
+    /// Puts `layer` where `to` says among what it overlaps on the page shown,
+    /// as one undo step; none when it's there. The page is read and changed
+    /// under one lock, so no other change comes between.
+    pub fn arrange(&self, layer: LayerId, to: Arrange) -> Result<()> {
+        let (session, page) = self.shown_page().context("no page is shown")?;
+        let mut session = session.lock();
+        let ops = draw(&self.renderer, &session, session.project(), page)?.arrange(layer, to)?;
+        tracing::info!(?to, ops = ops.len(), "arrange");
+        if !ops.is_empty() {
+            session.apply(Edit {
+                label: "move_layer".into(),
+                ops,
+            })?;
+        }
         Ok(())
     }
 

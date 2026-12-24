@@ -28,11 +28,14 @@ import { FontPicker } from '@/components/controls/FontPicker'
 import { PresetField } from '@/components/controls/PresetField'
 import { RubyField } from '@/components/controls/RubyField'
 import { SavedStyles } from '@/components/controls/SavedStyles'
+import { ArrangeButton } from '@/components/editor/Arrange'
 import { ContextBar } from '@/components/editor/ContextBar'
 import { toHex, toRgba } from '@/lib/color'
 import {
+  arrangeable,
   expandLayerSelection,
   isBlockLayer,
+  isContainer,
   isLockedLayer,
   isTextLayer,
   letteringOf,
@@ -43,7 +46,7 @@ import { readPage, send, useFonts, usePage, useProject } from '@/lib/queries'
 import { savedPart } from '@/lib/savedStyles'
 import { previewStyle, setFit, setStyle, updateLettering, updateStyle } from '@/lib/scene'
 import { useKeyboard, useShortcut } from '@/lib/shortcuts'
-import { useKoharuStore, type CanvasTool } from '@/lib/store'
+import { selectionTools, useKoharuStore } from '@/lib/store'
 import {
   BOLD,
   KERNELS,
@@ -89,9 +92,6 @@ import { clamp, cn } from '@koharu/ui/lib/utils'
 const FALLBACK_FONT = 'Arial'
 const BLACK = '#000000'
 const WHITE = '#FFFFFF'
-
-/** The tools whose selection the bar follows; a brush's settings are on the tool rail. */
-const TOOLS: CanvasTool[] = ['select', 'direct_select', 'text']
 
 /** The selected texts' type settings in a bar beside them on the canvas, as Photoshop's Contextual
  * Task Bar shows a selection's type settings on the canvas: one row, centred below the texts, or
@@ -238,8 +238,11 @@ export function TypeBar() {
   const fitScale = useKoharuStore((state) => state.fitScale)
   // A new text being typed has no layer yet for its paragraph to go to.
   const paragraph = targets.length > 0
+  // A panel, a balloon, or a group selected on its own has only the arrange bar beside it.
+  const holders = walkLayers(page?.layers ?? []).filter(({ layer }) => isContainer(layer))
+  const holding = selectedIds.every((id) => holders.some(({ layer }) => layer.id === id))
   const shown =
-    selectionBounds && (targets.length > 0 || typing) && TOOLS.includes(tool)
+    selectionBounds && ((paragraph && !holding) || typing) && selectionTools.includes(tool)
       ? selectionBounds
       : null
   // A text's kernel shows `+` while its own values or marks set what its kernel's face does, as
@@ -702,6 +705,7 @@ export function TypeBar() {
             {...choosing(trackingStyle)}
           />
         </div>
+        <ArrangeButton key={selectedIds[0]} layer={arrangeable(page?.layers ?? [], selectedIds)} />
       </div>
     </ContextBar>
   )

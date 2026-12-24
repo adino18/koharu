@@ -62,7 +62,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@koharu/ui/components/t
 /** The page's layers topmost first, as Photoshop's Layers panel lists them, each with its depth:
  * the scene keeps them in reading order and draws the last on top. A block's clean-up and mask
  * are its own, shown on its row, not listed. */
-function displayedLayers(layers: Layer[], depth = 0): { placed: Placed; depth: number }[] {
+export function displayedLayers(layers: Layer[], depth = 0): { placed: Placed; depth: number }[] {
   return layers.toReversed().flatMap((layer) => {
     const placed = { layer, ancestors: [] as Layer[] }
     return [
@@ -583,7 +583,7 @@ function EmptyInspector({ children }: { children: React.ReactNode }) {
   )
 }
 
-function layerIcon(layer: Layer): typeof Type {
+export function layerIcon(layer: Layer): typeof Type {
   switch (layer.kind) {
     case 'group':
       return Folder
@@ -605,7 +605,7 @@ function layerIcon(layer: Layer): typeof Type {
   }
 }
 
-function localizedLayerName(layer: Layer, index: number, t: TFunction): string {
+export function localizedLayerName(layer: Layer, index: number, t: TFunction): string {
   if (layer.name) return layer.name
   if (isTextLayer(layer))
     return plainText(layer).trim() || t('layers.textName', { index: index + 1 })

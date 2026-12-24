@@ -22,6 +22,8 @@ import type {
 } from '@koharu/ipc/protocol'
 
 export type CanvasTool = Tool
+/** The tools whose selection a bar follows; a brush's settings are on the tool rail. */
+export const selectionTools: readonly CanvasTool[] = ['select', 'direct_select', 'text']
 export const MIN_BRUSH_DIAMETER = 1
 export function maxBrushDiameter(size: Size): number {
   // Assume that for all sizes below 2048 width, 128 is sufficient.

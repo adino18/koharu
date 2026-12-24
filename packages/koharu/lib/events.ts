@@ -7,6 +7,7 @@ import { useConversation } from './agent'
 import { toHex } from './color'
 import i18n from './i18n'
 import {
+  arrangementKey,
   pageKey,
   pagesKey,
   projectKey,
@@ -95,7 +96,9 @@ function receiveProject(name: string | null): void {
     queryClient.setQueryData(projectKey, null)
     queryClient.setQueryData(pageKey, null)
   } else {
-    void refresh(projectKey, pageKey, pagesKey, textsKey, thumbnailKey).catch(() => undefined)
+    void refresh(projectKey, pageKey, arrangementKey, pagesKey, textsKey, thumbnailKey).catch(
+      () => undefined,
+    )
   }
 }
 
@@ -112,8 +115,8 @@ function receivePage(page: PageId | null): void {
 }
 
 /** An edit, undo, or redo, from whichever writer: the pages it took away leave the selection, and
- * the project and its shown page are read again, and so are the pages it names that Story lists, and
- * the texts Find searches.
+ * the project and its shown page are read again, with what overlaps on it, and so are the pages it
+ * names that Story lists, and the texts Find searches.
  * The scene names every page whose layers, pixels, or styles changed. */
 function receiveChange(change: Change): void {
   const { selectedPages, selectPages } = useKoharuStore.getState()
@@ -143,5 +146,6 @@ function receiveChange(change: Change): void {
   // rather than start again, so it's dropped first.
   const texts = [textsKey, ...named.map((page) => [...pagesKey, page])]
   for (const queryKey of texts) void queryClient.cancelQueries({ queryKey, exact: true })
-  void refresh(projectKey, pageKey, ...texts).catch(() => undefined)
+  void queryClient.cancelQueries({ queryKey: arrangementKey })
+  void refresh(projectKey, pageKey, arrangementKey, ...texts).catch(() => undefined)
 }

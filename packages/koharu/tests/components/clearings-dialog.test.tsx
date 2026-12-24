@@ -6,7 +6,7 @@ import { ClearingsDialog } from '@/components/editor/ClearingsDialog'
 import { projectKey, queryClient, type ProjectView } from '@/lib/queries'
 import { commands } from '@koharu/ipc/protocol'
 
-it('restores a clearing on all its pages, or on the ones given', async () => {
+it('restores a clearing on every page, or on those of a typed range it is on', async () => {
   const pages = ['p1', 'p2', 'p3', 'p4'].map((id) => ({
     id,
     size: { width: 100, height: 200 },
@@ -24,26 +24,41 @@ it('restores a clearing on all its pages, or on the ones given', async () => {
   })
   vi.spyOn(commands, 'listClearings').mockResolvedValue([
     { id: 'c1', at: 0, pages: ['p1', 'p2', 'p4'], run: null },
+    { id: 'c2', at: 0, pages: ['p3'], run: null },
   ])
   vi.spyOn(commands, 'getClearingPicture').mockResolvedValue(new ArrayBuffer(0))
   const restore = vi.spyOn(commands, 'restoreClearing').mockResolvedValue([])
-  const dialog = (only?: string[]) => (
+  render(
     <QueryClientProvider client={queryClient}>
-      <ClearingsDialog pages={only} onClose={() => undefined} />
-    </QueryClientProvider>
+      <ClearingsDialog onClose={() => undefined} />
+    </QueryClientProvider>,
   )
-  const { rerender } = render(dialog())
 
   expect(await screen.findByText('Pages (3): 1–2, 4')).toBeInTheDocument()
-  const button = screen.getByRole('button', { name: /^Restore/ })
-  fireEvent.click(button)
+  const [first, second] = screen.getAllByRole('button', { name: /^Restore/ })
+  fireEvent.click(first)
   await waitFor(() => expect(restore).toHaveBeenLastCalledWith('c1', null))
 
-  rerender(dialog(['p2']))
-  await waitFor(() => expect(button).toBeEnabled())
-  fireEvent.click(button)
-  await waitFor(() => expect(restore).toHaveBeenLastCalledWith('c1', ['p2']))
+  fireEvent.click(screen.getByRole('combobox', { name: 'Scope' }))
+  const choice = await screen.findByRole('option', { name: 'Page range' })
+  fireEvent.mouseMove(choice)
+  await waitFor(() => expect(choice).toHaveAttribute('data-highlighted'))
+  fireEvent.click(choice)
+  const range = await screen.findByRole('textbox', { name: 'Page range' })
+  for (const bad of ['', '9', 'one']) {
+    fireEvent.change(range, { target: { value: bad } })
+    fireEvent.keyDown(range, { key: 'Enter' })
+    expect(screen.getByRole('status')).toHaveTextContent('The project has 4 pages.')
+    expect(range).toBeInvalid()
+    expect(first).toBeDisabled()
+    expect(second).toBeDisabled()
+  }
 
-  rerender(dialog(['p3']))
-  await waitFor(() => expect(button).toBeDisabled())
+  fireEvent.change(range, { target: { value: '2, 4-' } })
+  fireEvent.keyDown(range, { key: 'Enter' })
+  expect(screen.getByText('Pages (2): 2, 4')).toBeInTheDocument()
+  expect(screen.getByText('On none of the chosen pages')).toBeInTheDocument()
+  expect(second).toBeDisabled()
+  fireEvent.click(first)
+  await waitFor(() => expect(restore).toHaveBeenLastCalledWith('c1', ['p2', 'p4']))
 })

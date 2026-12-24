@@ -70,6 +70,7 @@
     "cleared": "Contenido repetido borrado",
     "empty": "No hay contenido borrado que restaurar.",
     "locked": "Estas páginas no han cambiado porque tienen una capa bloqueada",
+    "none": "En ninguna de las páginas elegidas",
     "pages": "Páginas ({{total}}): {{pages}}",
     "restore": "Restaurar",
     "title": "Restaurar contenido borrado"

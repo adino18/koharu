@@ -70,6 +70,7 @@
     "cleared": "Đã xóa nội dung lặp lại",
     "empty": "Không có nội dung đã xóa nào để khôi phục.",
     "locked": "Các trang này giữ nguyên vì có lớp bị khóa",
+    "none": "Không có trên trang nào đã chọn",
     "pages": "Trang ({{total}}): {{pages}}",
     "restore": "Khôi phục",
     "title": "Khôi phục nội dung đã xóa"

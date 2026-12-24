@@ -70,6 +70,7 @@
     "cleared": "Conteúdo repetido limpo",
     "empty": "Não há conteúdo limpo para restaurar.",
     "locked": "Estas páginas não mudaram porque têm uma camada bloqueada",
+    "none": "Em nenhuma das páginas escolhidas",
     "pages": "Páginas ({{total}}): {{pages}}",
     "restore": "Restaurar",
     "title": "Restaurar conteúdo limpo"

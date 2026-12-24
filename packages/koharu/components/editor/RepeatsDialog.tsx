@@ -7,10 +7,10 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Choice } from '@/components/controls/Choice'
+import { PageChoice, usePageChoice } from '@/components/editor/PageChoice'
 import { PageThumbnail } from '@/components/editor/PageRail'
-import { pagesNamed } from '@/lib/pageRange'
 import { send, useProject } from '@/lib/queries'
-import { useKoharuStore, type PipelineScope } from '@/lib/store'
+import { useKoharuStore } from '@/lib/store'
 import { commands, type PageId, type PageSummary, type Repeat } from '@koharu/ipc/protocol'
 import { Button } from '@koharu/ui/components/button'
 import { Checkbox } from '@koharu/ui/components/checkbox'
@@ -21,7 +21,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@koharu/ui/components/dialog'
-import { Input } from '@koharu/ui/components/input'
 import { ScrollArea } from '@koharu/ui/components/scroll-area'
 
 /** A page the marked area was looked for on: its places there, and how alike the least certain is. */
@@ -42,23 +41,12 @@ export function RepeatsDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
   const project = useProject().data
   const pages = project?.pages ?? []
-  const selected = useKoharuStore((state) => state.selectedPages)
   const within = useKoharuStore((state) => state.repeatsWithin)
   const setWithin = useKoharuStore((state) => state.setRepeatsWithin)
-  // Every page each time it opens, so a range typed for another mark isn't taken unnoticed.
-  const [scope, setScope] = useState<PipelineScope | 'range'>('project')
-  const [typed, setTyped] = useState('')
-  // The range asked for with Enter or by leaving the field; none while another is typed.
-  const [asked, setAsked] = useState<string | null>(null)
+  const choice = usePageChoice()
+  const searched = choice.chosen
   // The pages ticked or unticked by hand, against what was recognised.
   const [changed, setChanged] = useState<ReadonlySet<PageId>>(new Set())
-
-  const named = asked === null ? [] : pagesNamed(asked, pages.length)
-  const searched = {
-    project: pages,
-    'selected-pages': pages.filter((page) => selected.includes(page.id)),
-    range: (named ?? []).flatMap((index) => pages[index] ?? []),
-  }[scope].map((page) => page.id)
 
   // The marked area is the desktop's, so nothing found is kept for the next one.
   const { data: telling, isPending: seeking } = useQuery({
@@ -152,48 +140,14 @@ export function RepeatsDialog({ onClose }: { onClose: () => void }) {
               setChanged(new Set())
             }}
           />
-          <Choice
-            size='sm'
-            value={scope}
-            choices={
-              {
-                project: t('inference.entireProject'),
-                ...(selected.length > 0 && { 'selected-pages': t('inference.selectedPages') }),
-                range: t('repeats.range'),
-              } as Record<typeof scope, string>
-            }
-            label={t('inference.scope')}
-            className='h-7'
-            onChange={setScope}
-          />
-          {scope === 'range' && (
-            <Input
-              autoFocus
-              value={typed}
-              aria-label={t('repeats.range')}
-              aria-invalid={named === null}
-              aria-describedby='repeats-status'
-              placeholder='1-50, 60, 72-'
-              className='h-7 min-w-32 flex-1 text-[11px]'
-              onChange={(event) => {
-                setTyped(event.target.value)
-                setAsked(null)
-              }}
-              onBlur={() => setAsked(typed.trim() ? typed : null)}
-              onKeyDown={(event) => {
-                if (event.key !== 'Enter' || event.nativeEvent.isComposing) return
-                event.preventDefault()
-                setAsked(typed)
-              }}
-            />
-          )}
+          <PageChoice choice={choice} describedBy='repeats-status' />
         </div>
         <div
           id='repeats-status'
           role='status'
           className='flex min-h-4 items-center gap-2 text-[11px] tabular-nums'
         >
-          {scope === 'range' && named === null ? (
+          {choice.invalid ? (
             <span className='text-destructive'>
               {t('repeats.badRange', { total: pages.length })}
             </span>

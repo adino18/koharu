@@ -70,6 +70,7 @@
     "cleared": "Yinelenen içerik temizlendi",
     "empty": "Geri yüklenecek temizlenmiş içerik yok.",
     "locked": "Bir katman kilitli olduğundan bu sayfalar olduğu gibi kaldı",
+    "none": "Seçilen sayfaların hiçbirinde yok",
     "pages": "Sayfalar ({{total}}): {{pages}}",
     "restore": "Geri Yükle",
     "title": "Temizlenen İçeriği Geri Yükle"

@@ -3,24 +3,29 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 
+import { PageChoice, usePageChoice } from '@/components/editor/PageChoice'
 import { clearingsKey, describePages } from '@/lib/clearings'
 import { usePicture } from '@/lib/picture'
+import { useProject } from '@/lib/queries'
 import { commands, type ListedClearing, type PageId } from '@koharu/ipc/protocol'
 import { Button } from '@koharu/ui/components/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@koharu/ui/components/dialog'
 import { ScrollArea } from '@koharu/ui/components/scroll-area'
 
 /** The project's clearings of repeated content, the latest first, each with what it cleared, when,
- * and where, to put back on `pages`, or on all of its pages. */
-export function ClearingsDialog({ pages, onClose }: { pages?: PageId[]; onClose: () => void }) {
+ * and on which of the pages chosen, to put back there. */
+export function ClearingsDialog({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
+  const total = useProject().data?.pages.length ?? 0
+  const choice = usePageChoice()
   const { data: clearings } = useQuery({
     queryKey: clearingsKey,
     queryFn: () => commands.listClearings(),
     gcTime: 0,
   })
   const restoring = useMutation({
-    mutationFn: (clearing: ListedClearing) => commands.restoreClearing(clearing.id, pages ?? null),
+    mutationFn: (clearing: ListedClearing) =>
+      commands.restoreClearing(clearing.id, choice.scope === 'project' ? null : choice.chosen),
   })
   const left = restoring.data ?? []
   return (
@@ -29,6 +34,22 @@ export function ClearingsDialog({ pages, onClose }: { pages?: PageId[]; onClose:
         <DialogHeader>
           <DialogTitle>{t('clearings.title')}</DialogTitle>
         </DialogHeader>
+        {clearings && clearings.length > 0 && (
+          <div className='grid gap-2'>
+            <div className='flex flex-wrap items-center gap-2'>
+              <PageChoice choice={choice} describedBy='clearings-range' />
+            </div>
+            {choice.scope === 'range' && choice.chosen.length === 0 && (
+              <p
+                id='clearings-range'
+                role='status'
+                className={`text-[11px] ${choice.invalid ? 'text-destructive' : 'text-muted-foreground'}`}
+              >
+                {t('repeats.badRange', { total })}
+              </p>
+            )}
+          </div>
+        )}
         {left.length > 0 && (
           <p role='status' className='text-[11px]'>
             {t('clearings.locked')}
@@ -47,10 +68,8 @@ export function ClearingsDialog({ pages, onClose }: { pages?: PageId[]; onClose:
                 <ClearingRow
                   key={clearing.id}
                   clearing={clearing}
-                  disabled={
-                    restoring.isPending ||
-                    (pages !== undefined && !clearing.pages.some((page) => pages.includes(page)))
-                  }
+                  pages={clearing.pages.filter((page) => choice.chosen.includes(page))}
+                  restoring={restoring.isPending}
                   onRestore={() => restoring.mutate(clearing)}
                 />
               ))}
@@ -64,11 +83,14 @@ export function ClearingsDialog({ pages, onClose }: { pages?: PageId[]; onClose:
 
 function ClearingRow({
   clearing,
-  disabled,
+  pages,
+  restoring,
   onRestore,
 }: {
   clearing: ListedClearing
-  disabled: boolean
+  /** Those chosen that it's on. */
+  pages: PageId[]
+  restoring: boolean
   onRestore: () => void
 }) {
   const { t, i18n } = useTranslation()
@@ -82,7 +104,7 @@ function ClearingRow({
   const picture = usePicture(data)
   const time = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
   const when = time.format(clearing.at)
-  const where = describePages(clearing.pages)
+  const where = pages.length > 0 ? describePages(pages) : t('clearings.none')
   return (
     <li className='flex items-center gap-3 rounded-lg px-2 py-1.5 text-[11px]'>
       <div className='grid h-12 w-28 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-muted'>
@@ -99,7 +121,7 @@ function ClearingRow({
         variant='outline'
         className='h-7 text-[11px]'
         aria-label={`${t('clearings.restore')}, ${when}`}
-        disabled={disabled}
+        disabled={restoring || pages.length === 0}
         onClick={onRestore}
       >
         {t('clearings.restore')}

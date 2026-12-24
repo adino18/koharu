@@ -70,6 +70,7 @@
     "cleared": "Repeated content cleared",
     "empty": "There’s no cleared content to restore.",
     "locked": "A layer is locked, so these pages stayed as they were",
+    "none": "On none of the chosen pages",
     "pages": "Pages ({{total}}): {{pages}}",
     "restore": "Restore",
     "title": "Restore Cleared Content"

@@ -160,6 +160,16 @@ fn partition(
         .collect())
 }
 
+/// The rooms of the balloon `outline` split at `seeds`, each reaching `past`
+/// beyond the lines dividing them.
+pub(super) fn shares(outline: &BezPath, seeds: &[Vec<Rect>], past: f64) -> Vec<BezPath> {
+    split(outline, seeds)
+        .rooms(past)
+        .into_iter()
+        .map(simplified)
+        .collect()
+}
+
 /// The text blocks among `layers`, and among their children when `deep`,
 /// with where their sources lie.
 fn collect_texts(layers: &[Layer], deep: bool, found: &mut Vec<(LayerId, Rect)>) {

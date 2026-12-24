@@ -190,6 +190,7 @@
       "duplicate_layers": "Duplicar camadas",
       "edit_frame": "Editar quadro",
       "erase": "Apagar",
+      "fix_lettering": "Corrigir letreiramento",
       "import": "Importar páginas",
       "inpaint": "Preenchimento",
       "move": "Mover",
@@ -349,6 +350,14 @@
     "unlock": "Desbloquear {{name}}",
     "unlocked": "Desbloqueada"
   },
+  "lettering": {
+    "about": "Encontra as traduções que se sobrepõem ou que estão pequenas ou grandes demais e as posiciona de novo. O texto não muda, as bloqueadas ficam como estão e dá para desfazer.",
+    "fix": "Corrigir",
+    "fixed": "Letreiramento corrigido",
+    "nothing": "Nenhum letreiramento precisava de correção.",
+    "title": "Corrigir letreiramento",
+    "working": "Isso pode levar alguns minutos. Você pode fechar esta janela e continuar trabalhando."
+  },
   "menu": {
     "about": "Sobre",
     "actualSize": "100%",
@@ -364,6 +373,7 @@
     "file": "Arquivo",
     "find": "Localizar",
     "fit": "Ajustar à janela",
+    "fixLettering": "Corrigir letreiramento…",
     "github": "GitHub",
     "grid": "Grade",
     "help": "Ajuda",

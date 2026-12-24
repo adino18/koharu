@@ -190,6 +190,7 @@
       "duplicate_layers": "Nhân bản lớp",
       "edit_frame": "Sửa khung",
       "erase": "Tẩy",
+      "fix_lettering": "Sửa bố cục chữ",
       "import": "Nhập trang",
       "inpaint": "Phục hồi nền",
       "move": "Di chuyển",
@@ -349,6 +350,14 @@
     "unlock": "Mở khóa {{name}}",
     "unlocked": "Đã mở khóa"
   },
+  "lettering": {
+    "about": "Tìm những bản dịch đè lên nhau, quá nhỏ hoặc quá lớn rồi đặt lại cho vừa. Lời dịch không thay đổi, văn bản bị khóa được giữ nguyên, và bạn có thể hoàn tác.",
+    "fix": "Sửa",
+    "fixed": "Đã sửa bố cục chữ",
+    "nothing": "Không có chữ nào cần sửa.",
+    "title": "Sửa bố cục chữ",
+    "working": "Việc này có thể mất vài phút. Bạn có thể đóng hộp thoại này và tiếp tục làm việc."
+  },
   "menu": {
     "about": "Giới thiệu",
     "actualSize": "100%",
@@ -364,6 +373,7 @@
     "file": "Tệp",
     "find": "Tìm",
     "fit": "Vừa cửa sổ",
+    "fixLettering": "Sửa bố cục chữ…",
     "github": "GitHub",
     "grid": "Lưới",
     "help": "Trợ giúp",

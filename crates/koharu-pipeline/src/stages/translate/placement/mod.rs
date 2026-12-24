@@ -4,6 +4,7 @@
 
 mod free;
 mod kernel;
+mod refit;
 mod room;
 mod simplify;
 mod size;
@@ -57,6 +58,30 @@ pub(super) fn place(
     translated: &[(LayerId, String)],
     target: &LanguageIdentifier,
 ) -> Result<Vec<(LayerId, Value)>> {
+    Ok(patches(texts(project, page, translated, target, false)?))
+}
+
+/// The patch of each of `page`'s translations in trouble that places it again,
+/// as [`refit::refit`] finds them.
+pub(super) fn refit(project: &Project, page: PageId) -> Result<Vec<(LayerId, Value)>> {
+    Ok(patches(refit::refit(project, page)?))
+}
+
+fn patches(texts: Vec<(LayerId, Text)>) -> Vec<(LayerId, Value)> {
+    (texts.iter())
+        .map(|(id, text)| (*id, patch(text)))
+        .collect()
+}
+
+/// [`place`]'s texts as they're placed; `styled` ones keep the style they have
+/// rather than take their source's.
+fn texts(
+    project: &Project,
+    page: PageId,
+    translated: &[(LayerId, String)],
+    target: &LanguageIdentifier,
+    styled: bool,
+) -> Result<Vec<(LayerId, Text)>> {
     let blocks = project.blocks(page)?;
     let words: HashMap<LayerId, &str> = translated
         .iter()
@@ -75,8 +100,8 @@ pub(super) fn place(
         .into_par_iter()
         .filter_map(|(id, block)| {
             let text = match words.get(&id) {
-                Some(words) => translation(block, words, target, kernels.of(id)),
-                None => block.translation.clone()?,
+                Some(words) if !styled => translation(block, words, target, kernels.of(id)),
+                _ => block.translation.clone()?,
             };
             Some((id, block, text))
         })
@@ -198,8 +223,8 @@ pub(super) fn place(
         lettering.letter(size);
     }
     Ok(letterings
-        .iter()
-        .map(|lettering| (lettering.id, patch(&lettering.text)))
+        .into_iter()
+        .map(|lettering| (lettering.id, lettering.text))
         .collect())
 }
 
@@ -1235,6 +1260,7 @@ mod tests {
         assert!(short[0].y1 <= long[0].y1, "{short:?} over {long:?}");
         let balloon = Rect::new(20.0, 20.0, 160.0, 220.0).inflate(2.0, 2.0);
         assert!((short.iter().chain(&long)).all(|line| balloon.contains_rect(*line)));
+        assert!(super::refit(&project, project.pages().next().context("a page")?.id)?.is_empty());
         Ok(())
     }
 

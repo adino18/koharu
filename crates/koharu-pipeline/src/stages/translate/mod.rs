@@ -303,6 +303,23 @@ fn placed(
     Ok(translated)
 }
 
+/// The ops that place again the translations of `page` that cover each other,
+/// or draw far smaller or larger than the page's; none when it has no such
+/// text. Locked and hidden ones stay.
+pub fn refit(project: &Project, page: PageId) -> crate::Result<Vec<Op>> {
+    let placed = placement::refit(project, page).map_err(|source| crate::Error::Stage {
+        stage: Stage::Translate,
+        source,
+    })?;
+    Ok(placed
+        .into_iter()
+        .map(|(id, patch)| Op::UpdateLayer {
+            layer: id.into(),
+            patch,
+        })
+        .collect())
+}
+
 /// The ops writing each block's translation, as it's placed, into the project
 /// as it is now.
 fn written(project: &Project, translated: Vec<Translated>, config: &TranslatorConfig) -> Vec<Op> {

@@ -190,6 +190,7 @@
       "duplicate_layers": "复制图层",
       "edit_frame": "编辑文本框",
       "erase": "擦除",
+      "fix_lettering": "修正文字排版",
       "import": "导入页面",
       "inpaint": "修补",
       "move": "移动",
@@ -349,6 +350,14 @@
     "unlock": "解锁 {{name}}",
     "unlocked": "未锁定"
   },
+  "lettering": {
+    "about": "找出互相遮挡、过小或过大的译文，重新排放。译文内容不变，锁定的文字保持原样，并且可以撤销。",
+    "fix": "修正",
+    "fixed": "已修正文字排版",
+    "nothing": "没有需要修正的文字。",
+    "title": "修正文字排版",
+    "working": "这可能需要几分钟。你可以关闭此窗口，继续工作。"
+  },
   "menu": {
     "about": "关于",
     "actualSize": "100%",
@@ -364,6 +373,7 @@
     "file": "文件",
     "find": "查找",
     "fit": "适应窗口",
+    "fixLettering": "修正文字排版…",
     "github": "GitHub",
     "grid": "网格",
     "help": "帮助",

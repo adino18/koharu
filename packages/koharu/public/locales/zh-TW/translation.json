@@ -190,6 +190,7 @@
       "duplicate_layers": "複製圖層",
       "edit_frame": "編輯文字框",
       "erase": "擦除",
+      "fix_lettering": "修正文字排版",
       "import": "匯入頁面",
       "inpaint": "修補",
       "move": "移動",
@@ -349,6 +350,14 @@
     "unlock": "解鎖 {{name}}",
     "unlocked": "未鎖定"
   },
+  "lettering": {
+    "about": "找出互相遮擋、過小或過大的譯文，重新排放。譯文內容不變，鎖定的文字保持原樣，並且可以復原。",
+    "fix": "修正",
+    "fixed": "已修正文字排版",
+    "nothing": "沒有需要修正的文字。",
+    "title": "修正文字排版",
+    "working": "這可能需要幾分鐘。你可以關閉此視窗，繼續工作。"
+  },
   "menu": {
     "about": "關於",
     "actualSize": "100%",
@@ -364,6 +373,7 @@
     "file": "檔案",
     "find": "尋找",
     "fit": "適應視窗",
+    "fixLettering": "修正文字排版…",
     "github": "GitHub",
     "grid": "格點",
     "help": "說明",

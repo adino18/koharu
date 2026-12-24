@@ -190,6 +190,7 @@
       "duplicate_layers": "Katmanları çoğalt",
       "edit_frame": "Çerçeveyi düzenle",
       "erase": "Sil",
+      "fix_lettering": "Yazı yerleşimini düzelt",
       "import": "Sayfaları içe aktar",
       "inpaint": "Doldurma",
       "move": "Taşı",
@@ -349,6 +350,14 @@
     "unlock": "{{name}} öğesinin kilidini aç",
     "unlocked": "Kilitsiz"
   },
+  "lettering": {
+    "about": "Birbirinin üzerine binen, çok küçük veya çok büyük çevirileri bulur ve yeniden yerleştirir. Metin değişmez, kilitli olanlar olduğu gibi kalır ve işlemi geri alabilirsiniz.",
+    "fix": "Düzelt",
+    "fixed": "Yazı yerleşimi düzeltildi",
+    "nothing": "Düzeltilecek yazı yok.",
+    "title": "Yazı Yerleşimini Düzelt",
+    "working": "Bu birkaç dakika sürebilir. Bu pencereyi kapatıp çalışmaya devam edebilirsiniz."
+  },
   "menu": {
     "about": "Hakkında",
     "actualSize": "%100",
@@ -364,6 +373,7 @@
     "file": "Dosya",
     "find": "Bul",
     "fit": "Pencereye Sığdır",
+    "fixLettering": "Yazı Yerleşimini Düzelt…",
     "github": "GitHub",
     "grid": "Izgara",
     "help": "Yardım",

@@ -219,6 +219,11 @@ nothing else of its font:
 - **Not too large.** A free text fills its frame up to a quarter over the larger
   of its source's size and the page's, and is set at that size past it: a word
   in a tall column had filled it at three times the dialogue's.
+- **Placed again.** `refit` finds a page's translations that cover each other,
+  or draw under three fifths of the page's median and four fifths of their
+  source's size, or outside a balloon over twice both, and places only those
+  again, in the style they have, without a model. A page it leaves with as many
+  in trouble stays as it was.
 - **Lines** are centred, or in Japanese and Chinese started together at the top
   or the left, as JLREQ aligns a line to its head [JLREQ].
 - **Fill and stroke** are its source's, the stroke's width in proportion to its

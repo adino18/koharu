@@ -1832,6 +1832,11 @@ export const commands = {
     runner('restore_clearing', (options) =>
       invoke<PageId[]>('restore_clearing', { clearing, pages }, options),
     ),
+  /** Places again the translations of `pages`, or of every page, that cover each other or are far too small or large, all as one undo step, and answers the pages it changed. */
+  refitTranslations: (pages: PageId[] | null) =>
+    runner('refit_translations', (options) =>
+      invoke<PageId[]>('refit_translations', { pages }, options),
+    ),
   /** Drops the area the marquee, the lasso, and the magic wand marked, as Photoshop's Deselect does. */
   deselect: () => runner('deselect', (options) => invoke<null>('deselect', {}, options)),
 }

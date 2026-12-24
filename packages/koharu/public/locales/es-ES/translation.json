@@ -190,6 +190,7 @@
       "duplicate_layers": "Duplicar capas",
       "edit_frame": "Editar marco",
       "erase": "Borrar",
+      "fix_lettering": "Corregir rotulación",
       "import": "Importar páginas",
       "inpaint": "Relleno",
       "move": "Mover",
@@ -349,6 +350,14 @@
     "unlock": "Desbloquear {{name}}",
     "unlocked": "Desbloqueada"
   },
+  "lettering": {
+    "about": "Busca las traducciones que se tapan entre sí o que son demasiado pequeñas o demasiado grandes y las vuelve a colocar. El texto no cambia, las bloqueadas se quedan como están y se puede deshacer.",
+    "fix": "Corregir",
+    "fixed": "Rotulación corregida",
+    "nothing": "No había nada que corregir en la rotulación.",
+    "title": "Corregir rotulación",
+    "working": "Esto puede tardar unos minutos. Puedes cerrar esta ventana y seguir trabajando."
+  },
   "menu": {
     "about": "Acerca de",
     "actualSize": "100%",
@@ -364,6 +373,7 @@
     "file": "Archivo",
     "find": "Buscar",
     "fit": "Ajustar a la ventana",
+    "fixLettering": "Corregir rotulación…",
     "github": "GitHub",
     "grid": "Cuadrícula",
     "help": "Ayuda",

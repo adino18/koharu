@@ -38,7 +38,7 @@ use tauri::{State, Window};
 use tauri_runtime_cef::CefRuntime;
 
 use super::{Result, import::PDF_SCALE};
-use crate::app::App;
+use crate::{app::App, library::title};
 
 /// What the pages go out as: a folder of images or of PSDs, a CBZ of
 /// images, or a PDF.
@@ -234,7 +234,7 @@ pub async fn export(
         .project
         .lock()
         .as_ref()
-        .map(|project| project.name.clone())
+        .map(|project| title(&project.name).to_owned())
         .context("no project is open")?;
     let dialog = rfd::AsyncFileDialog::new().set_parent(&window);
     // Given back once the user agreed to export into it.

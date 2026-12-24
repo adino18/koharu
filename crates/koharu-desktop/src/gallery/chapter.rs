@@ -55,15 +55,17 @@ pub async fn read(
     url: &Url,
 ) -> Result<Reading> {
     let chapter = extension.chapter(&http, url).await?;
-    let name = name(&chapter, url);
+    let title = name(&chapter, url);
+    // Once a chapter has a project, its pages belong to the user. Even an
+    // empty or interrupted import opens as-is without asking for page data.
+    let found = app.library.find(&title)?;
+    let existing = found.is_some();
+    let name = found.unwrap_or(title);
     let reading = Reading {
         project: name.clone(),
         direction: chapter.direction,
         first_page: chapter.first_page,
     };
-    // Once a chapter has a project, its pages belong to the user. Even an
-    // empty or interrupted import opens as-is without asking for page data.
-    let existing = app.library.exists(&name)?;
     let pages = if existing {
         None
     } else {
@@ -72,12 +74,13 @@ pub async fn read(
     let opening = Arc::clone(app);
     let opened = name.clone();
     tokio::task::spawn_blocking(move || {
-        let session = if existing {
-            opening.library.open(&opened)?
+        let (name, session) = if existing {
+            let session = opening.library.open(&opened)?;
+            (opened, session)
         } else {
-            opening.library.create(&opened)?
+            opening.library.create("", &opened)?
         };
-        opening.open(opened, session)
+        opening.open(name, session)
     })
     .await??;
     let Some(pages) = pages else {

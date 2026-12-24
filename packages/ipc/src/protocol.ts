@@ -372,6 +372,9 @@ export type Endpoint = {
   context_window?: number | null
 }
 
+/**  Which of the two a name is, as a folder and a project may share one. */
+export type EntryKind = 'folder' | 'project'
+
 /**  A command's failure, as its message with its causes. */
 export type Error = string
 
@@ -711,6 +714,13 @@ export type Layer<
 
 /**  A layer; stored, so it survives undo. */
 export type LayerId = string
+
+/**  A folder or a project, as the start view lists it. */
+export type LibraryEntry = {
+  kind: EntryKind
+  name: string
+  tags: string[]
+}
 
 /**  One page of a search or a catalog. */
 export type Listing = {
@@ -1579,15 +1589,26 @@ export type Wand = {
 }
 
 export const commands = {
+  /** Every project, and every folder they're filed in. */
   listProjects: () =>
-    runner('list_projects', (options) => invoke<string[]>('list_projects', {}, options)),
-  /** Creates a project and opens it. */
-  create: (name: string) =>
-    runner('create', (options) => invoke<null>('create', { name }, options)),
+    runner('list_projects', (options) => invoke<LibraryEntry[]>('list_projects', {}, options)),
+  /** Creates a project in `folder`, or at the root when that's empty, and opens it. */
+  create: (folder: string, title: string) =>
+    runner('create', (options) => invoke<null>('create', { folder, title }, options)),
+  createFolder: (folder: string, title: string) =>
+    runner('create_folder', (options) => invoke<null>('create_folder', { folder, title }, options)),
   open: (name: string) => runner('open', (options) => invoke<null>('open', { name }, options)),
-  /** Deletes a project, closing it first if it's the open one. */
-  deleteProject: (name: string) =>
-    runner('delete_project', (options) => invoke<null>('delete_project', { name }, options)),
+  /** Moves a project or folder into `folder`, or to the root when that's empty, as `title`, and answers its new name. The open project closes first if it's the one, or in the folder. */
+  moveEntry: (kind: EntryKind, name: string, folder: string, title: string) =>
+    runner('move_entry', (options) =>
+      invoke<string>('move_entry', { kind, name, folder, title }, options),
+    ),
+  /** Deletes a project, or a folder with the projects in it. The open project closes first if it's among them. */
+  deleteEntry: (kind: EntryKind, name: string) =>
+    runner('delete_entry', (options) => invoke<null>('delete_entry', { kind, name }, options)),
+  /** Gives a project or folder `tags` in place of the ones it has. */
+  tagEntry: (kind: EntryKind, name: string, tags: string[]) =>
+    runner('tag_entry', (options) => invoke<null>('tag_entry', { kind, name, tags }, options)),
   close: () => runner('close', (options) => invoke<null>('close', {}, options)),
   /** The open project's name, for an interface that loaded after it opened. */
   getOpenProject: () =>

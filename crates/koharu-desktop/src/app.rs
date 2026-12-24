@@ -5,7 +5,7 @@
 
 use std::{
     collections::BTreeSet,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Arc, OnceLock},
 };
 
@@ -195,26 +195,16 @@ impl App {
         let app = Arc::clone(self);
         tauri::async_runtime::spawn_blocking(move || {
             let _one_at_a_time = app.opening.lock();
-            let stem = |path: &PathBuf| {
-                path.file_stem()
-                    .unwrap_or_default()
-                    .to_string_lossy()
-                    .into_owned()
-            };
             let open = || -> Result<()> {
                 if let Some(path) = projects.last()
-                    && !app
-                        .project
-                        .lock()
-                        .as_ref()
-                        .is_some_and(|project| project.session.lock().path() == path)
+                    && !app.has_open(path)
                 {
-                    app.open(stem(path), app.library.load(path)?)?;
+                    app.open(app.library.name(path), app.library.load(path)?)?;
                 }
                 if let Some(first) = pages.first() {
                     if app.project.lock().is_none() {
-                        let name = stem(first);
-                        let session = app.library.open_or_create(&name)?;
+                        let title = first.file_stem().unwrap_or_default().to_string_lossy();
+                        let (name, session) = app.library.open_or_create(&title)?;
                         app.open(name, session)?;
                     }
                     import::from_paths(&app, pages)?;
@@ -288,6 +278,17 @@ impl App {
             self.emit(events::PROJECT, None);
             self.emit(events::PAGE, None);
         }
+    }
+
+    /// Whether the open project's file is at `path` or in the folder there,
+    /// whatever name it goes by.
+    pub fn has_open(&self, path: &Path) -> bool {
+        let project = self.project.lock();
+        let open = project
+            .as_ref()
+            .map(|project| fs_err::canonicalize(project.session.lock().path()));
+        let path = fs_err::canonicalize(path);
+        matches!((open, path), (Some(Ok(open)), Ok(path)) if open.starts_with(&path))
     }
 
     /// The open project's session.

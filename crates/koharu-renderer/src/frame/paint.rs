@@ -43,17 +43,31 @@ struct Painter<'d, 'g, 'n> {
 }
 
 impl<'n> Painter<'_, '_, 'n> {
-    fn nodes(&mut self, nodes: &'n [Node]) -> Result<()> {
-        nodes.iter().try_for_each(|node| self.node(node))
+    /// Draws `nodes` in order, but of blocks in a row every clean-up before any
+    /// lettering: a clean-up covers the scan's letters, and where its block's
+    /// original reached a neighbour's translation it would hide that too.
+    fn nodes(&mut self, nodes: impl IntoIterator<Item = &'n Node>) -> Result<()> {
+        let nodes: Vec<&'n Node> = nodes.into_iter().collect();
+        for row in nodes.chunk_by(|a, b| letters(a).is_some() && letters(b).is_some()) {
+            if let [node] = row {
+                self.node(node)?;
+                continue;
+            }
+            for node in row {
+                let under = node.children.iter().filter(|child| child.layer.is_some());
+                under.into_iter().try_for_each(|child| self.node(child))?;
+            }
+            for node in row {
+                letters(node).map_or(Ok(()), |letters| self.node(letters))?;
+            }
+        }
+        Ok(())
     }
 
     /// `nodes` in a group of their own, after `backdrop`, drawn again.
     fn isolated(&mut self, backdrop: &[&'n Node], nodes: &'n [Node]) -> Result<()> {
         self.scopes.push(Vec::new());
-        let drawn = backdrop
-            .iter()
-            .try_for_each(|node| self.node(node))
-            .and_then(|()| self.nodes(nodes));
+        let drawn = (self.nodes(backdrop.iter().copied())).and_then(|()| self.nodes(nodes));
         self.scopes.pop();
         drawn
     }
@@ -220,6 +234,17 @@ impl<'n> Painter<'_, '_, 'n> {
         self.drawing.scene.pop_layer();
         Ok(())
     }
+}
+
+/// The lettering of `node`, a block that draws its parts straight onto its
+/// backdrop, so they can be drawn apart.
+fn letters(node: &Node) -> Option<&Node> {
+    let plain = node.visible
+        && node.opacity >= 1.0
+        && matches!(node.blend, Blend::Normal | Blend::PassThrough)
+        && !node.masks.iter().any(|mask| mask.visible)
+        && blends_normally(node);
+    (node.children.iter()).find(|child| plain && child.layer.is_none())
 }
 
 /// What `node` draws itself, and through what.

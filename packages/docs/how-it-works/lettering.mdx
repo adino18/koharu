@@ -43,9 +43,9 @@ When a text would draw smaller than the page's size, Koharu makes room in this o
     it.
   </Step>
   <Step title='Hyphenate'>
-    Where whole words would draw under nine tenths of their size, one word may take a hyphen near its
-    middle if that makes the text at least a tenth larger. A text takes one such hyphen at most: one
-    in a narrow balloon took four to grow a tenth. Only words longer than five letters break,
+    Where whole words would draw under nine tenths of their size, one word may take a hyphen near
+    its middle if that makes the text at least a tenth larger. A text takes one such hyphen at most:
+    one in a narrow balloon took four to grow a tenth. Only words longer than five letters break,
     keeping two letters on each side, with at most two hyphenated lines in a row, as Photoshop's
     defaults do. A drawn-out sound such as "Gwaaaaah!" breaks in the middle of its run of one
     letter, "Gwaa-aaah!", in any language and wherever a line can't hold it whole, since
@@ -53,13 +53,16 @@ When a text would draw smaller than the page's size, Koharu makes room in this o
   </Step>
   <Step title='Run past the balloon'>
     A balloon's text that still draws under nine tenths of the page's size keeps the page's size and
-    runs past its balloon, above and below it rather than past its sides, centred, with as many hyphens as keep it nearer the balloon and an
-    outline as text on art gets. It stays on the page and off its other balloons and texts,
-    shrinking just enough to clear them. Such a text has a set size rather than **Auto**.
+    runs past its balloon, above and below it rather than past its sides, centred, with as many
+    hyphens as keep it nearer the balloon and an outline as text on art gets. It stays on the page
+    and off its other balloons and texts, shrinking just enough to clear them. Such a text has a set
+    size rather than **Auto**.
   </Step>
 </Steps>
 
-Last, a text that may move, a free text, a sound effect, or a balloon's text running past it or lifted to its source's size, shrinks as far as keeps it off the other texts' letters and the places their originals were cleaned from, whose clean-up would cover it, a free text or sound effect to half its size at most. Sound effects give way first, then free texts, so a balloon's text keeps its size. A sound effect that no size clears takes the size covering the least dialogue, and a free text lying right across another stays as it is.
+Last, a text that may move, a free text, a sound effect, or a balloon's text running past it or lifted to its source's size, shrinks as far as keeps it off the other texts' letters, a free text or sound effect no smaller than half its size or the page's. A free text or sound effect that would shrink by more than a quarter, or that no size clears, may move instead, whichever changes it less: by its own length at most past its frame, inside its panel and out of other balloons. The smallest move first, so a large one can stay. Koharu doesn't look at the drawing, so a moved text can lie on a face.
+
+Texts that share a balloon split it as their originals lay, often in columns. Where a column holds a text under four fifths of the page's size, they're set one above the other in reading order instead, each with the height its words need, when that holds them larger. A free text fills its frame up to a quarter over its source's size or the page's, whichever is larger.
 
 ## Lines, colours, and direction
 

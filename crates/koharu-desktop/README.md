@@ -67,25 +67,36 @@ do: with the scene's own queries and edits, its undo and redo, and its history.
 
 ## 4. Projects
 
-- **One folder** holds every project, one `.khr` file each, and the folders the
-  user files them in, nested to any depth, which are folders on disk. The start
-  view lists them all without opening a project. A project's name is its path
-  there, `Series/Volume 1` on every platform, so a part of it that isn't a file
-  name on every platform is refused rather than changed, and a link is neither
-  listed nor followed.
+- **Projects folders** hold the projects, one `.khr` file each, and the folders
+  the user files them in, nested to any depth, which are folders on disk. One is
+  Koharu's own and always there; the user adds others, in `config.toml`'s
+  `library`, none the same as another or inside it, and says which one takes a
+  project made with no folder chosen. Removing one only forgets it.
+- **A project's name** is its path in its projects folder, `Series/Volume 1` on
+  every platform, so a part of it that isn't a file name on every platform is
+  refused rather than changed. In an added folder a mark made from that folder's
+  path and a `:` come first, `3f9a0c12:Series/Volume 1`, so two folders can hold
+  the same path, and no name reaches a folder that wasn't added.
+- **Listing** reads each projects folder on its own, so one that's slow, or can't
+  be read, as on an unplugged drive, says so and holds back no other. It opens no
+  project. An added folder can hold anything, so a folder is listed only when it
+  leads to a project or holds no file at all; what's hidden isn't, and a link is
+  neither listed nor followed.
 - **Moving and deleting.** A move or rename replaces nothing, takes SQLite's
-  journals with the project, and leaves everything as it was when it fails.
-  Deleting a folder deletes the projects in it, then the folders that leaves
-  empty, so a file that isn't a project stays, and the error names it. The open
-  project closes first when it's the one, or in the folder, known by its file
-  rather than its name.
-- **Tags** on folders and projects are the library's, in `tags.json` beside
-  them, by name, and go where a folder or project goes. The file is replaced in
-  one step, and one that doesn't parse fails with its path rather than being
-  written over.
-- **Where it lives.** A Windows release build keeps it in the folder Koharu is
-  installed in, beside the model store, so it holds Koharu's program, models,
-  and projects together; a per-user install goes to the user's own
+  journals with the project, and leaves everything as it was when it fails. To
+  another drive, which a rename can't reach, it copies the projects into a hidden
+  folder, renames the whole copy into place, and only then deletes them; what
+  isn't a project stays, and is told. Deleting a folder deletes the projects in
+  it, then the folders that leaves empty, so a file that isn't a project stays,
+  and the error names it. The open project closes first when it's the one, or in
+  the folder, known by its file rather than its name, and one that another Koharu
+  has open is refused.
+- **Tags** on folders and projects are in their projects folder's `tags.json`, by
+  name, and go where a folder or project goes. The file is replaced in one step,
+  and one that doesn't parse fails with its path rather than being written over.
+- **Where Koharu's own lives.** A Windows release build keeps it in the folder
+  Koharu is installed in, beside the model store, so it holds Koharu's program,
+  models, and projects together; a per-user install goes to the user's own
   `AppData\Local` [Tauri installer]. Where the user can't write that folder,
   as in a per-machine install under Program Files, and on macOS and Linux,
   where it's read-only [Tauri app directories], it's the app's local data
@@ -105,8 +116,9 @@ do: with the scene's own queries and edits, its undo and redo, and its history.
   opens a document, and an image, CBZ, CBR, or PDF opened with Koharu
   imports, into the project named after it when none is open; one that fails
   shows only in the log. That project, like the one a chapter is read into, is
-  found in whichever folder the user filed it, the one in none before the last
-  changed, and is made in none when there isn't one. The installers make
+  found wherever the user filed it: in the projects folder new ones go to before
+  the others, and there the one in no folder before the last changed. It's made
+  in the first, in no folder, when there isn't one. The installers make
   `.khr` Koharu's own and add Koharu to the others' Open With list, leaving
   their default app as it was.
 - **Export** writes every page, or the selected ones, as PNG, JPEG, WebP,

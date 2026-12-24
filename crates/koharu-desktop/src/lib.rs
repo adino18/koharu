@@ -52,7 +52,7 @@ pub fn run(context: tauri::Context<CefRuntime>, files: Vec<PathBuf>) -> Result<(
             .context("the user's local data folder is unknown")?
             .join(&context.config().identifier),
     };
-    let library = Library::new(data.join("projects"))?;
+    let library = Library::new(data.join("projects"), koharu_config::get()?)?;
 
     // The process's, which the pipeline draws a painted area's page with.
     let renderer = Renderer::get().clone();

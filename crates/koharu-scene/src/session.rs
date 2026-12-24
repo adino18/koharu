@@ -57,6 +57,13 @@ impl Session {
         Ok(Self::assemble(store, path, project))
     }
 
+    /// Fails if a session holds the project file at `path`, in this process or
+    /// another, so a host doesn't move or delete it from under one. A file that
+    /// doesn't open for any other reason is held by none.
+    pub fn ensure_free(path: impl AsRef<Path>) -> Result<()> {
+        Store::ensure_free(path.as_ref())
+    }
+
     /// Deletes the project file at `path`, which no session may hold, with
     /// the journals SQLite left beside it.
     pub fn remove(path: impl AsRef<Path>) -> Result<()> {

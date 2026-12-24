@@ -98,6 +98,7 @@ icu_locale_core = { version = "2.4.0", features = ["alloc", "serde"] }
 icu_normalizer = { version = "2.4.0", default-features = false, features = ["compiled_data"] }
 icu_properties = { version = "2.4.0", features = ["compiled_data"] }
 icu_segmenter = { version = "2.4.0", features = ["compiled_data", "unstable"] }
+ignore = "0.4.35"
 # rav1e's assembly, which AVIF export spends its time in, built with NASM on x86.
 image = { version = "0.25.10", features = ["nasm"] }
 imageproc = "0.27.0"
@@ -273,7 +274,6 @@ uuid = { version = "1.29.2", features = ["v4", "v7", "serde"] }
 vello_cpu = { version = "0.5.0", default-features = false, features = ["std", "u8_pipeline"] }
 vello_gpu = "0.5.0"
 vi-tokenizer = "0.1.0"
-walkdir = "2.5.0"
 webp = { version = "0.3.1" }
 wgpu = "30.0.1"
 which = "8.0.7"

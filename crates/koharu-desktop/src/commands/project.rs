@@ -1,25 +1,89 @@
-//! The projects folder and the open project.
+//! The projects folders and the open project.
 
 use std::sync::Arc;
 
-use tauri::State;
+use tauri::{State, Window};
+use tauri_runtime_cef::CefRuntime;
 
 use super::Result;
 use crate::{
     app::App,
-    library::{EntryKind, LibraryEntry},
+    library::{EntryKind, LibraryConfig, LibraryEntry, LibraryLocation, Moved},
 };
 
-/// Every project, and every folder they're filed in.
+/// The projects folders, Koharu's own first, whether or not they're there now.
 #[tauri::command]
 #[specta::specta]
-pub async fn list_projects(app: State<'_, Arc<App>>) -> Result<Vec<LibraryEntry>> {
-    let app = Arc::clone(&app);
-    Ok(tokio::task::spawn_blocking(move || app.library.list()).await??)
+pub fn list_locations(app: State<'_, Arc<App>>) -> Vec<LibraryLocation> {
+    app.library.locations()
 }
 
-/// Creates a project in `folder`, or at the root when that's empty, and
-/// opens it.
+/// Asks for a folder and adds it to the library, and answers its name, or none
+/// when the user canceled.
+#[tauri::command]
+#[specta::specta]
+pub async fn add_location(
+    app: State<'_, Arc<App>>,
+    window: Window<CefRuntime>,
+) -> Result<Option<String>> {
+    let dialog = rfd::AsyncFileDialog::new().set_parent(&window);
+    let Some(picked) = dialog.pick_folder().await else {
+        return Ok(None);
+    };
+    let folder = picked.path().to_owned();
+    let app = Arc::clone(&app);
+    let name = tokio::task::spawn_blocking(move || {
+        app.library.check(&folder)?;
+        configure(&app, |config| config.folders.push(folder.clone()))?;
+        let mut locations = app.library.locations().into_iter();
+        let added = locations.find(|location| location.path == folder);
+        anyhow::Ok(added.map(|location| location.name))
+    });
+    Ok(name.await??)
+}
+
+/// Forgets an added projects folder, whose files stay.
+#[tauri::command]
+#[specta::specta]
+pub async fn remove_location(app: State<'_, Arc<App>>, name: String) -> Result<()> {
+    let path = app.library.added(&name)?;
+    configure(&app, |config| {
+        config.folders.retain(|folder| *folder != path);
+        config.default.take_if(|default| *default == path);
+    })?;
+    Ok(())
+}
+
+/// Sends the projects made with no folder chosen to this projects folder.
+#[tauri::command]
+#[specta::specta]
+pub async fn set_default_location(app: State<'_, Arc<App>>, name: String) -> Result<()> {
+    let path = match name.as_str() {
+        "" => None,
+        name => Some(app.library.added(name)?),
+    };
+    configure(&app, |config| config.default = path)?;
+    Ok(())
+}
+
+fn configure(app: &App, edit: impl FnOnce(&mut LibraryConfig)) -> anyhow::Result<()> {
+    koharu_config::update(edit)?;
+    app.library.configure(koharu_config::get()?);
+    Ok(())
+}
+
+/// Every project in a projects folder, and every folder they're filed in.
+#[tauri::command]
+#[specta::specta]
+pub async fn list_projects(
+    app: State<'_, Arc<App>>,
+    location: String,
+) -> Result<Vec<LibraryEntry>> {
+    let app = Arc::clone(&app);
+    Ok(tokio::task::spawn_blocking(move || app.library.list(&location)).await??)
+}
+
+/// Creates a project in `folder`, which can be a location, and opens it.
 #[tauri::command]
 #[specta::specta]
 pub async fn create(app: State<'_, Arc<App>>, folder: String, title: String) -> Result<()> {
@@ -49,9 +113,8 @@ pub async fn open(app: State<'_, Arc<App>>, name: String) -> Result<()> {
     .await??)
 }
 
-/// Moves a project or folder into `folder`, or to the root when that's empty,
-/// as `title`, and answers its new name. The open project closes first if it's
-/// the one, or in the folder.
+/// Moves a project or folder into `folder`, which can be a location, as
+/// `title`. The open project closes first if it's the one, or in the folder.
 #[tauri::command]
 #[specta::specta]
 pub async fn move_entry(
@@ -60,7 +123,7 @@ pub async fn move_entry(
     name: String,
     folder: String,
     title: String,
-) -> Result<String> {
+) -> Result<Moved> {
     let app = Arc::clone(&app);
     Ok(tokio::task::spawn_blocking(move || {
         if app.has_open(&app.library.path(kind, &name)?) {

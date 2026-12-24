@@ -1,11 +1,11 @@
 'use client'
 
-import { Folder } from 'lucide-react'
+import { Folder, LoaderCircle } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ListSearch } from '@/components/controls/PickerSearch'
-import { canMove, folderOf, titleOf } from '@/lib/library'
+import { canMove, folderOf, locationOf, titleOf } from '@/lib/library'
 import type { LibraryEntry } from '@koharu/ipc/protocol'
 import { Button } from '@koharu/ui/components/button'
 import { useComboboxFilter } from '@koharu/ui/components/combobox'
@@ -72,12 +72,15 @@ export function NameDialog({
 export function MoveDialog({
   entry,
   folders,
+  labels,
   busy,
   onMove,
   onClose,
 }: {
   entry: LibraryEntry
   folders: string[]
+  /** What each location is called, when there are several. */
+  labels: Map<string, string> | null
   busy: boolean
   onMove: (folder: string) => void
   onClose: () => void
@@ -85,9 +88,14 @@ export function MoveDialog({
   const { t } = useTranslation()
   const [query, setQuery] = useState('')
   const filter = useComboboxFilter()
-  const root = t('start.projectList')
-  const matches = ['', ...folders].filter(
-    (folder) => canMove(entry, folder) && filter.contains(folder || root, query),
+  const labelOf = (folder: string) => labels?.get(locationOf(folder)) ?? t('start.projectList')
+  /** A folder's way from its location, which it names when there are several. */
+  const pathOf = (folder: string) => {
+    const path = folder.slice(locationOf(folder).length)
+    return [(labels || !path) && labelOf(folder), ...path.split('/')].filter(Boolean).join(' / ')
+  }
+  const matches = folders.filter(
+    (folder) => canMove(entry, folder) && filter.contains(pathOf(folder), query),
   )
 
   return (
@@ -111,13 +119,13 @@ export function MoveDialog({
                     onClick={() => onMove(folder)}
                   >
                     <Folder className='size-3.5 shrink-0 text-muted-foreground' />
-                    <span className='grid min-w-0' title={folder.replaceAll('/', ' / ')}>
+                    <span className='grid min-w-0' title={pathOf(folder)}>
                       <span className='truncate text-[11px] leading-4'>
-                        {titleOf(folder) || root}
+                        {titleOf(folder) || labelOf(folder)}
                       </span>
-                      {folderOf(folder) && (
+                      {titleOf(folder) && (labels || folderOf(folder)) && (
                         <span className='truncate text-[9px] leading-3 text-muted-foreground'>
-                          {folderOf(folder).replaceAll('/', ' / ')}
+                          {pathOf(folderOf(folder))}
                         </span>
                       )}
                     </span>
@@ -129,6 +137,16 @@ export function MoveDialog({
           {matches.length === 0 && (
             <p role='status' className='py-4 text-center text-[11px] text-muted-foreground'>
               {t('start.noFolders')}
+            </p>
+          )}
+          {/* Another drive takes a copy, which can take minutes. */}
+          {busy && (
+            <p
+              role='status'
+              className='mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground'
+            >
+              <LoaderCircle className='size-3 animate-spin' />
+              {t('start.moving')}
             </p>
           )}
         </div>

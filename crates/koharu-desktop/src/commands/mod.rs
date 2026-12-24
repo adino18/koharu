@@ -58,6 +58,10 @@ impl IpcResponse for Bytes {
 /// this one.
 pub fn handler() -> impl Fn(Invoke<CefRuntime>) -> bool + Send + Sync + 'static {
     let commands: fn(Invoke<CefRuntime>) -> bool = tauri::generate_handler![
+        project::list_locations,
+        project::add_location,
+        project::remove_location,
+        project::set_default_location,
         project::list_projects,
         project::create,
         project::create_folder,
@@ -154,6 +158,10 @@ pub fn handler() -> impl Fn(Invoke<CefRuntime>) -> bool + Send + Sync + 'static 
 /// `handler`'s, but the debug build's own.
 pub fn bindings(types: &mut Types) -> Vec<Function> {
     specta::function::collect_functions![
+        project::list_locations,
+        project::add_location,
+        project::remove_location,
+        project::set_default_location,
         project::list_projects,
         project::create,
         project::create_folder,

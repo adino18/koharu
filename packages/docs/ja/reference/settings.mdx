@@ -111,6 +111,10 @@ context_window = 32768
 <ResponseField name='reasoning' type='string'>
   `off`、またはレベル（`minimal`、`low`、`medium`、`high`、`xhigh`、`max`）。書かなければモデル自身の設定です。
 </ResponseField>
+<ResponseField name='pages' type='integer' default='1'>
+  1 回のリクエストで翻訳するページ数。1 から 20
+  までです。[翻訳](/ja/how-it-works/translation#複数ページをまとめて翻訳する)を参照してください。
+</ResponseField>
 
 ### `[providers.<provider>]`
 

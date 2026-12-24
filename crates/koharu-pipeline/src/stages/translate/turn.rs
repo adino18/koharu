@@ -1,4 +1,4 @@
-//! A page's turn of the conversation.
+//! A turn of the conversation: a page's, or a few pages' in a row.
 
 use std::io;
 
@@ -18,42 +18,43 @@ use koharu_llm::{
 use serde::Serialize as _;
 use serde_json::{Map, Value, json};
 
-use super::{Conversation, Exchange};
+use super::conversation::{Conversation, Exchange};
 use crate::stages::Failed;
 
 pub(super) struct Turn<'a> {
     system: String,
     /// The target, as [`super::target_lang`] writes it.
     target: String,
-    page: String,
+    asked: String,
     keys: Vec<String>,
+    /// The pages' texts, one page's after another's.
     texts: &'a [String],
-    /// The page, which the model sees with its texts.
-    image: Option<&'a str>,
-    reasoning: Option<Reasoning>,
+    /// The pages, which the model sees with their texts.
+    pub(super) images: Vec<&'a str>,
+    pub(super) reasoning: Option<Reasoning>,
+    /// How many of the texts are the first page's, when several share the
+    /// turn. It isn't asked again then: each page gets a turn of its own,
+    /// which is asked again as may help that page.
+    pub(super) shared: Option<usize>,
 }
 
 impl<'a> Turn<'a> {
-    pub(super) fn new(
-        system: String,
-        target: String,
-        texts: &'a [String],
-        image: Option<&'a str>,
-        reasoning: Option<Reasoning>,
-    ) -> Self {
+    /// A page's turn, without its image.
+    pub(super) fn new(system: String, target: String, texts: &'a [String]) -> Self {
         let keys = keys(texts.len());
         Self {
             system,
             target,
-            page: numbered(&keys, texts),
+            asked: numbered(&keys, texts),
             keys,
             texts,
-            image,
-            reasoning,
+            images: Vec::new(),
+            reasoning: None,
+            shared: None,
         }
     }
 
-    /// The page's translations, asked after as many exchanges of `history` as
+    /// The texts' translations, asked after as many exchanges of `history` as
     /// `conversation` finds room for.
     pub(super) async fn take(
         self,
@@ -73,6 +74,9 @@ impl<'a> Turn<'a> {
         // before, word for word, as Index-Translate 2B did on one of 16
         // Blue Archive pages; without that answer to copy, it reads the page.
         if self.echoes(&answer.translations, history.last()) {
+            if self.shared.is_some() {
+                return Err(Failed(anyhow!("the answer echoed the page before's")).into());
+            }
             tracing::info!("the answer echoed the page before's; asking again without the history");
             answer = self.ask(model, &message, &[]).await?;
         }
@@ -136,7 +140,11 @@ impl<'a> Turn<'a> {
             Ok(answer) => return Ok(answer),
             Err(missed) => missed,
         };
-        for attempt in remedies(missed.why, model, history) {
+        let remedies = match self.shared {
+            Some(_) => Vec::new(),
+            None => remedies(missed.why, model, history),
+        };
+        for attempt in remedies {
             tracing::info!(
                 exchanges = attempt.sent.len(),
                 temperature = attempt.temperature,
@@ -150,40 +158,40 @@ impl<'a> Turn<'a> {
         Err(missed.into())
     }
 
-    /// The page's texts, after the page itself when the model sees it, which
+    /// The texts, after the pages themselves when the model sees them, which
     /// one that reads no images doesn't.
     fn message(&self, model: &DynModel<Completion>) -> Message {
         let mut content = Vec::new();
-        match self.image {
-            Some(image) if model.spec().is_some_and(|spec| spec.input.image) => {
-                content.push(UserContent::Image(Image {
+        if model.spec().is_some_and(|spec| spec.input.image) {
+            content.extend(self.images.iter().map(|&image| {
+                UserContent::Image(Image {
                     data: DocumentSourceKind::Base64(image.to_owned()),
                     media_type: Some(ImageMediaType::JPEG),
                     detail: None,
                     native: None,
-                }));
-            }
-            Some(_) => {
-                tracing::warn!("the translation model reads no images; leaving the page's out")
-            }
-            None => {}
+                })
+            }));
+        } else if !self.images.is_empty() {
+            tracing::warn!("the translation model reads no images; leaving the page's out");
         }
-        content.push(UserContent::text(self.page.clone()));
+        content.push(UserContent::text(self.asked.clone()));
         Message::from(content)
     }
 
-    /// Whether `translations` repeat the `last` page's, in order, for at least
-    /// two texts and half of them, though the texts differ.
+    /// Whether the first page's `translations` repeat the `last` page's, in
+    /// order, for at least two texts and half of them, though the texts differ.
     fn echoes(&self, translations: &[String], last: Option<&Exchange>) -> bool {
         let Some(last) = last else {
             return false;
         };
+        let first = self.shared.unwrap_or(self.texts.len());
+        let (texts, translations) = (&self.texts[..first], &translations[..first]);
         let same = translations
             .iter()
             .zip(&last.translations)
             .filter(|(new, old)| new == old)
             .count();
-        last.texts.as_slice() != self.texts && same >= 2 && 2 * same >= translations.len()
+        last.texts.as_slice() != texts && same >= 2 && 2 * same >= translations.len()
     }
 }
 
@@ -420,7 +428,7 @@ mod tests {
         ])
         .priced_as(ModelSpec::new(ProviderId::declare(KOHARU)?, "mock"));
         let texts = ["ぎゃああ".to_owned()];
-        let answer = Turn::new("Translate.".to_owned(), "en".to_owned(), &texts, None, None)
+        let answer = Turn::new("Translate.".to_owned(), "en".to_owned(), &texts)
             .take(&mut Conversation::default(), &[], &mock.clone().erase())
             .await?;
         assert_eq!(answer, ["Argh!"]);
@@ -437,10 +445,27 @@ mod tests {
             MockTurn::text(r#"{"01": "Your umbrella?", "02": "I found it."}"#),
         ]);
         let texts = ["君の傘を".to_owned(), "見つけたんだ".to_owned()];
-        let answer = Turn::new("Translate.".to_owned(), "en".to_owned(), &texts, None, None)
+        let answer = Turn::new("Translate.".to_owned(), "en".to_owned(), &texts)
             .take(&mut Conversation::default(), &[], &mock.erase())
             .await?;
         assert_eq!(answer, ["Your umbrella?", "I found it."]);
+        Ok(())
+    }
+
+    /// A turn several pages share is for the scheduler to part, not to ask
+    /// again.
+    #[tokio::test]
+    async fn a_shared_turn_without_an_answer_fails_at_once() -> Result<()> {
+        let mock = Model::from_turns([MockTurn::text(r#"{"01": "Your umbrella?", "02": ""}"#)]);
+        let texts = ["君の傘を".to_owned(), "見つけたんだ".to_owned()];
+        let turn = Turn {
+            shared: Some(1),
+            ..Turn::new("Translate.".to_owned(), "en".to_owned(), &texts)
+        };
+        let model = mock.clone().erase();
+        let answer = turn.take(&mut Conversation::default(), &[], &model).await;
+        assert!(answer.is_err_and(|error| error.is::<Failed>()));
+        assert_eq!(mock.requests().len(), 1);
         Ok(())
     }
 

@@ -1,6 +1,7 @@
-//! Translation: a turn per page in page order, after a history of the
-//! project's earlier pages as they are now, so a fix the user made to a name is
-//! what the model reads next, and closing the project loses nothing. A page is
+//! Translation: a turn per page in page order, or per few pages when the user
+//! sets so, after a history of the project's earlier pages as they are now, so a
+//! fix the user made to a name is what the model reads next, and closing the
+//! project loses nothing. A page is
 //! its texts as a JSON object numbered in reading order, and its answer must
 //! keep the keys, held to a schema; an answer echoing the page before's is
 //! asked again without the history it copied. A text given back unchanged, such
@@ -31,7 +32,7 @@ use tokio::sync::OwnedMutexGuard;
 use tracing::{Instrument as _, info_span};
 
 pub(crate) use self::conversation::{Conversation, Conversations};
-use self::{conversation::Exchange, turn::Turn};
+use self::turn::Turn;
 use super::{Member, Stopped, Task, action, key, writable};
 use crate::{PipelineConfig, Stage};
 
@@ -60,6 +61,12 @@ pub struct TranslatorConfig {
     #[serde(with = "koharu_llm::reasoning")]
     #[specta(type = Option<String>)]
     pub reasoning: Option<Reasoning>,
+    /// The most pages a turn asks for, from 1 to 20. More of them take fewer
+    /// requests, each sending the history once; a turn of several that gets no
+    /// answer is asked again page by page.
+    #[serde(deserialize_with = "pages")]
+    #[specta(type = u8)]
+    pub pages: u8,
 }
 
 impl Default for TranslatorConfig {
@@ -73,6 +80,7 @@ impl Default for TranslatorConfig {
             instructions: String::new(),
             vision: false,
             reasoning: None,
+            pages: 1,
         }
     }
 }
@@ -83,8 +91,14 @@ impl Default for TranslatorConfig {
 /// answer is parsed by; then the user's instructions as they wrote them,
 /// whatever their form.
 fn system(config: &TranslatorConfig) -> Result<String> {
+    // By the setting rather than the pages a turn has, so what a model or a
+    // provider keeps of the prompt serves a shorter turn too.
+    let texts = match config.pages {
+        1 => "a page's texts",
+        _ => "the texts of a page, or of several in a row,",
+    };
     let template = formatdoc! {"
-        Translate the manga text in each message into {target}. Each message is a page's texts as a JSON object, numbered in reading order: translate only the values, and never alter the structure or the keys. Output only the translated JSON, without any explanation.",
+        Translate the manga text in each message into {target}. Each message is {texts} as a JSON object, numbered in reading order: translate only the values, and never alter the structure or the keys. Output only the translated JSON, without any explanation.",
         target = name(&config.target)?,
     };
     Ok(match config.instructions.trim() {
@@ -105,32 +119,50 @@ fn target<'de, D: Deserializer<'de>>(deserializer: D) -> Result<LanguageIdentifi
     Ok(target)
 }
 
-/// A page's texts, the page as a JPEG in base 64 when the model sees it, and
-/// the pages before it.
+fn pages<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u8, D::Error> {
+    match u8::deserialize(deserializer)? {
+        pages @ 1..=20 => Ok(pages),
+        pages => Err(D::Error::custom(format!(
+            "a translation turn takes 1 to 20 pages, not {pages}"
+        ))),
+    }
+}
+
+/// A page's texts, and the page as a JPEG in base 64 when the model sees it.
 struct Page {
+    member: Member,
     /// Each block and its source's language.
     blocks: Vec<(LayerId, LanguageIdentifier)>,
     texts: Vec<String>,
     image: Option<String>,
-    history: Vec<Exchange>,
 }
 
+/// Translates the task's pages in one turn. Several that get no answer fail as
+/// one, for the scheduler to ask for each alone.
 pub(crate) async fn translate(
     task: &Task,
     config: &PipelineConfig,
     mut conversation: OwnedMutexGuard<Conversation>,
 ) -> Result<()> {
-    let member = &task.members[0];
+    let members: Vec<&Member> = task.members.iter().collect();
     let translator = config.translator.clone();
-    let (read, vision, target) = (member.clone(), translator.vision, translator.target.clone());
-    let page = tokio::task::spawn_blocking(move || {
-        let _span = info_span!("read", stage = %Stage::Translate, page = read.index + 1).entered();
-        page(&read, vision, &target)
+    let read = task.members.clone();
+    let (vision, target) = (translator.vision, translator.target.clone());
+    let (pages, history) = tokio::task::spawn_blocking(move || {
+        let mut pages = Vec::new();
+        for member in &read {
+            let index = member.index + 1;
+            let _span = info_span!("read", stage = %Stage::Translate, page = index).entered();
+            pages.extend(page(member, vision)?);
+        }
+        let project = read[0].session.lock().project();
+        let history = conversation::history(&project, read[0].page, &target);
+        anyhow::Ok((pages, history))
     })
     .await??;
-    let Some(page) = page else {
+    if pages.is_empty() {
         return Ok(());
-    };
+    }
     let conversation = &mut *conversation;
     let model = match key(Stage::Translate, config) {
         // A local model loads on the GPU thread, which only hands it over:
@@ -138,63 +170,70 @@ pub(crate) async fn translate(
         // GPU thread, and the other stages go on.
         Some(key) => {
             let (reference, images) = (translator.model.clone(), translator.vision);
-            task.inference(&[member], move |models| {
+            task.inference(&members, move |models| {
                 let model = models.get(&key, |_| model::load(&reference, images))?;
                 Ok(DynModel::clone(model))
             })
             .await?
         }
         None => {
-            task.started(&[member]);
+            task.started(&members);
             conversation.hosted(&translator).await?
         }
     };
-    let system = system(&translator)?;
-    let turn = Turn::new(
-        system,
+    let texts: Vec<String> = pages.iter().flat_map(|page| page.texts.clone()).collect();
+    let mut turn = Turn::new(
+        system(&translator)?,
         target_lang(&translator.target),
-        &page.texts,
-        page.image.as_deref(),
-        translator.reasoning,
+        &texts,
     );
+    turn.images = pages.iter().filter_map(|it| it.image.as_deref()).collect();
+    turn.reasoning = translator.reasoning;
+    turn.shared = (members.len() > 1).then(|| pages[0].texts.len());
     let answer = turn
-        .take(conversation, &page.history, &model)
-        .instrument(info_span!("llm", texts = page.texts.len()));
+        .take(conversation, &history, &model)
+        .instrument(info_span!("llm", pages = pages.len(), texts = texts.len()));
     let translations = tokio::select! {
         answer = answer => answer?,
-        () = member.cancel.cancelled() => return Err(Stopped.into()),
+        () = members[0].cancel.cancelled() => return Err(Stopped.into()),
     };
-    let translated = page
-        .blocks
-        .into_iter()
-        .zip(translations)
-        .map(|((block, source), text)| Translated {
-            block,
-            source,
-            text,
-            placed: None,
+    let mut translations = translations.into_iter();
+    for page in pages {
+        // The blocks go first, as a zip takes one more from its first.
+        let translated = page
+            .blocks
+            .into_iter()
+            .zip(translations.by_ref())
+            .map(|((block, source), text)| Translated {
+                block,
+                source,
+                text,
+                placed: None,
+            })
+            .collect();
+        // Placing measures the texts, which waits for a font that isn't in
+        // yet, so it's done before the project is held to write them.
+        let (read, target) = (page.member.clone(), translator.target.clone());
+        let translated = tokio::task::spawn_blocking(move || {
+            let index = read.index + 1;
+            let _span = info_span!("place", stage = %Stage::Translate, page = index).entered();
+            let project = read.session.lock().project();
+            placed(&project, read.page, translated, &target)
         })
-        .collect();
-    // Placing measures the texts, which waits for a font that isn't in yet,
-    // so it's done before the project is held to write them.
-    let (read, target) = (member.clone(), translator.target.clone());
-    let translated = tokio::task::spawn_blocking(move || {
-        let _span = info_span!("place", stage = %Stage::Translate, page = read.index + 1).entered();
-        let project = read.session.lock().project();
-        placed(&project, read.page, translated, &target)
-    })
-    .await??;
-    member
-        .apply(Stage::Translate, move |session| {
-            Ok(written(&session.project(), translated, &translator))
-        })
-        .await
+        .await??;
+        let translator = translator.clone();
+        page.member
+            .apply(Stage::Translate, move |session| {
+                Ok(written(&session.project(), translated, &translator))
+            })
+            .await?;
+    }
+    Ok(())
 }
 
-/// The page's texts the task works on, the page itself when the model sees
-/// it, and the pages before it translated into `target`; `None` when it has
-/// no text.
-fn page(member: &Member, vision: bool, target: &LanguageIdentifier) -> Result<Option<Page>> {
+/// The page's texts the task works on, and the page itself when the model
+/// sees it; `None` when it has no text.
+fn page(member: &Member, vision: bool) -> Result<Option<Page>> {
     // A page with no scan, such as a blank one with typed text, goes
     // without its image.
     let seen = if vision { member.scan()? } else { None };
@@ -212,10 +251,10 @@ fn page(member: &Member, vision: bool, target: &LanguageIdentifier) -> Result<Op
         .filter(|(_, text)| !text.trim().is_empty())
         .unzip();
     Ok((!texts.is_empty()).then(|| Page {
+        member: member.clone(),
         blocks,
         texts,
         image,
-        history: conversation::history(&project, member.page, target),
     }))
 }
 

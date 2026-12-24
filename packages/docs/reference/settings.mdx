@@ -110,6 +110,10 @@ context_window = 32768
   `off`, or a level: `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`. Left out, the model's
   own.
 </ResponseField>
+<ResponseField name='pages' type='integer' default='1'>
+  How many pages one request translates, from 1 to 20. See
+  [translation](/how-it-works/translation#several-pages-at-once).
+</ResponseField>
 
 ### `[providers.<provider>]`
 

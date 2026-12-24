@@ -1611,6 +1611,12 @@ export type TranslatorConfig = {
    *  can't stop reasoning.
    */
   reasoning?: string | null
+  /**
+   *  The most pages a turn asks for, from 1 to 20. More of them take fewer
+   *  requests, each sending the history once; a turn of several that gets no
+   *  answer is asked again page by page.
+   */
+  pages?: number
 }
 
 /**  The text being typed into, as the host shows it. */

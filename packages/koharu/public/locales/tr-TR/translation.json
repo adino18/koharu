@@ -651,6 +651,8 @@
       "translator": {
         "instructions": "Ek talimatlar",
         "instructionsDescription": "İsteğe bağlı, herhangi bir dilde ve biçimde; örneğin bir adın yazılışı ya da üslup. Koharu bunları kendi sistem isteminin ardından olduğu gibi ekler.",
+        "pages": "İstek başına sayfa",
+        "pagesDescription": "Tek istekte kaç sayfanın çevrileceği. Sayı arttıkça istek azalır; bir istek başarısız olursa sayfaları tek tek çevrilir.",
         "reasoning": "Akıl yürütme",
         "reasoningDescription": "Çeviri sırasında model akıl yürütmesini kullanır.",
         "targetLanguageDescription": "Metnin çevrileceği dili seçin.",

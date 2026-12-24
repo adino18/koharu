@@ -651,6 +651,8 @@
       "translator": {
         "instructions": "Chỉ dẫn bổ sung",
         "instructionsDescription": "Bạn có thể ghi cách viết tên riêng, giọng văn hoặc yêu cầu khác bằng bất kỳ ngôn ngữ nào. Koharu sẽ giữ nguyên lời bạn viết và thêm vào sau chỉ dẫn hệ thống.",
+        "pages": "Số trang mỗi lượt",
+        "pagesDescription": "Số trang dịch chung trong một lượt hỏi. Càng nhiều trang thì càng ít lượt hỏi. Nếu một lượt bị lỗi, các trang của lượt đó sẽ được dịch lại từng trang.",
         "reasoning": "Suy luận",
         "reasoningDescription": "Cho phép mô hình suy luận khi dịch.",
         "targetLanguageDescription": "Chọn ngôn ngữ cho bản dịch.",

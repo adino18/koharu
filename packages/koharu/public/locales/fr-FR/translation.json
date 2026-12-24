@@ -651,6 +651,8 @@
       "translator": {
         "instructions": "Instructions supplémentaires",
         "instructionsDescription": "Facultatives, dans n’importe quelle langue et sous n’importe quelle forme, comme l’orthographe d’un nom ou le ton. Koharu les ajoute telles quelles après sa propre instruction système.",
+        "pages": "Pages par requête",
+        "pagesDescription": "Nombre de pages à traduire en une requête. Plus il y en a, moins il faut de requêtes ; si l’une échoue, ses pages sont traduites une par une.",
         "reasoning": "Raisonnement",
         "reasoningDescription": "Utiliser le raisonnement du modèle pendant la traduction.",
         "targetLanguageDescription": "Choisissez la langue dans laquelle traduire le texte.",

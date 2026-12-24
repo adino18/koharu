@@ -130,6 +130,20 @@ impl Store {
         created
     }
 
+    /// Fails if another connection holds the file's lock.
+    pub(crate) fn ensure_free(path: &Path) -> Result<()> {
+        let read = Connection::open_with_flags(path, flags()).and_then(|conn| {
+            configure(&conn)?;
+            conn.query_row("PRAGMA application_id", [], |_| Ok(()))
+        });
+        match read.map_err(|error| error.sqlite_error_code()) {
+            Err(Some(ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked)) => {
+                Err(Error::ProjectLocked(path.to_owned()))
+            }
+            _ => Ok(()),
+        }
+    }
+
     /// Deletes a project file and the journals beside it, which SQLite would
     /// replay into the next project made there.
     pub(crate) fn remove(path: &Path) -> Result<()> {

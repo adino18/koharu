@@ -19,6 +19,10 @@ Create, open, rename, or delete projects here. File them in folders, one inside 
 
 Give projects and folders tags in the same menu. The search looks through every folder, by name and by tag, and the tag button lists only what has all the tags you pick.
 
+The drive button adds another projects folder, such as another Koharu's or one on an external drive. The start screen then begins with the folders you added and Koharu's own. In a folder's menu, choose **Put new projects here** to make it the one for projects created outside any folder, or **Remove from the list** to have Koharu forget it; its files stay where they are. A folder that can't be read, such as one on an unplugged drive, says why and comes back with the drive. Koharu lists only the folders that lead to a project or are empty. It copies a project moved to another drive before deleting the original, so a large one takes a while.
+
+A project open in another running Koharu can't be opened, moved, or deleted until it's closed there.
+
 A project's name is its file name, so a name that is not a valid file name on every platform is refused. Choose **File → Close Project** to return to the start screen.
 
 <Warning>
@@ -62,7 +66,7 @@ Files that operating systems leave in archives, such as macOS's `__MACOSX` resou
 
 ## Open files with Koharu
 
-Double-click a `.khr` file to open it where it is. A project outside the projects folder doesn't appear on the start screen, so open it the same way next time.
+Double-click a `.khr` file to open it where it is. A project outside the projects folders doesn't appear on the start screen, so open it the same way next time.
 
 Open a PNG, JPEG, WebP, AVIF, JPEG XL, CBZ, CBR, or PDF with Koharu, such as with **Open with → Koharu**, to import its pages into the open project. With no project open, they go into the project named after the file, which is created if there's none. Koharu joins these files' **Open with** list without becoming their default app.
 
@@ -70,7 +74,7 @@ If Koharu is already running, the file opens in its window. A file Koharu can't 
 
 ## Back up and restore
 
-Close the project, then copy its `.khr` file. To restore it, close Koharu and put the file back in the projects folder.
+Close the project, then copy its `.khr` file. To restore it, close Koharu and put the file back in a projects folder.
 
 <Note>
   Closing a project keeps everything you did but clears its undo and redo history. A project can be

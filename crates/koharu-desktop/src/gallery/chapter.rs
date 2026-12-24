@@ -58,9 +58,12 @@ pub async fn read(
     let title = name(&chapter, url);
     // Once a chapter has a project, its pages belong to the user. Even an
     // empty or interrupted import opens as-is without asking for page data.
-    let found = app.library.find(&title)?;
+    let folder = app.library.default();
+    let finding = Arc::clone(app);
+    let sought = title.clone();
+    let found = tokio::task::spawn_blocking(move || finding.library.find(&sought)).await??;
     let existing = found.is_some();
-    let name = found.unwrap_or(title);
+    let name = found.unwrap_or_else(|| format!("{folder}{title}"));
     let reading = Reading {
         project: name.clone(),
         direction: chapter.direction,
@@ -78,7 +81,7 @@ pub async fn read(
             let session = opening.library.open(&opened)?;
             (opened, session)
         } else {
-            opening.library.create("", &opened)?
+            opening.library.create(&folder, &title)?
         };
         opening.open(name, session)
     })

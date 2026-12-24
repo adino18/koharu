@@ -5018,6 +5018,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "ignore"
+version = "0.4.35"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "df0a7d5f105e76bda602bed0a44af048542d3c9af12ec35aaf16f106c6f34270"
+dependencies = [
+ "crossbeam-deque",
+ "globset",
+ "log",
+ "memchr",
+ "regex-automata",
+ "same-file",
+ "walkdir",
+ "winapi-util",
+]
+
+[[package]]
 name = "image"
 version = "0.25.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5805,6 +5821,7 @@ dependencies = [
  "globset",
  "hayro",
  "heck",
+ "ignore",
  "image",
  "indoc",
  "jxl-codec",
@@ -5860,7 +5877,6 @@ dependencies = [
  "tracing",
  "ui-events",
  "url",
- "walkdir",
  "webp",
  "wgpu",
  "windows 0.101.0",

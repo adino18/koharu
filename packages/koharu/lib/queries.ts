@@ -9,6 +9,7 @@ import {
   queryOptions,
   useIsMutating,
   useMutation,
+  useQueries,
   useQuery,
 } from '@tanstack/react-query'
 import type { ParseKeys } from 'i18next'
@@ -44,7 +45,9 @@ export const textsKey = ['texts'] as const
 export const stagesLeftKey = ['stages-left'] as const
 /** Each page's thumbnails, by its id and what they show. */
 export const thumbnailKey = ['thumbnail'] as const
-export const projectsKey = ['projects'] as const
+export const locationsKey = ['locations'] as const
+/** What's in the location named `location`. */
+export const projectsKey = (location: string) => ['projects', location] as const
 export const fontsKey = ['fonts'] as const
 export const preferencesKey = ['preferences'] as const
 export const modelsKey = ['models'] as const
@@ -68,6 +71,8 @@ declare module '@tanstack/react-query' {
   interface Register {
     /** `activity` is the activity center's row while the mutation runs. */
     mutationMeta: { activity?: ParseKeys }
+    /** `shown` is for a query whose view says itself why it failed. */
+    queryMeta: { shown?: boolean }
   }
 }
 
@@ -101,7 +106,9 @@ function report(error: unknown): void {
 /** Every command runs as a query or a mutation, whose failure shows here. Commands go to the
  * desktop, not the network, so they run whether or not the browser reports being online. */
 export const queryClient = new QueryClient({
-  queryCache: new QueryCache({ onError: report }),
+  queryCache: new QueryCache({
+    onError: (error, query) => !query.meta?.shown && report(error),
+  }),
   mutationCache: new MutationCache({ onError: report }),
   defaultOptions: {
     queries: {
@@ -300,12 +307,25 @@ export function useModels() {
   return useQuery({ queryKey: modelsKey, queryFn: () => commands.listModels() })
 }
 
-/** The folders and projects the start view lists, read again each time it shows. */
-export function useProjects() {
+/** The projects folders, read again each time the start view shows. */
+export function useLocations() {
   return useQuery({
-    queryKey: projectsKey,
-    queryFn: () => commands.listProjects(),
+    queryKey: locationsKey,
+    queryFn: () => commands.listLocations(),
     refetchOnMount: 'always',
+  })
+}
+
+/** The folders and projects of each of `locations`, read again each time the start view shows, and
+ * apart, so one that's slow or gone holds no other back. */
+export function useProjects(locations: string[]) {
+  return useQueries({
+    queries: locations.map((location) => ({
+      queryKey: projectsKey(location),
+      queryFn: () => commands.listProjects(location),
+      refetchOnMount: 'always' as const,
+      meta: { shown: true },
+    })),
   })
 }
 

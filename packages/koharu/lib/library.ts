@@ -5,26 +5,35 @@ import { create } from 'zustand'
 import type { EntryKind, LibraryEntry } from '@koharu/ipc/protocol'
 
 interface LibraryState {
-  /** The folder the start view shows, by its name; the library itself when empty. */
-  folder: string
+  /** The folder the start view shows, by its name, which can be a location's; none shows the
+   * locations. */
+  folder: string | null
 }
 
 /** Where the start view is in the library, which outlasts it while a project is open. */
-export const useLibrary = create<LibraryState>()(() => ({ folder: '' }))
+export const useLibrary = create<LibraryState>()(() => ({ folder: null }))
 
-/** A name's last part: a folder or project is named by its path in the library. */
-export function titleOf(name: string): string {
-  return name.slice(name.lastIndexOf('/') + 1)
+/** The location `name` is in, by its own name: what comes up to the `:`, as a folder or project
+ * is named by its path in its location, and nothing for Koharu's own projects folder. */
+export function locationOf(name: string): string {
+  return name.slice(0, name.indexOf(':') + 1)
 }
 
-/** The folder that holds `name`. */
+/** A name's last part. */
+export function titleOf(name: string): string {
+  return name.slice(Math.max(name.lastIndexOf('/'), name.indexOf(':')) + 1)
+}
+
+/** The folder that holds `name`, which is its location when no other does. */
 export function folderOf(name: string): string {
-  return name.slice(0, Math.max(0, name.lastIndexOf('/')))
+  return name.slice(0, Math.max(locationOf(name).length, name.lastIndexOf('/')))
 }
 
 /** Whether `name` is somewhere in `folder`. */
 export function isWithin(name: string, folder: string): boolean {
-  return folder === '' || name.startsWith(`${folder}/`)
+  return folder === locationOf(folder)
+    ? name !== folder && locationOf(name) === folder
+    : name.startsWith(`${folder}/`)
 }
 
 /** Whether `entry` can move into `folder`: not where it already is, nor into itself. */

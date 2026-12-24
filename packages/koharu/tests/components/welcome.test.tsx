@@ -6,10 +6,12 @@ import { StartView } from '@/components/start/StartView'
 import { useGallery } from '@/lib/gallery'
 import { useLibrary } from '@/lib/library'
 import { queryClient, useProject } from '@/lib/queries'
-import { commands, type LibraryEntry } from '@koharu/ipc/protocol'
+import { commands, type LibraryEntry, type LibraryLocation } from '@koharu/ipc/protocol'
 
 const folder = (name: string, ...tags: string[]): LibraryEntry => ({ kind: 'folder', name, tags })
 const project = (name: string, ...tags: string[]): LibraryEntry => ({ kind: 'project', name, tags })
+/** Koharu's own projects folder. */
+const own: LibraryLocation = { name: '', path: 'C:\\Koharu\\projects', default: true }
 
 function ProjectFlow() {
   const opened = useProject().data
@@ -40,6 +42,7 @@ describe('StartView', () => {
   // would show none.
   beforeEach(() => {
     vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(400)
+    vi.spyOn(commands, 'listLocations').mockResolvedValue([own])
     useLibrary.setState(useLibrary.getInitialState())
     queryClient.clear()
   })
@@ -166,7 +169,9 @@ describe('StartView', () => {
     useGallery.setState({
       readings: { 'Manga 1/Volume 1': reading, 'Manga 1': reading, 'Manga 10/Volume 1': reading },
     })
-    const move = vi.spyOn(commands, 'moveEntry').mockResolvedValue('Done/Manga 1')
+    const move = vi
+      .spyOn(commands, 'moveEntry')
+      .mockResolvedValue({ name: 'Done/Manga 1', kept: null })
     await pick('Manga 1', 'Move to…')
 
     // Neither where it is nor inside itself.
@@ -182,5 +187,74 @@ describe('StartView', () => {
         'Manga 10/Volume 1',
       ]),
     )
+  })
+
+  describe('with several locations', () => {
+    const drive: LibraryLocation = {
+      name: '1a2b3c4d:',
+      path: 'D:\\Other\\projects',
+      default: false,
+    }
+    const gone: LibraryLocation = { name: '5e6f7a8b:', path: 'E:\\Manga', default: false }
+
+    beforeEach(() => {
+      vi.spyOn(commands, 'listLocations').mockResolvedValue([own, drive, gone])
+      vi.spyOn(commands, 'listProjects').mockImplementation(async (location) => {
+        if (location === gone.name) throw new Error('E:\\Manga is gone')
+        return [folder(`${location}Series`), project(`${location}Series/Volume 1`)]
+      })
+      render(
+        <QueryClientProvider client={queryClient}>
+          <StartView />
+        </QueryClientProvider>,
+      )
+    })
+
+    it('lists the locations, and moves between them by the location’s own names', async () => {
+      const rows = within(await screen.findByRole('list', { name: 'Projects folders' }))
+      expect(await rows.findByText('Unavailable: E:\\Manga is gone')).toBeInTheDocument()
+      expect(rows.getByText('D:\\Other\\projects')).toBeInTheDocument()
+      expect(rows.getAllByText('Projects: 1')).toHaveLength(2)
+
+      // Both hits are named alike, so each says where it is.
+      fireEvent.change(await screen.findByRole('searchbox', { name: 'Search projects' }), {
+        target: { value: 'volume' },
+      })
+      const hits = await screen.findAllByText('Volume 1')
+      expect(hits.map((hit) => hit.closest('li')?.textContent)).toEqual([
+        'Volume 1Koharu\\projects\u00a0/ Series',
+        'Volume 1Other\\projects\u00a0/ Series',
+      ])
+
+      const move = vi
+        .spyOn(commands, 'moveEntry')
+        .mockResolvedValue({ name: '1a2b3c4d:Volume 1', kept: null })
+      fireEvent.click(screen.getAllByRole('button', { name: 'Actions for Volume 1' })[0])
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Move to…' }))
+      const targets = within(await screen.findByRole('list', { name: 'Folders' }))
+      // Every folder but its own, and none of the location that's gone.
+      expect(targets.getAllByRole('button')).toHaveLength(3)
+      fireEvent.click(targets.getByRole('button', { name: 'Other\\projects' }))
+      await waitFor(() =>
+        expect(move).toHaveBeenCalledWith('project', 'Series/Volume 1', '1a2b3c4d:', 'Volume 1'),
+      )
+    })
+
+    it('forgets a location once it said the files stay', async () => {
+      const remove = vi.spyOn(commands, 'removeLocation').mockResolvedValue(null)
+      const actions = await screen.findByRole('button', { name: 'Actions for D:\\Other\\projects' })
+      fireEvent.click(actions)
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'Remove from the list' }))
+      expect(await screen.findByRole('alertdialog')).toHaveTextContent(
+        'Its files stay where they are',
+      )
+      expect(remove).not.toHaveBeenCalled()
+
+      vi.spyOn(commands, 'listLocations').mockResolvedValue([own])
+      fireEvent.click(screen.getByRole('button', { name: 'Remove from the list' }))
+      await waitFor(() => expect(remove).toHaveBeenCalledWith('1a2b3c4d:'))
+      // Koharu's own folder alone is the top again.
+      expect(await screen.findByText('Series')).toBeInTheDocument()
+    })
   })
 })

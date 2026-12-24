@@ -16,12 +16,16 @@ import {
   BookImage,
   Folder,
   FolderPlus,
+  HardDrive,
   Library,
+  LoaderCircle,
   MoreHorizontal,
   Plus,
   Settings,
   Tag,
   Trash2,
+  TriangleAlert,
+  type LucideIcon,
 } from 'lucide-react'
 import { Fragment, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -31,10 +35,20 @@ import { Gallery } from '@/components/start/Gallery'
 import { MoveDialog, NameDialog, TagsDialog } from '@/components/start/LibraryDialogs'
 import { besidePointer } from '@/lib/drag'
 import { useGallery } from '@/lib/gallery'
-import { canMove, folderOf, isWithin, titleOf, useLibrary } from '@/lib/library'
-import { errorMessage, pageKey, projectKey, projectsKey, refresh, useProjects } from '@/lib/queries'
+import { canMove, folderOf, isWithin, locationOf, titleOf, useLibrary } from '@/lib/library'
+import {
+  errorMessage,
+  locationsKey,
+  pageKey,
+  projectKey,
+  projectsKey,
+  refresh,
+  showError,
+  useLocations,
+  useProjects,
+} from '@/lib/queries'
 import { useKoharuStore } from '@/lib/store'
-import { commands, type LibraryEntry } from '@koharu/ipc/protocol'
+import { commands, type LibraryEntry, type LibraryLocation } from '@koharu/ipc/protocol'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -75,6 +89,47 @@ import { cn } from '@koharu/ui/lib/utils'
 type Asked =
   | { action: 'newFolder' }
   | { action: 'rename' | 'move' | 'tags' | 'delete'; entry: LibraryEntry }
+  | { action: 'removeLocation'; location: Location }
+
+/** A projects folder, with what's in it as far as it's been read. */
+interface Location extends LibraryLocation {
+  /** What it's called: the end of its path, as much as sets it apart from the others. */
+  label: string
+  entries: LibraryEntry[]
+  reading: boolean
+  /** Why it can't be read, as on an unplugged drive. */
+  error: string | null
+}
+
+/** The last `count` parts of a location's path: with one, its folder's name. */
+function tailOf({ path }: LibraryLocation, count = 1): string {
+  const separator = path.includes('\\') ? '\\' : '/'
+  return path.split(separator).filter(Boolean).slice(-count).join(separator) || path
+}
+
+/** The library's locations, Koharu's own first. */
+function useLibraryLocations(): Location[] {
+  const locations = useLocations().data ?? []
+  const lists = useProjects(locations.map(({ name }) => name))
+  return locations.map((location, index) => {
+    const list = lists[index]
+    const others = locations.filter((other) => other !== location)
+    let parts = 1
+    while (
+      tailOf(location, parts) !== tailOf(location, parts + 1) &&
+      others.some((other) => tailOf(other, parts) === tailOf(location, parts))
+    ) {
+      parts += 1
+    }
+    return {
+      ...location,
+      label: tailOf(location, parts),
+      entries: list.isError ? [] : (list.data ?? []),
+      reading: list.isFetching,
+      error: list.isError ? errorMessage(list.error) : null,
+    }
+  })
+}
 
 export function StartView() {
   const { t } = useTranslation()
@@ -82,14 +137,20 @@ export function StartView() {
   const galleryOpen = useKoharuStore((state) => state.galleryOpen)
   const setGalleryOpen = useKoharuStore((state) => state.setGalleryOpen)
   const setReading = useKoharuStore((state) => state.setReading)
-  const list = useProjects()
-  const entries = list.data ?? []
+  const locations = useLibraryLocations()
+  const several = locations.length > 1
+  const entries = locations.flatMap((location) => location.entries)
   const folders = new Set(
     entries.filter((entry) => entry.kind === 'folder').map(({ name }) => name),
   )
-  // One removed outside Koharu leaves the nearest folder that's still there.
+  // One removed outside Koharu leaves the nearest folder that's still there, and Koharu's own is
+  // the top while it's the only location.
   let folder = useLibrary((state) => state.folder)
-  while (folder !== '' && !folders.has(folder)) folder = folderOf(folder)
+  while (folder && folder !== locationOf(folder) && !folders.has(folder)) folder = folderOf(folder)
+  const location = locations.find(({ name }) => folder !== null && name === locationOf(folder))
+  if (!location || !several) folder = several ? null : (folder ?? '')
+  // Where a new project goes with no folder shown to put it in.
+  const into = folder ?? locations.find((location) => location.default)?.name ?? ''
   const [query, setQuery] = useState('')
   const [chosenTags, setChosenTags] = useState<string[]>([])
   const tags = [...new Set(entries.flatMap((entry) => entry.tags))].sort((left, right) =>
@@ -107,13 +168,13 @@ export function StartView() {
   )
   const [name, setName] = useState('')
   const [asked, setAsked] = useState<Asked | null>(null)
-  const enter = (next: string) => {
+  const enter = (next: string | null) => {
     useLibrary.setState({ folder: next })
     setQuery('')
     setChosenTags([])
   }
   const creation = useMutation({
-    mutationFn: (title: string) => commands.create(folder, title),
+    mutationFn: (title: string) => commands.create(into, title),
     onMutate: () => setReading(false),
     onSuccess: async () => {
       await refresh(projectKey, pageKey)
@@ -126,22 +187,23 @@ export function StartView() {
     onSuccess: () => refresh(projectKey, pageKey),
   })
   const folderCreation = useMutation({
-    mutationFn: (title: string) => commands.createFolder(folder, title),
+    mutationFn: (title: string) => commands.createFolder(into, title),
     onSuccess: async () => {
-      await refresh(projectsKey)
+      await refresh(projectsKey(locationOf(into)))
       setAsked(null)
     },
   })
   const move = useMutation({
     mutationFn: (to: { entry: LibraryEntry; folder: string; title: string }) =>
       commands.moveEntry(to.entry.kind, to.entry.name, to.folder, to.title),
-    onSuccess: async (moved, { entry: { kind, name: from } }) => {
-      useGallery.getState().move(kind, from, moved)
-      if (kind === 'folder' && (folder === from || isWithin(folder, from))) {
-        useLibrary.setState({ folder: moved + folder.slice(from.length) })
+    onSuccess: async ({ name: to, kept }, { entry: { kind, name: from } }) => {
+      useGallery.getState().move(kind, from, to)
+      if (kind === 'folder' && folder !== null && (folder === from || isWithin(folder, from))) {
+        useLibrary.setState({ folder: to + folder.slice(from.length) })
       }
-      await refresh(projectsKey)
+      await refresh(projectsKey(locationOf(from)), projectsKey(locationOf(to)))
       setAsked(null)
+      if (kept !== null) showError(t('start.movedPartly'), kept)
     },
   })
   const tagging = useMutation({
@@ -150,24 +212,47 @@ export function StartView() {
     mutationFn: ({ entry, given }: { entry: LibraryEntry; given: string[] }) =>
       commands.tagEntry(entry.kind, entry.name, given),
     onError: () => setAsked(null),
-    onSettled: () => refresh(projectsKey),
+    onSettled: (_answer, _error, { entry }) => refresh(projectsKey(locationOf(entry.name))),
   })
   const deletion = useMutation({
     mutationFn: (entry: LibraryEntry) => commands.deleteEntry(entry.kind, entry.name),
     // A folder that stays, for a file Koharu didn't make, has lost its projects all the same.
-    onSettled: async () => {
-      await refresh(projectsKey)
+    onSettled: async (_answer, _error, entry) => {
+      await refresh(projectsKey(locationOf(entry.name)))
       setAsked(null)
     },
   })
+  const addition = useMutation({
+    mutationFn: () => commands.addLocation(),
+    onSuccess: async (added) => {
+      if (added === null) return
+      await refresh(locationsKey)
+      enter(null)
+    },
+  })
+  const removal = useMutation({
+    mutationFn: ({ name }: LibraryLocation) => commands.removeLocation(name),
+    onSuccess: async () => {
+      await refresh(locationsKey)
+      setAsked(null)
+    },
+  })
+  const choice = useMutation({
+    mutationFn: ({ name }: LibraryLocation) => commands.setDefaultLocation(name),
+    onSuccess: () => refresh(locationsKey),
+  })
   const busy =
-    list.isFetching ||
     creation.isPending ||
     opening.isPending ||
     folderCreation.isPending ||
     move.isPending ||
     tagging.isPending ||
-    deletion.isPending
+    deletion.isPending ||
+    addition.isPending ||
+    removal.isPending ||
+    choice.isPending
+  // What's shown isn't all read yet.
+  const reading = (location ? [location] : locations).some((location) => location.reading)
 
   const [dragged, setDragged] = useState<LibraryEntry | null>(null)
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }))
@@ -306,8 +391,19 @@ export function StartView() {
                     {t('start.yourProjects')}
                   </h2>
                   <span className='rounded-full bg-muted px-2 py-0.5 text-[9px] text-muted-foreground tabular-nums'>
-                    {countIn(entries, folder)}
+                    {folder === null
+                      ? entries.filter(({ kind }) => kind === 'project').length
+                      : countIn(entries, folder)}
                   </span>
+                  {move.isPending && (
+                    <span
+                      role='status'
+                      className='flex min-w-0 items-center gap-1.5 text-[10px] text-muted-foreground'
+                    >
+                      <LoaderCircle className='size-3 shrink-0 animate-spin' />
+                      <span className='truncate'>{t('start.moving')}</span>
+                    </span>
+                  )}
                   <div className='ml-auto flex min-w-0 items-center gap-1.5'>
                     {tags.length > 0 && (
                       <TagFilter tags={tags} chosen={filterTags} onChoose={setChosenTags} />
@@ -320,42 +416,59 @@ export function StartView() {
                         onChange={setQuery}
                       />
                     )}
-                    <Tooltip>
-                      <TooltipTrigger
-                        render={
-                          <Button
-                            type='button'
-                            variant='ghost'
-                            size='icon-sm'
-                            className='size-7 shrink-0 text-muted-foreground hover:text-foreground'
-                            aria-label={t('start.newFolder')}
-                            disabled={busy}
-                            onClick={() => setAsked({ action: 'newFolder' })}
-                          />
-                        }
-                      >
-                        <FolderPlus className='size-3.5' />
-                      </TooltipTrigger>
-                      <TooltipContent>{t('start.newFolder')}</TooltipContent>
-                    </Tooltip>
+                    {folder !== null && (
+                      <HeaderButton
+                        label={t('start.newFolder')}
+                        icon={FolderPlus}
+                        disabled={busy}
+                        onClick={() => setAsked({ action: 'newFolder' })}
+                      />
+                    )}
+                    {folder === (several ? null : '') && (
+                      <HeaderButton
+                        label={t('start.addLocation')}
+                        icon={HardDrive}
+                        disabled={busy}
+                        onClick={() => addition.mutate()}
+                      />
+                    )}
                   </div>
                 </header>
-                {folder !== '' && <Trail folder={folder} dragged={dragged} onEnter={enter} />}
+                {folder !== null && (several || folder !== '') && (
+                  <Trail
+                    folder={folder}
+                    location={several ? location : undefined}
+                    dragged={dragged}
+                    onEnter={enter}
+                  />
+                )}
 
                 {/* Outside the scroll area, whose content takes only its children's
                     height, so these fill the space under the header; a bottom padding
                     as tall as the header centres them on the whole panel. */}
-                {list.isFetching && entries.length === 0 ? (
+                {folder === null && !searching ? (
+                  <LocationList
+                    locations={locations}
+                    busy={busy}
+                    onOpen={({ name, error }) => {
+                      enter(name)
+                      // It may be back.
+                      if (error !== null) void refresh(projectsKey(name))
+                    }}
+                    onDefault={(location) => choice.mutate(location)}
+                    onRemove={(location) => setAsked({ action: 'removeLocation', location })}
+                  />
+                ) : (reading || locations.length === 0) && matches.length === 0 ? (
                   <p
                     className='grid flex-1 place-items-center pb-14 text-[11px] text-muted-foreground'
                     aria-busy
                   >
                     {t('start.loadingProjects')}
                   </p>
-                ) : list.isError ? (
+                ) : location && location.error !== null && !searching ? (
                   <Empty
                     title={t('start.listFailed')}
-                    description={errorMessage(list.error)}
+                    description={location.error}
                     className='break-words select-text'
                   />
                 ) : matches.length > 0 ? (
@@ -365,8 +478,9 @@ export function StartView() {
                     entries={matches}
                     all={entries}
                     located={searching}
+                    locations={several ? locations : []}
                     dragged={dragged}
-                    fetching={list.isFetching}
+                    fetching={reading}
                     busy={busy}
                     onOpen={(entry) => {
                       if (entry.kind === 'folder') enter(entry.name)
@@ -381,7 +495,7 @@ export function StartView() {
                   >
                     {t('start.noResults')}
                   </p>
-                ) : folder !== '' ? (
+                ) : several || folder !== '' ? (
                   <Empty
                     title={t('start.emptyFolderTitle')}
                     description={t('start.emptyFolderDescription')}
@@ -428,7 +542,11 @@ export function StartView() {
       {asked?.action === 'move' && (
         <MoveDialog
           entry={asked.entry}
-          folders={[...folders]}
+          folders={[
+            ...locations.filter(({ error }) => error === null).map(({ name }) => name),
+            ...folders,
+          ]}
+          labels={several ? new Map(locations.map(({ name, label }) => [name, label])) : null}
           busy={busy}
           onMove={(target) =>
             move.mutate({ entry: asked.entry, folder: target, title: titleOf(asked.entry.name) })
@@ -443,6 +561,27 @@ export function StartView() {
           onTag={(given) => tagging.mutate({ entry: asked.entry, given })}
           onClose={() => setAsked(null)}
         />
+      )}
+      {asked?.action === 'removeLocation' && (
+        <AlertDialog open onOpenChange={(open) => !open && !busy && setAsked(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t('start.removeLocationTitle')}</AlertDialogTitle>
+              <AlertDialogDescription className='min-w-0 [overflow-wrap:anywhere]'>
+                {t('start.removeLocationDescription', { path: asked.location.path })}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={busy}>{t('common.cancel')}</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={busy}
+                onClick={() => !busy && removal.mutate(asked.location)}
+              >
+                {t('start.removeLocation')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       )}
       {asked?.action === 'delete' && (
         <AlertDialog open onOpenChange={(open) => !open && !busy && setAsked(null)}>
@@ -490,6 +629,155 @@ export function StartView() {
 /** How many projects are in `folder`, however deep. */
 function countIn(entries: LibraryEntry[], folder: string): number {
   return entries.filter(({ kind, name }) => kind === 'project' && isWithin(name, folder)).length
+}
+
+/** A button of the list's header, which its tooltip names. */
+function HeaderButton({
+  label,
+  icon: Icon,
+  disabled,
+  onClick,
+}: {
+  label: string
+  icon: LucideIcon
+  disabled: boolean
+  onClick: () => void
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            type='button'
+            variant='ghost'
+            size='icon-sm'
+            className='size-7 shrink-0 text-muted-foreground hover:text-foreground'
+            aria-label={label}
+            disabled={disabled}
+            onClick={onClick}
+          />
+        }
+      >
+        <Icon className='size-3.5' />
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  )
+}
+
+/** The projects folders, each opening on a click, with its path, and why when it can't be read. */
+function LocationList({
+  locations,
+  busy,
+  onOpen,
+  onDefault,
+  onRemove,
+}: {
+  locations: Location[]
+  busy: boolean
+  onOpen: (location: Location) => void
+  onDefault: (location: Location) => void
+  onRemove: (location: Location) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <ScrollArea className='min-h-0 flex-1' viewportClassName='px-2'>
+      <ul aria-label={t('start.locations')} className='grid gap-0.5 py-2'>
+        {locations.map((location) => (
+          <li
+            key={location.name}
+            className='group flex min-w-0 items-center rounded-lg hover:bg-foreground/[0.045]'
+          >
+            <button
+              type='button'
+              className='flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
+              onClick={() => onOpen(location)}
+            >
+              <span
+                className={cn(
+                  'grid size-8 shrink-0 place-items-center rounded-lg',
+                  location.error === null
+                    ? 'bg-accent text-accent-foreground'
+                    : 'bg-destructive/10 text-destructive',
+                )}
+              >
+                {location.error === null ? (
+                  <HardDrive className='size-4' />
+                ) : (
+                  <TriangleAlert className='size-4' />
+                )}
+              </span>
+              <span className='min-w-0 flex-1'>
+                <span className='flex items-center gap-1.5'>
+                  <span className='truncate text-[11px] font-medium'>{tailOf(location)}</span>
+                  {location.default && (
+                    <Badge
+                      variant='secondary'
+                      className='h-4.5 shrink-0 px-1.5 text-[9px] font-normal'
+                    >
+                      {t('start.defaultLocation')}
+                    </Badge>
+                  )}
+                </span>
+                <span
+                  className='mt-0.5 block truncate text-[9px] text-muted-foreground'
+                  title={location.path}
+                >
+                  {location.path}
+                </span>
+                {location.error !== null && (
+                  <span className='mt-0.5 line-clamp-2 text-[9px] [overflow-wrap:anywhere] text-destructive'>
+                    {t('start.unavailable', { reason: location.error })}
+                  </span>
+                )}
+              </span>
+              {location.error === null && (
+                <span className='shrink-0 text-[9px] text-muted-foreground tabular-nums'>
+                  {location.reading && location.entries.length === 0
+                    ? t('common.loading')
+                    : t('start.folderProjects', {
+                        count: countIn(location.entries, location.name),
+                      })}
+                </span>
+              )}
+            </button>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    type='button'
+                    size='icon-sm'
+                    variant='ghost'
+                    className={cn(
+                      'mr-2 size-7 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 aria-expanded:opacity-100',
+                      // Nothing can be done to Koharu's own while it's the default.
+                      location.name === '' && location.default && 'invisible',
+                    )}
+                    aria-label={t('navigator.actionsFor', { page: location.path })}
+                    disabled={busy}
+                  />
+                }
+              >
+                <MoreHorizontal className='size-3.5' />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align='end' className='w-auto min-w-32'>
+                {!location.default && (
+                  <DropdownMenuItem onClick={() => onDefault(location)}>
+                    {t('start.setDefaultLocation')}
+                  </DropdownMenuItem>
+                )}
+                {location.name !== '' && (
+                  <DropdownMenuItem onClick={() => onRemove(location)}>
+                    {t('start.removeLocation')}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </li>
+        ))}
+      </ul>
+    </ScrollArea>
+  )
 }
 
 function Empty({
@@ -563,39 +851,48 @@ function TagFilter({
   )
 }
 
-/** The way to the folder shown, whose steps open on a click and take a dropped row. */
+/** The way to the folder shown, whose steps open on a click and take a dropped row. It starts at
+ * the locations when there are several, whose `location` is the folder's. */
 function Trail({
   folder,
+  location,
   dragged,
   onEnter,
 }: {
   folder: string
+  location: Location | undefined
   dragged: LibraryEntry | null
-  onEnter: (folder: string) => void
+  onEnter: (folder: string | null) => void
 }) {
   const { t } = useTranslation()
-  const parts = folder.split('/')
+  const steps: { folder: string | null; label: string; title?: string }[] = []
+  for (let at = folder; at !== locationOf(at); at = folderOf(at)) {
+    steps.unshift({ folder: at, label: titleOf(at) })
+  }
+  if (location) {
+    steps.unshift({ folder: location.name, label: location.label, title: location.path })
+  }
+  steps.unshift({ folder: location ? null : '', label: t('start.projectList') })
   return (
     <Breadcrumb
       aria-label={t('start.trail')}
       className='flex h-9 shrink-0 items-center border-b border-border/70 px-4'
     >
       <BreadcrumbList className='min-w-0 flex-nowrap gap-0.5 text-[11px]'>
-        <Step folder='' label={t('start.projectList')} dragged={dragged} onEnter={onEnter} />
-        {parts.map((part, index) => (
-          <Fragment key={index}>
-            <BreadcrumbSeparator className='shrink-0 rtl:-scale-x-100 [&>svg]:size-3' />
-            {index < parts.length - 1 ? (
-              <Step
-                folder={parts.slice(0, index + 1).join('/')}
-                label={part}
-                dragged={dragged}
-                onEnter={onEnter}
-              />
+        {steps.map((step, index) => (
+          <Fragment key={step.folder}>
+            {index > 0 && (
+              <BreadcrumbSeparator className='shrink-0 rtl:-scale-x-100 [&>svg]:size-3' />
+            )}
+            {index < steps.length - 1 ? (
+              <Step {...step} dragged={dragged} onEnter={onEnter} />
             ) : (
               <BreadcrumbItem className='min-w-0'>
-                <BreadcrumbPage className='truncate px-1 font-medium' title={part}>
-                  {part}
+                <BreadcrumbPage
+                  className='truncate px-1 font-medium'
+                  title={step.title ?? step.label}
+                >
+                  {step.label}
                 </BreadcrumbPage>
               </BreadcrumbItem>
             )}
@@ -609,24 +906,35 @@ function Trail({
 function Step({
   folder,
   label,
+  title = label,
   dragged,
   onEnter,
 }: {
-  folder: string
+  folder: string | null
   label: string
+  title?: string
   dragged: LibraryEntry | null
-  onEnter: (folder: string) => void
+  onEnter: (folder: string | null) => void
 }) {
-  const { setNodeRef, isOver } = useDroppable({ id: `step:${folder}`, data: { folder } })
+  const { setNodeRef, isOver } = useDroppable({
+    id: `step:${folder}`,
+    data: { folder },
+    // The locations are no folder.
+    disabled: folder === null,
+  })
   return (
     <BreadcrumbItem ref={setNodeRef} className='min-w-0'>
       <BreadcrumbLink
         render={<button type='button' />}
         className={cn(
           'truncate rounded-sm px-1 py-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring',
-          isOver && dragged && canMove(dragged, folder) && 'bg-accent text-accent-foreground',
+          isOver &&
+            dragged &&
+            folder !== null &&
+            canMove(dragged, folder) &&
+            'bg-accent text-accent-foreground',
         )}
-        title={label}
+        title={title}
         onClick={() => onEnter(folder)}
       >
         {label}
@@ -643,6 +951,7 @@ function EntryList({
   entries,
   all,
   located,
+  locations,
   dragged,
   fetching,
   busy,
@@ -654,6 +963,8 @@ function EntryList({
   all: LibraryEntry[]
   /** Whether each row says where it is, as they aren't all in one folder. */
   located: boolean
+  /** The locations a row's own is named among, when there are several. */
+  locations: Location[]
   dragged: LibraryEntry | null
   fetching: boolean
   busy: boolean
@@ -696,9 +1007,15 @@ function EntryList({
             <EntryRow
               key={row.key}
               entry={entry}
+              location={
+                located ? locations.find(({ name }) => name === locationOf(entry.name)) : undefined
+              }
               detail={
                 located
-                  ? folderOf(entry.name).replaceAll('/', ' / ') || t('start.projectList')
+                  ? folderOf(entry.name)
+                      .slice(locationOf(entry.name).length)
+                      .replaceAll('/', ' / ') ||
+                    (locations.length > 0 ? '' : t('start.projectList'))
                   : entry.kind === 'folder'
                     ? t('start.folderProjects', { count: countIn(all, entry.name) })
                     : t('start.projectKind')
@@ -726,6 +1043,7 @@ const shownTags = 3
  * a step of the trail, moves it there. */
 function EntryRow({
   entry,
+  location,
   detail,
   size,
   index,
@@ -737,6 +1055,8 @@ function EntryRow({
   onAsk,
 }: {
   entry: LibraryEntry
+  /** The location it's in, when the row says which. */
+  location: Location | undefined
   detail: string
   size: number
   index: number
@@ -799,7 +1119,17 @@ function EntryRow({
           <span className='block truncate text-[11px] font-medium' title={title}>
             {title}
           </span>
-          <span className='mt-0.5 block truncate text-[9px] text-muted-foreground'>{detail}</span>
+          <span className='mt-0.5 flex text-[9px] text-muted-foreground'>
+            {location !== undefined && (
+              <span className='truncate' title={location.path}>
+                {location.label}
+              </span>
+            )}
+            {/* The folder keeps its place beside a long path. */}
+            <span className={cn('truncate', location !== undefined && 'max-w-1/2 shrink-0')}>
+              {location !== undefined && detail !== '' ? `\u00a0/ ${detail}` : detail}
+            </span>
+          </span>
         </span>
         {entry.tags.length > 0 && (
           <span className='flex max-w-[45%] shrink-0 items-center gap-1'>

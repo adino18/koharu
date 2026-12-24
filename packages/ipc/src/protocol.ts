@@ -746,6 +746,15 @@ export type LibraryEntry = {
   tags: string[]
 }
 
+/**  A projects folder, as the start view lists it. */
+export type LibraryLocation = {
+  /**  What everything in it goes under. */
+  name: string
+  path: string
+  /**  Whether new projects go to it. */
+  default: boolean
+}
+
 /**  One page of a search or a catalog. */
 export type Listing = {
   series: SeriesLink[]
@@ -804,6 +813,13 @@ export type Model = {
   images: boolean
   /**  Whether it calls tools, as the agent needs. */
   tools: boolean
+}
+
+/**  Where a move put something. */
+export type Moved = {
+  name: string
+  /**  What a move to another drive left behind, and why. */
+  kept: string | null
 }
 
 /**  What `add_layer` takes, with every default a new layer gets. */
@@ -1633,19 +1649,35 @@ export type Wand = {
 }
 
 export const commands = {
-  /** Every project, and every folder they're filed in. */
-  listProjects: () =>
-    runner('list_projects', (options) => invoke<LibraryEntry[]>('list_projects', {}, options)),
-  /** Creates a project in `folder`, or at the root when that's empty, and opens it. */
+  /** The projects folders, Koharu's own first, whether or not they're there now. */
+  listLocations: () =>
+    runner('list_locations', (options) => invoke<LibraryLocation[]>('list_locations', {}, options)),
+  /** Asks for a folder and adds it to the library, and answers its name, or none when the user canceled. */
+  addLocation: () =>
+    runner('add_location', (options) => invoke<string | null>('add_location', {}, options)),
+  /** Forgets an added projects folder, whose files stay. */
+  removeLocation: (name: string) =>
+    runner('remove_location', (options) => invoke<null>('remove_location', { name }, options)),
+  /** Sends the projects made with no folder chosen to this projects folder. */
+  setDefaultLocation: (name: string) =>
+    runner('set_default_location', (options) =>
+      invoke<null>('set_default_location', { name }, options),
+    ),
+  /** Every project in a projects folder, and every folder they're filed in. */
+  listProjects: (location: string) =>
+    runner('list_projects', (options) =>
+      invoke<LibraryEntry[]>('list_projects', { location }, options),
+    ),
+  /** Creates a project in `folder`, which can be a location, and opens it. */
   create: (folder: string, title: string) =>
     runner('create', (options) => invoke<null>('create', { folder, title }, options)),
   createFolder: (folder: string, title: string) =>
     runner('create_folder', (options) => invoke<null>('create_folder', { folder, title }, options)),
   open: (name: string) => runner('open', (options) => invoke<null>('open', { name }, options)),
-  /** Moves a project or folder into `folder`, or to the root when that's empty, as `title`, and answers its new name. The open project closes first if it's the one, or in the folder. */
+  /** Moves a project or folder into `folder`, which can be a location, as `title`. The open project closes first if it's the one, or in the folder. */
   moveEntry: (kind: EntryKind, name: string, folder: string, title: string) =>
     runner('move_entry', (options) =>
-      invoke<string>('move_entry', { kind, name, folder, title }, options),
+      invoke<Moved>('move_entry', { kind, name, folder, title }, options),
     ),
   /** Deletes a project, or a folder with the projects in it. The open project closes first if it's among them. */
   deleteEntry: (kind: EntryKind, name: string) =>

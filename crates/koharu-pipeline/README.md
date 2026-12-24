@@ -239,7 +239,8 @@ more of it [Photoshop combine variations].
 ## 4. Translation
 
 Translation is a turn per page in page order, and translating blocks is a turn
-of their page. Each turn goes after a history of the project's earlier pages as
+of their page. `translator.pages` lets a turn take a few pages in a row instead.
+Each turn goes after a history of the project's earlier pages as
 they are now: each page's texts that have a translation into the target, typed
 or the model's, and those translations as its answer. A name the user fixes is
 what the model reads from the next page on, and reopening the project, or
@@ -248,6 +249,13 @@ changing the model or the instructions, loses nothing.
 - **A page** is its unlocked texts as a JSON object keyed by reading order, and
   the answer must keep the keys and leave no text blank. One still without such
   an answer after it's asked again fails.
+- **A turn of several pages** is their texts numbered on as one object, and
+  each page is written as its own undo step. The turn waits until every page of
+  it is read, and doesn't reach over a page with blocks that the run leaves
+  out, whose texts the later pages' history would hold. It sends the history
+  once where its pages would each send it. Without an answer it isn't asked
+  again: which page was at fault isn't known, so each gets a turn of its own,
+  and only those that still get none fail.
 - **A page that got no answer** is asked again by why:
 
   | Why | Asked again |
@@ -298,7 +306,8 @@ changing the model or the instructions, loses nothing.
   and one writing its result.
 - **Order.** A run is a graph of its pages' stages: detection before a page's
   other stages, recognition before its translation, and each page's translation
-  before the next page's. Runs on blocks or an area go first, then runs on
+  before the next page's, or the next turn's pages', which are ready together.
+  Runs on blocks or an area go first, then runs on
   pages in the order they came, so an interactive run goes ahead at its next
   model call. Recognition takes up to eight pages waiting for the same model at
   once; PaddleOCR-VL, which takes longest, reads them one by one and writes each
@@ -313,8 +322,8 @@ changing the model or the instructions, loses nothing.
 ## 6. Settings
 
 The section fails to parse when a threshold isn't between 0 and 1, the dilation
-isn't a whole number of pixels up to 255, or the target is a language CLDR
-doesn't name in English.
+isn't a whole number of pixels up to 255, the target is a language CLDR doesn't
+name in English, or a turn's pages aren't 1 to 20.
 
 | Key | Default |
 |---|---|
@@ -332,6 +341,7 @@ doesn't name in English.
 | `translator.instructions` | none |
 | `translator.vision` | `false` |
 | `translator.reasoning` | the model's own, or `off` or an effort level, one word |
+| `translator.pages` | 1 page to a turn |
 
 Manga OCR AR is CC BY-NC-SA 4.0, so a user who picks it is held to
 non-commercial use. Ideogram 4.6 dev is under Ideogram's Non-Commercial Model

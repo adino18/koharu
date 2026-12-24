@@ -586,6 +586,8 @@
       "translator": {
         "instructions": "额外指示",
         "instructionsDescription": "可以勿填，用啥个语言、啥个格式写侪可以，比方讲名字哪能写、语气哪能。Koharu 会照原样接勒自家个系统提示词后头。",
+        "pages": "每趟请求个页数",
+        "pagesDescription": "一趟请求翻译几页。页数越多，请求越少；假使一趟失败，搿几页就一页一页翻译。",
         "reasoning": "推理",
         "reasoningDescription": "翻译个辰光用模型推理。",
         "targetLanguageDescription": "选译文要用个目标语言。",

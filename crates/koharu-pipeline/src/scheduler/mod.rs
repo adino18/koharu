@@ -190,6 +190,10 @@ impl Scheduler {
             Err(error) => {
                 let reason = format!("{} failed: {error:#}", task.stage);
                 match error.is::<Failed>() {
+                    true if task.stage == Stage::Translate && task.jobs.len() > 1 => {
+                        tracing::info!(reason, "translating the turn's pages one by one");
+                        self.part(&task);
+                    }
                     true => self.leave(&task, Some(&reason)),
                     false => self.fail(&task, &reason),
                 }
@@ -227,6 +231,22 @@ impl Scheduler {
                 });
             } else {
                 self.runs.push(run);
+            }
+        }
+    }
+
+    /// `task`'s jobs, translations that one turn asked for and got no answer
+    /// to, are ready again, each for a turn of its own: which page was at fault
+    /// isn't known, and the others needn't fail with it.
+    fn part(&mut self, task: &Running) {
+        for run in &mut self.runs {
+            for &(id, job) in &task.jobs {
+                if id == run.id
+                    && let Some(job) = run.graph.node_weight_mut(job)
+                {
+                    job.running = false;
+                    job.alone = true;
+                }
             }
         }
     }
@@ -300,6 +320,21 @@ impl Scheduler {
             .collect()
     }
 
+    /// The jobs `first`'s task takes: for a translation those of its turn, the
+    /// ones of its run that are ready, in page order.
+    fn turn(&self, first: Candidate, ready: &[Candidate]) -> Vec<Candidate> {
+        if first.stage != Stage::Translate || self.runs[first.run].graph[first.job].alone {
+            return vec![first];
+        }
+        let mut turn: Vec<Candidate> = ready
+            .iter()
+            .filter(|it| it.run == first.run && it.stage == Stage::Translate)
+            .copied()
+            .collect();
+        turn.sort_by_key(|it| it.priority);
+        turn
+    }
+
     fn admit(&mut self) {
         loop {
             let ready = self.ready();
@@ -313,7 +348,7 @@ impl Scheduler {
                 })
                 .min_by_key(|candidate| candidate.priority);
             if let Some(&hosted) = hosted {
-                self.start(vec![hosted], None);
+                self.start(self.turn(hosted, &ready), None);
                 continue;
             }
             let Some(&first) = ready.iter().min_by_key(|candidate| candidate.priority) else {
@@ -322,7 +357,7 @@ impl Scheduler {
             let Ok(permit) = Arc::clone(&self.ahead).try_acquire_owned() else {
                 return;
             };
-            let mut chosen = vec![first];
+            let mut chosen = self.turn(first, &ready);
             if first.stage == Stage::Recognize {
                 let model = stages::key(first.stage, &self.runs[first.run].config);
                 let mut others: Vec<Candidate> = ready

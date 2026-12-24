@@ -12,6 +12,12 @@ Each page's turn goes after the pages before it in the project: their texts that
 
 The pages before a page give it context, so translate a chapter from its first page. A page translated alone has the translated pages before it in view, and none after it.
 
+## Several pages at once
+
+**Pages per request** in **Settings** makes one turn of up to 20 pages in a row; it's 1 unless you change it. More pages take fewer requests, and the history goes once for all of them, so a long project takes fewer tokens and less waiting. The pages of a turn are read, by recognition, before any of them is translated, and their translations show together.
+
+A turn of several pages that gets no usable answer is translated again page by page, so only a page that fails by itself is left untranslated. The more pages a turn has, the more likely one of them breaks it, and the more a small model has to keep in order: start with a few, and use 1 with a small local model.
+
 ## What the model receives
 
 Koharu's system prompt is Index-Translate's instruction for structured data, in English, naming the target language by its English name:
@@ -20,7 +26,7 @@ Koharu's system prompt is Index-Translate's instruction for structured data, in 
 Translate the manga text in each message into English. Each message is a page's texts as a JSON object, numbered in reading order: translate only the values, and never alter the structure or the keys. Output only the translated JSON, without any explanation.
 ```
 
-Your **Additional instructions** follow it, as written, in any language. The prompt itself can't be changed, because the answer is read back by its JSON.
+Your **Additional instructions** follow it, as written, in any language. The prompt itself can't be changed, because the answer is read back by its JSON. With more than one page per request, it says each message may hold several pages in a row, and their texts are numbered on from page to page.
 
 Each page's turn is its unlocked texts in reading order, keyed by number:
 
@@ -41,7 +47,7 @@ A server you connect as **OpenAI-compatible** says its context window only in it
 
 ## When a page is asked again
 
-A page that gets no answer Koharu can use is asked again, by why:
+A page translated by itself that gets no answer Koharu can use is asked again, by why:
 
 | Why                                                                   | Asked again                                                                         |
 | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |

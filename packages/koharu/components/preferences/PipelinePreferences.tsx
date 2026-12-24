@@ -299,9 +299,12 @@ function TranslatorModel({
   )
 }
 
+/** The choices of how many pages a translation asks for at once, as the pipeline takes them. */
+const PAGES = Object.fromEntries(Array.from({ length: 20 }, (_, at) => [at + 1, String(at + 1)]))
+
 /** The translator's options under `[pipeline.translator]`, as rows of its section: whether the
- * model sees each page, how much it reasons, the target language, and the user's instructions,
- * which Koharu adds to its own fixed system prompt. */
+ * model sees each page, how much it reasons, how many pages it translates at once, the target
+ * language, and the user's instructions, which Koharu adds to its own fixed system prompt. */
 function TranslatorOptions({
   value,
   onChange,
@@ -339,6 +342,17 @@ function TranslatorOptions({
           onChange={(level) =>
             onChange({ ...value, reasoning: level === 'default' ? null : level })
           }
+        />
+      </PreferenceRow>
+      <PreferenceRow
+        title={t('settings.pipeline.translator.pages')}
+        description={t('settings.pipeline.translator.pagesDescription')}
+      >
+        <Choice
+          value={String(value.pages ?? 1)}
+          choices={PAGES}
+          label={t('settings.pipeline.translator.pages')}
+          onChange={(pages) => onChange({ ...value, pages: Number(pages) })}
         />
       </PreferenceRow>
       <PreferenceRow

@@ -110,6 +110,9 @@ context_window = 32768
   `off`，或推理等级：`minimal`、`low`、`medium`、`high`、`xhigh` 或
   `max`。省略时使用模型自己的设置。
 </ResponseField>
+<ResponseField name='pages' type='integer' default='1'>
+  一次请求翻译多少页，从 1 到 20。参见[翻译](/zh/how-it-works/translation#一次翻译多页)。
+</ResponseField>
 
 ### `[providers.<provider>]`
 

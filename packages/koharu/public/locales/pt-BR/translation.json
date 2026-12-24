@@ -586,6 +586,8 @@
       "translator": {
         "instructions": "Instruções adicionais",
         "instructionsDescription": "Opcionais, em qualquer idioma e formato, como a grafia de um nome ou o tom. O Koharu as acrescenta como estão após o próprio prompt de sistema.",
+        "pages": "Páginas por solicitação",
+        "pagesDescription": "Quantas páginas traduzir em uma solicitação. Mais páginas exigem menos solicitações; se uma falhar, suas páginas são traduzidas uma a uma.",
         "reasoning": "Raciocínio",
         "reasoningDescription": "Usa o raciocínio do modelo durante a tradução.",
         "targetLanguageDescription": "Escolha o idioma para o qual o texto será traduzido.",

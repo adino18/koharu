@@ -586,6 +586,8 @@
       "translator": {
         "instructions": "附加指示",
         "instructionsDescription": "選填，可使用任何語言和形式，例如名字的寫法或語氣。Koharu 會依原樣把它們附加在自己的系統提示詞之後。",
+        "pages": "每次請求的頁數",
+        "pagesDescription": "一次請求翻譯多少頁。頁數越多，請求越少；如果某次請求失敗，其中的頁面會逐頁翻譯。",
         "reasoning": "推理",
         "reasoningDescription": "翻譯時使用模型推理。",
         "targetLanguageDescription": "選擇文字要翻譯成的語言。",

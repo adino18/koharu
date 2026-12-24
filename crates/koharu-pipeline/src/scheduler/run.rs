@@ -1,8 +1,9 @@
 //! A run: what it works on, and its graph of jobs, a page's stage each, with
 //! an edge for what each needs: detection before the page's other stages,
 //! recognition before translation, and each page's translation before the
-//! next page's. A job is ready when nothing points at it, and a finished job
-//! leaves the graph.
+//! next page's. Pages translated in one turn wait for what all of them need, so
+//! their translations are ready together. A job is ready when nothing points at
+//! it, and a finished job leaves the graph.
 
 use std::{
     collections::{BTreeMap, BTreeSet},
@@ -37,6 +38,9 @@ pub(super) struct Job {
     pub(super) stage: Stage,
     pub(super) blocks: Option<Arc<[LayerId]>>,
     pub(super) running: bool,
+    /// Whether its translation is asked for alone, as the turn it shared got
+    /// no answer.
+    pub(super) alone: bool,
 }
 
 /// What a run works on: its pages in order, each with the blocks it's
@@ -148,7 +152,8 @@ impl Run {
         stages: &BTreeSet<Stage>,
     ) -> Self {
         let mut graph = StableDiGraph::new();
-        let mut translated = None;
+        // Each page's translation, and what it needs.
+        let mut translations = BTreeMap::<PageId, (NodeIndex, Vec<NodeIndex>)>::new();
         for (index, (page, blocks)) in plan.pages.into_iter().enumerate() {
             let jobs: BTreeMap<Stage, NodeIndex> = stages
                 .iter()
@@ -159,23 +164,35 @@ impl Run {
                         stage,
                         blocks: blocks.clone(),
                         running: false,
+                        alone: false,
                     };
                     (stage, graph.add_node(job))
                 })
                 .collect();
             if let Some(&detect) = jobs.get(&Stage::Detect) {
-                for (_, &job) in jobs.range(Stage::Recognize..) {
+                for (_, &job) in jobs.range(Stage::Recognize..Stage::Translate) {
                     graph.add_edge(detect, job, ());
                 }
             }
             if let Some(&translate) = jobs.get(&Stage::Translate) {
-                if let Some(&recognize) = jobs.get(&Stage::Recognize) {
-                    graph.add_edge(recognize, translate, ());
-                }
-                if let Some(before) = translated.replace(translate) {
-                    graph.add_edge(before, translate, ());
+                let needs = [Stage::Detect, Stage::Recognize]
+                    .iter()
+                    .filter_map(|stage| jobs.get(stage).copied())
+                    .collect();
+                translations.insert(page, (translate, needs));
+            }
+        }
+        let most = config.translator.pages.into();
+        let mut before = Vec::new();
+        for turn in turns(&session.lock().project(), &translations, most) {
+            let (turn, needs): (Vec<_>, Vec<_>) = turn.into_iter().unzip();
+            before.extend(needs.into_iter().flatten());
+            for &need in &before {
+                for &translate in &turn {
+                    graph.add_edge(need, translate, ());
                 }
             }
+            before = turn;
         }
         Self {
             id,
@@ -189,6 +206,32 @@ impl Run {
             _awake: keep_awake(),
         }
     }
+}
+
+/// `translations` by the turn that asks for them, in page order, `most` pages
+/// to a turn. A page with blocks that the run doesn't translate parts the pages
+/// around it, as the later one's history holds it.
+fn turns<T: Clone>(
+    project: &Project,
+    translations: &BTreeMap<PageId, T>,
+    most: usize,
+) -> Vec<Vec<T>> {
+    let mut turns = Vec::<Vec<T>>::new();
+    let mut parted = true;
+    for page in project.pages() {
+        let Some(translation) = translations.get(&page.id) else {
+            parted |= project
+                .blocks(page.id)
+                .is_ok_and(|blocks| !blocks.is_empty());
+            continue;
+        };
+        match turns.last_mut() {
+            Some(turn) if !parted && turn.len() < most => turn.push(translation.clone()),
+            _ => turns.push(vec![translation.clone()]),
+        }
+        parted = false;
+    }
+    turns
 }
 
 #[cfg(test)]
@@ -306,6 +349,54 @@ mod tests {
         assert_eq!(ready(&run), [(0, Stage::Translate)]);
         finish(&mut run, 0, Stage::Translate);
         assert_eq!(ready(&run), [(1, Stage::Translate)]);
+        Ok(())
+    }
+
+    /// The pages one turn asks for wait for each other's text and are ready
+    /// together, and the next turn waits for all of them. A page with blocks
+    /// the run leaves out parts a turn; one without doesn't.
+    #[test]
+    fn a_turns_pages_are_translated_together() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let mut session =
+            Session::create(dir.path().join("test.khr"), koharu_scene::Meta::default())?;
+        let mut ops = Vec::new();
+        for page in 0..7 {
+            let id = format!("$p{page}");
+            ops.push(json!({"op": "add_page", "id": id, "index": page,
+                "size": {"width": 100, "height": 100}}));
+            if page != 3 {
+                ops.push(json!({"op": "add_layer", "page": id, "index": 0,
+                    "layer": {"kind": "block", "source": {}}}));
+            }
+        }
+        session.apply(Edit {
+            label: "test".to_owned(),
+            ops: serde_json::from_value(ops.into())?,
+        })?;
+        let project = session.project();
+        let on: Vec<PageId> = project.pages().map(|page| page.id).collect();
+        let chosen = Target::Pages(vec![on[0], on[1], on[2], on[4], on[6]]);
+        let stages = stages(&[Stage::Recognize, Stage::Translate]);
+        let plan = Plan::new(&project, &chosen, &stages)?;
+        let mut config = PipelineConfig::default();
+        config.translator.pages = 2;
+        let project = session.id();
+        let session = Arc::new(Mutex::new(session));
+        let mut run = Run::new(RunId(0), session, project, config, plan, &stages);
+        for index in [4, 3, 2, 1] {
+            finish(&mut run, index, Stage::Recognize);
+        }
+        assert_eq!(ready(&run), [(0, Stage::Recognize)]);
+        finish(&mut run, 0, Stage::Recognize);
+        for turn in [&[0, 1][..], &[2, 3], &[4]] {
+            let pages: Vec<_> = turn.iter().map(|&page| (page, Stage::Translate)).collect();
+            assert_eq!(ready(&run), pages);
+            for &page in turn {
+                finish(&mut run, page, Stage::Translate);
+            }
+        }
+        assert_eq!(run.graph.node_count(), 0);
         Ok(())
     }
 }

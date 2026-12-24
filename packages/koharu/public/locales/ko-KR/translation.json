@@ -586,6 +586,8 @@
       "translator": {
         "instructions": "추가 지시",
         "instructionsDescription": "선택 사항이며 어떤 언어와 형식으로든 쓸 수 있습니다(이름 표기나 말투 등). Koharu는 자체 시스템 프롬프트 뒤에 쓴 그대로 덧붙입니다.",
+        "pages": "요청당 페이지 수",
+        "pagesDescription": "한 번의 요청으로 번역할 페이지 수입니다. 많을수록 요청이 줄어들며, 요청이 실패하면 그 페이지를 한 페이지씩 번역합니다.",
         "reasoning": "추론",
         "reasoningDescription": "번역할 때 모델 추론을 사용합니다.",
         "targetLanguageDescription": "텍스트를 번역할 언어를 선택합니다.",

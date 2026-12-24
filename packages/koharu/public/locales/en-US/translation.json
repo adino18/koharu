@@ -586,6 +586,8 @@
       "translator": {
         "instructions": "Additional instructions",
         "instructionsDescription": "Optional, in any language and form, such as a name's spelling or the tone. Koharu adds them, as written, after its own system prompt.",
+        "pages": "Pages per request",
+        "pagesDescription": "How many pages to translate in one request. More take fewer requests; if one fails, its pages are translated one by one.",
         "reasoning": "Reasoning",
         "reasoningDescription": "Use model reasoning during translation.",
         "targetLanguageDescription": "Choose the language to translate text into.",

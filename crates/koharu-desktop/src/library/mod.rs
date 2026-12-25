@@ -15,8 +15,9 @@ use std::{
 
 use anyhow::{Context as _, Result, ensure};
 use koharu_config::Section;
+use koharu_pipeline::{Glossary, Term};
 use koharu_renderer::RendererConfig;
-use koharu_scene::{Hash, Meta, Session};
+use koharu_scene::{Hash, Meta, Project, Session};
 use parking_lot::{Mutex, RwLock};
 use serde::{Deserialize, Serialize};
 use specta::Type;
@@ -213,6 +214,11 @@ impl Library {
         Session::open(long(path)?, preferred()?).map_err(|error| explain(error, path))
     }
 
+    /// What the project file at `path` holds, without opening it.
+    pub fn read(&self, path: &Path) -> Result<Project> {
+        Session::read(long(path)?).map_err(|error| explain(error, path))
+    }
+
     /// The project `title`, wherever the user filed it: in the location new
     /// projects go to, or else in the first that has it. One that can't be
     /// read has none.
@@ -293,6 +299,55 @@ impl Library {
         location.set_tags(kind, name, given)
     }
 
+    /// The glossary kept in `folder` itself, empty when it has none.
+    pub fn glossary(&self, folder: &str) -> Result<Glossary> {
+        let (_, location, folder) = self.at(folder)?;
+        location.glossary(folder)
+    }
+
+    /// Keeps `glossary` in `folder` in place of the one it has.
+    pub fn set_glossary(&self, folder: &str, glossary: &Glossary) -> Result<()> {
+        let (_, location, folder) = self.at(folder)?;
+        location.set_glossary(folder, glossary)
+    }
+
+    /// What the project `name` is translated with: the glossaries of every
+    /// folder around it as one, a term as the nearest that gives it writes it,
+    /// and the notes one after another, the outermost first.
+    pub fn glossary_of(&self, name: &str) -> Result<Glossary> {
+        let mut whole = Glossary::default();
+        let mut notes = Vec::new();
+        for folder in around(name) {
+            let mut near = self.glossary(folder)?;
+            near.terms.retain(|term| !term.target.is_empty());
+            let given = |term: &Term| near.terms.iter().any(|near| near.source == term.source);
+            whole.terms.retain(|term| !given(term));
+            whole.terms.append(&mut near.terms);
+            notes.extend(Some(near.notes).filter(|notes| !notes.is_empty()));
+        }
+        whole.notes = notes.join("\n");
+        Ok(whole)
+    }
+
+    /// The folder nearest around the project `name` that has a glossary, or
+    /// else the one it's in; `None` when it's in no folder.
+    pub fn glossary_folder(&self, name: &str) -> Result<Option<String>> {
+        let folders: Vec<&str> = around(name).collect();
+        for folder in folders.iter().rev() {
+            let (_, location, rest) = self.at(folder)?;
+            if location.has_glossary(rest)? {
+                return Ok(Some((*folder).to_owned()));
+            }
+        }
+        Ok(folders.last().map(|folder| (*folder).to_owned()))
+    }
+
+    /// The project files in `folder`, however deep.
+    pub fn projects(&self, folder: &str) -> Result<Vec<PathBuf>> {
+        let (_, location, folder) = self.at(folder)?;
+        location.projects(folder)
+    }
+
     /// Where a folder or project is on disk.
     pub fn path(&self, kind: EntryKind, name: &str) -> Result<PathBuf> {
         let (_, location, name) = self.at(name)?;
@@ -317,6 +372,11 @@ fn mark(root: &Path) -> String {
     format!("{}:", &hash[..8])
 }
 
+/// The folders around what `name` names, the outermost first.
+fn around(name: &str) -> impl Iterator<Item = &str> {
+    name.match_indices('/').map(|(at, _)| &name[..at])
+}
+
 /// A name's last part, which is its file's.
 pub fn title(name: &str) -> &str {
     name.rsplit(['/', ':']).next().unwrap_or(name)
@@ -338,7 +398,10 @@ fn preferred() -> Result<Meta> {
 mod tests {
     use tempfile::{TempDir, tempdir};
 
-    use super::{EntryKind::Project, *};
+    use super::{
+        EntryKind::{Folder, Project},
+        *,
+    };
 
     /// A library of Koharu's own folder and `added`.
     fn library(added: &[&Path]) -> (TempDir, Library) {
@@ -412,6 +475,60 @@ mod tests {
         // Forgotten, its name reaches nothing, whatever it's followed by.
         library.configure(LibraryConfig::default());
         assert!(library.path(Project, &there).is_err());
+    }
+
+    #[test]
+    fn a_project_takes_the_glossaries_around_it() {
+        let added = tempdir().unwrap();
+        let (_own, library) = library(&[added.path()]);
+        fs_err::create_dir_all(added.path().join("Shelf/Series")).unwrap();
+        let mark = library.locations()[1].name.clone();
+        let glossary = |terms: &[(&str, &str)], notes: &str| Glossary {
+            terms: (terms.iter())
+                .map(|&(source, target)| Term {
+                    source: source.to_owned(),
+                    target: target.to_owned(),
+                })
+                .collect(),
+            notes: notes.to_owned(),
+        };
+        let (shelf, series) = (format!("{mark}Shelf"), format!("{mark}Shelf/Series"));
+        let volume = format!("{series}/Vol. 1");
+        let to_open = || library.glossary_folder(&volume).unwrap().unwrap();
+        assert_eq!(to_open(), series);
+
+        let outer = glossary(&[("猫", "Neko"), ("犬", "Inu"), ("鳥", "Tori")], "outer");
+        library.set_glossary(&shelf, &outer).unwrap();
+        assert_eq!(to_open(), shelf);
+        // It's trimmed, and a term with no translation yet hides no other's.
+        let given = glossary(&[(" 猫", "Cat "), (" ", ""), ("犬", "")], " inner\n");
+        library.set_glossary(&series, &given).unwrap();
+        assert_eq!(
+            library.glossary(&series).unwrap(),
+            glossary(&[("猫", "Cat"), ("犬", "")], "inner")
+        );
+        let whole = [("犬", "Inu"), ("鳥", "Tori"), ("猫", "Cat")];
+        assert_eq!(
+            library.glossary_of(&volume).unwrap(),
+            glossary(&whole, "outer\ninner")
+        );
+        // Neither a location nor what's opened from outside the library has one.
+        library.set_glossary(&mark, &outer).unwrap_err();
+        for outside in ["Vol. 1", &format!("{mark}Vol. 1")] {
+            assert_eq!(library.glossary_of(outside).unwrap(), Glossary::default());
+            assert_eq!(library.glossary_folder(outside).unwrap(), None);
+        }
+
+        let moved = library.rename(Folder, &series, "", "Moved").unwrap();
+        assert_eq!(library.glossary(&moved.name).unwrap().notes, "inner");
+        let file = added.path().join("Shelf/koharu-glossary.json");
+        library.set_glossary(&shelf, &Glossary::default()).unwrap();
+        assert!(!file.exists());
+        // One that doesn't parse is still the one to open.
+        fs_err::write(&file, "{").unwrap();
+        let error = library.glossary_of(&volume).unwrap_err();
+        assert!(error.to_string().contains("koharu-glossary"), "{error}");
+        assert_eq!(to_open(), shelf);
     }
 
     #[test]

@@ -8,9 +8,11 @@
 //! as a copyright line or a "!?", is in the target's script already, so it
 //! keeps its own lettering.
 
+pub use glossary::{FoundName, Glossary, Spelling, Term, find_names};
 pub use placement::Trouble;
 
 mod conversation;
+mod glossary;
 mod model;
 mod placement;
 mod turn;
@@ -69,6 +71,11 @@ pub struct TranslatorConfig {
     #[serde(deserialize_with = "pages")]
     #[specta(type = u8)]
     pub pages: u8,
+    /// The open project's, which the app gives; the settings file never holds
+    /// it.
+    #[serde(skip)]
+    #[specta(skip)]
+    pub glossary: Glossary,
 }
 
 impl Default for TranslatorConfig {
@@ -83,6 +90,7 @@ impl Default for TranslatorConfig {
             vision: false,
             reasoning: None,
             pages: 1,
+            glossary: Glossary::default(),
         }
     }
 }
@@ -91,7 +99,9 @@ impl Default for TranslatorConfig {
 /// as bilibili/Index-Translate's `docs/prompts.md` gives it
 /// (93ac63774d1c6939aec05e6f0f191bf90f225365, Apache-2.0), for the JSON the
 /// answer is parsed by; then the user's instructions as they wrote them,
-/// whatever their form.
+/// whatever their form; then the glossary as the same file's constrained
+/// translation gives terminology. It's all of it on every turn, as a prompt
+/// that changed would have the history read again.
 fn system(config: &TranslatorConfig) -> Result<String> {
     // By the setting rather than the pages a turn has, so what a model or a
     // provider keeps of the prompt serves a shorter turn too.
@@ -103,16 +113,13 @@ fn system(config: &TranslatorConfig) -> Result<String> {
         Translate the manga text in each message into {target}. Each message is {texts} as a JSON object, numbered in reading order: translate only the values, and never alter the structure or the keys. Output only the translated JSON, without any explanation.",
         target = name(&config.target)?,
     };
-    Ok(match config.instructions.trim() {
-        "" => template,
-        instructions => formatdoc! {"
-            {template}
-
-            {instructions}",
-            template = template,
-            instructions = instructions,
-        },
-    })
+    let mut parts = vec![template];
+    let instructions = config.instructions.trim();
+    if !instructions.is_empty() {
+        parts.push(instructions.to_owned());
+    }
+    parts.extend(config.glossary.constraints());
+    Ok(parts.join("\n\n"))
 }
 
 fn target<'de, D: Deserializer<'de>>(deserializer: D) -> Result<LanguageIdentifier, D::Error> {
@@ -150,6 +157,7 @@ pub(crate) async fn translate(
     let translator = config.translator.clone();
     let read = task.members.clone();
     let (vision, target) = (translator.vision, translator.target.clone());
+    let glossary = translator.glossary.clone();
     let (pages, history) = tokio::task::spawn_blocking(move || {
         let mut pages = Vec::new();
         for member in &read {
@@ -158,7 +166,7 @@ pub(crate) async fn translate(
             pages.extend(page(member, vision)?);
         }
         let project = read[0].session.lock().project();
-        let history = conversation::history(&project, read[0].page, &target);
+        let history = conversation::history(&project, read[0].page, &target, &glossary);
         anyhow::Ok((pages, history))
     })
     .await??;
@@ -507,6 +515,47 @@ mod tests {
         Ok(())
     }
 
+    #[test]
+    fn the_history_leaves_out_what_the_glossary_writes_otherwise() -> Result<()> {
+        let dir = tempfile::tempdir()?;
+        let mut session =
+            Session::create(dir.path().join("test.khr"), koharu_scene::Meta::default())?;
+        let block = |source: &str, translation: &str| {
+            let frame = json!({"box": {"bounds": {"x": 0, "y": 0, "width": 40, "height": 40}}});
+            json!({"op": "add_layer", "page": "$p", "index": 0, "layer": {"kind": "block",
+                "source": {"content": source, "language": "ja", "frame": frame},
+                "translation": {"content": translation, "language": "en", "frame": frame}}})
+        };
+        session.apply(Edit {
+            label: "test".to_owned(),
+            ops: serde_json::from_value(json!([
+                {"op": "add_page", "id": "$p", "index": 0, "size": {"width": 400, "height": 400}},
+                {"op": "add_page", "index": 1, "size": {"width": 400, "height": 400}},
+                block("虎鉄が来た", "Tetsu is here."),
+                // It holds the other name only as a part of its own.
+                block("虎鉄之進だ", "IT'S KOTETSUNOSHIN."),
+                block("猫だ", "A cat."),
+            ]))?,
+        })?;
+        let project = session.project();
+        let next = project.pages().nth(1).context("a page")?.id;
+        let term = |source: &str, target: &str| Term {
+            source: source.to_owned(),
+            target: target.to_owned(),
+        };
+        let mut glossary = Glossary::default();
+        let sources = |glossary: &Glossary| -> Vec<String> {
+            let history = conversation::history(&project, next, &langid!("en"), glossary);
+            let mut sources = history[0].texts.clone();
+            sources.sort();
+            sources
+        };
+        assert_eq!(sources(&glossary), ["猫だ", "虎鉄が来た", "虎鉄之進だ"]);
+        glossary.terms = vec![term("虎鉄", "Tiger"), term("虎鉄之進", "Kotetsunoshin")];
+        assert_eq!(sources(&glossary), ["猫だ", "虎鉄之進だ"]);
+        Ok(())
+    }
+
     /// A text given back unchanged has no translation, and yet is done, in the
     /// target it was asked in, while it reads the same and has none.
     #[test]
@@ -589,16 +638,51 @@ mod tests {
             .to_owned(),
             ..Default::default()
         };
+        let instructed = formatdoc! {"
+            {template}
+
+            シャーレはSchaleと訳す。
+
+            敬称は残す。",
+            template = template,
+        };
+        assert_eq!(system(&config).expect("English names it"), instructed);
+
+        let term = |source: &str, target: &str| Term {
+            source: source.to_owned(),
+            target: target.to_owned(),
+        };
+        let mut config = TranslatorConfig {
+            glossary: Glossary {
+                terms: vec![
+                    term("虎鉄", "Kotetsu"),
+                    term("月影", ""),
+                    term("虎鉄之進", "Kotetsunoshin"),
+                ],
+                notes: "Kotetsu calls Kotetsunoshin \"boss\".\n".to_owned(),
+            },
+            ..config
+        };
+        assert_eq!(
+            system(&config).expect("English names it"),
+            formatdoc! {"
+                {instructed}
+
+                [Constraints]
+                1. [Hard Constraint] Terminology mapping: 虎鉄之進 -> Kotetsunoshin; 虎鉄 -> Kotetsu
+                2. [Note] Kotetsu calls Kotetsunoshin \"boss\"."}
+        );
+        config.instructions.clear();
+        config.glossary.terms.retain(|term| term.target.is_empty());
         assert_eq!(
             system(&config).expect("English names it"),
             formatdoc! {"
                 {template}
 
-                シャーレはSchaleと訳す。
-
-                敬称は残す。",
-                template = template,
-            }
+                [Constraints]
+                1. [Note] Kotetsu calls Kotetsunoshin \"boss\"."}
         );
+        config.glossary.notes.clear();
+        assert_eq!(system(&config).expect("English names it"), template);
     }
 }

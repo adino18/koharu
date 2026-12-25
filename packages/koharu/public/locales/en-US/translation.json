@@ -191,6 +191,23 @@
     "title": "Gallery",
     "yourSeries": "Your series"
   },
+  "glossary": {
+    "about": "Every project in this folder is translated with it, from the next translation you start. Pages already translated don’t change.",
+    "addAll": "Add all",
+    "alsoWritten": "Also written: {{spellings}}",
+    "empty": "No names yet.",
+    "incomplete": "Fill in both the original and the translation, or delete the row.",
+    "moveFirst": "A glossary is shared by the projects of a folder. Close this project, then move it into a folder on the start screen.",
+    "names": "Names in the translated volumes",
+    "noFolder": "This project isn’t in a folder",
+    "notes": "Notes for the translator",
+    "notesPlaceholder": "Such as: Kaede is a boy. He is blunt with Kōtarō, his childhood friend, and polite to everyone else.",
+    "original": "Original",
+    "reading": "Reading the volumes…",
+    "terms": "Names and terms",
+    "title": "Glossary of “{{name}}”",
+    "translation": "Translation"
+  },
   "hidden": {
     "title": "Content hidden",
     "show": "Show again"
@@ -399,6 +416,7 @@
     "fit": "Fit Window",
     "fixLettering": "Fix Lettering…",
     "github": "GitHub",
+    "glossary": "Glossary…",
     "grid": "Grid",
     "help": "Help",
     "hideContent": "Hide Content",

@@ -84,20 +84,26 @@ do: with the scene's own queries and edits, its undo and redo, and its history.
 - **Listing** reads each projects folder on its own, so one that's slow, or can't
   be read, as on an unplugged drive, says so and holds back no other. It opens no
   project. An added folder can hold anything, so a folder is listed only when it
-  leads to a project or holds no file at all; what's hidden isn't, and a link is
-  neither listed nor followed.
+  leads to a project or holds no file but a glossary; what's hidden isn't, and a
+  link is neither listed nor followed.
 - **Moving and deleting.** A move or rename replaces nothing, takes SQLite's
   journals with the project, and leaves everything as it was when it fails. To
-  another drive, which a rename can't reach, it copies the projects into a hidden
-  folder, renames the whole copy into place, and only then deletes them; what
-  isn't a project stays, and is told. Deleting a folder deletes the projects in
-  it, then the folders that leaves empty, so a file that isn't a project stays,
-  and the error names it. The open project closes first when it's the one, or in
-  the folder, known by its file rather than its name, and one that another Koharu
-  has open is refused.
+  another drive, which a rename can't reach, it copies the projects and the
+  glossaries into a hidden folder, renames the whole copy into place, and only
+  then deletes them; what's neither stays, and is told. Deleting a folder deletes
+  the projects in it, then the folders that leaves empty but for a glossary, so
+  any other file stays, with the glossary of its folder, and the error names it.
+  The open project closes first when it's the one, or in the folder, known by its
+  file rather than its name, and one that another Koharu has open is refused.
 - **Tags** on folders and projects are in their projects folder's `tags.json`, by
   name, and go where a folder or project goes. The file is replaced in one step,
   and one that doesn't parse fails with its path rather than being written over.
+- **A glossary** is in the folder it's for, as `koharu-glossary.json`, so it goes
+  where the folder goes, in Koharu or outside it, as Komga and Mylar keep a
+  `series.json`. A project is translated with those of every folder around it in
+  its projects folder: the nearest one's writing of a term, and all their notes.
+  The names to propose for one are read from its projects without opening them,
+  which changes no file.
 - **Where Koharu's own lives.** A Windows release build keeps it in the folder
   Koharu is installed in, beside the model store, so it holds Koharu's program,
   models, and projects together; a per-user install goes to the user's own

@@ -410,12 +410,18 @@ changing the model or the instructions, loses nothing.
   model's own unless set.
 - **The history** holds each page's texts and translations, not its image or
   the model's reasoning, and starts where it started for the page before, so a
-  local model reuses what it read.
+  local model reuses what it read. It leaves out a text whose translation writes
+  a name otherwise than the glossary: with earlier pages that did, Index-Translate
+  9B wrote their spelling in 16 of 16 texts, and without them the glossary's in
+  all 16.
 - **The system prompt** is Index-Translate's structured-data template
   [Index-Translate] in English, fixed, naming the target by its plain English
   name from CLDR [CLDR]. It keeps the JSON the answer is parsed by, which a
   user's edit could otherwise drop. The user's instructions, in any language
-  and form, follow it as written.
+  and form, follow it as written, and then the glossary the app gives for the
+  open project, as Index-Translate's constrained translation gives terminology:
+  whole on every turn, so what a model or a provider keeps of the prompt serves
+  the next.
 - **A full history** starts again from as many of the newest pages as a
   compaction keeps, and it does so for the first page translated after the
   project opens. Its tokens are counted by how the provider counted the last

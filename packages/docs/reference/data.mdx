@@ -16,6 +16,8 @@ description: 'Locate projects, settings, credentials, downloads, and logs.'
 
 Each project is one `.khr` file in the [projects folder](/guides/projects#create-and-reopen-projects). The file is a SQLite database holding the imported images, generated artwork, raster edits, and text. While a project is open, Koharu holds it locked and may keep a `-wal` file beside it.
 
+A folder's glossary is the file `koharu-glossary.json` in that folder, so it goes along when you move or copy the folder.
+
 <Warning>
   Do not change or copy a project file while it is open. Deleting a project from the start screen
   permanently removes its file.
@@ -44,7 +46,8 @@ Koharu writes a log file of its INFO messages and above to `%LOCALAPPDATA%\Kohar
 <Steps>
   <Step title='Close the project'>Finish current work before copying its file.</Step>
   <Step title='Copy the project file'>
-    Copy the `.khr` file. A PSD or CBZ export is not a project backup.
+    Copy the `.khr` file, or its whole folder to keep the folder's glossary too. A PSD or CBZ export
+    is not a project backup.
   </Step>
   <Step title='Save settings separately'>
     Copy `config.toml` if needed. Reconnect providers through Koharu on the restored machine.

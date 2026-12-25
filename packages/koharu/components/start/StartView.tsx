@@ -13,6 +13,7 @@ import {
 import { useMutation } from '@tanstack/react-query'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import {
+  BookA,
   BookImage,
   Folder,
   FolderPlus,
@@ -32,6 +33,7 @@ import { useTranslation } from 'react-i18next'
 
 import { ListSearch } from '@/components/controls/PickerSearch'
 import { Gallery } from '@/components/start/Gallery'
+import { GlossaryDialog } from '@/components/start/GlossaryDialog'
 import { MoveDialog, NameDialog, TagsDialog } from '@/components/start/LibraryDialogs'
 import { besidePointer } from '@/lib/drag'
 import { useGallery } from '@/lib/gallery'
@@ -90,6 +92,7 @@ type Asked =
   | { action: 'newFolder'; folder: string }
   | { action: 'rename' | 'move' | 'tags' | 'delete'; entry: LibraryEntry }
   | { action: 'removeLocation'; location: Location }
+  | { action: 'glossary'; folder: string }
 
 /** A projects folder, with what's in it as far as it's been read. */
 interface Location extends LibraryLocation {
@@ -431,6 +434,14 @@ export function StartView() {
                       disabled={busy}
                       onClick={() => setAsked({ action: 'newFolder', folder: into })}
                     />
+                    {folder !== null && folder !== locationOf(folder) && (
+                      <HeaderButton
+                        label={t('menu.glossary')}
+                        icon={BookA}
+                        disabled={busy}
+                        onClick={() => setAsked({ action: 'glossary', folder })}
+                      />
+                    )}
                     {folder === (several ? null : '') && (
                       <HeaderButton
                         label={t('start.addLocation')}
@@ -561,6 +572,9 @@ export function StartView() {
           onTag={(given) => tagging.mutate({ entry: asked.entry, given })}
           onClose={() => setAsked(null)}
         />
+      )}
+      {asked?.action === 'glossary' && (
+        <GlossaryDialog folder={asked.folder} onClose={() => setAsked(null)} />
       )}
       {asked?.action === 'removeLocation' && (
         <AlertDialog open onOpenChange={(open) => !open && !busy && setAsked(null)}>
@@ -1222,6 +1236,11 @@ function EntryRow({
           <DropdownMenuItem onClick={() => onAsk({ action: 'tags', entry })}>
             {t('start.tags')}
           </DropdownMenuItem>
+          {folder && (
+            <DropdownMenuItem onClick={() => onAsk({ action: 'glossary', folder: entry.name })}>
+              {t('menu.glossary')}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuItem
             variant='destructive'

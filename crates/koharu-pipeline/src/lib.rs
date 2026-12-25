@@ -24,5 +24,7 @@ pub use stages::{
         clearings, restore,
     },
     recognize::{Recognizer, RecognizerConfig},
-    translate::{TranslatorConfig, Trouble, refit},
+    translate::{
+        FoundName, Glossary, Spelling, Term, TranslatorConfig, Trouble, find_names, refit,
+    },
 };

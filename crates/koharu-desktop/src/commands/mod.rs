@@ -8,6 +8,7 @@ mod debug;
 mod export;
 mod fonts;
 mod gallery;
+mod glossary;
 mod hardware;
 pub(crate) mod import;
 mod keyboard;
@@ -72,6 +73,10 @@ pub fn handler() -> impl Fn(Invoke<CefRuntime>) -> bool + Send + Sync + 'static 
         project::tag_entry,
         project::close,
         project::get_open_project,
+        glossary::get_glossary,
+        glossary::set_glossary,
+        glossary::find_names,
+        glossary::get_glossary_folder,
         pages::get_shown_page,
         pages::show,
         scene::query,
@@ -183,6 +188,10 @@ pub fn bindings(types: &mut Types) -> Vec<Function> {
         project::tag_entry,
         project::close,
         project::get_open_project,
+        glossary::get_glossary,
+        glossary::set_glossary,
+        glossary::find_names,
+        glossary::get_glossary_folder,
         pages::get_shown_page,
         pages::show,
         scene::query,

@@ -46,6 +46,16 @@ Detection finds panels, speech bubbles, and text blocks, with a mask over each b
   Omitted stages are not added. Include detection or OCR when a later stage needs fresh input.
 </Note>
 
+## Keep names the same across volumes
+
+A model reads only the earlier pages of the project it translates, so the volumes of a series can each spell its names their own way. File them in one [folder](/guides/projects#create-and-reopen-projects) and give it a glossary: choose **Glossary…** in the folder's menu on the start screen, or in the **Edit** menu while one of its projects is open.
+
+- **Names and terms** says how each is written in the translation.
+- **Names in the translated volumes** lists the names Koharu finds there, with each spelling and how many texts use it. Choose the spelling to keep, or **Add all** to take each name's most used one. A name whose volumes also write it otherwise shows those spellings under it.
+- **Notes for the translator** is for anything else that should stay the same, such as who is a boy or a girl, and who calls whom what.
+
+Every project in the folder is translated with the glossary from the next translation you start. Pages already translated don't change: to correct a name there, open each volume and replace it with [**Edit → Find**](/guides/review#correct-the-text), whose **All** changes every text at once.
+
 ## Follow progress and stop work
 
 The activity center shows each run's stage, page, progress, and failures. Each page in the page list shows how many of its texts are translated, such as **3 / 5**, once it has text. Runs started while another is going wait their turn; runs on text blocks or a painted area go first. **Stop** stops every run, running and queued.

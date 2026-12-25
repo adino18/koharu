@@ -12,7 +12,9 @@ use std::{
 
 use imbl::{OrdMap, Vector, ordmap::DiffItem};
 use indoc::indoc;
-use rusqlite::{Connection, ErrorCode, OpenFlags, OptionalExtension, Transaction, params};
+use rusqlite::{
+    Connection, ErrorCode, OpenFlags, OptionalExtension, Transaction, config::DbConfig, params,
+};
 use semver::Version;
 use serde::Deserialize;
 use serde_rusqlite::from_rows;
@@ -195,21 +197,7 @@ impl Store {
     /// has shown it is a valid project this build reads.
     pub(crate) fn open(path: &Path, meta: Meta) -> Result<(Self, Project)> {
         let conn = Connection::open_with_flags(path, flags())?;
-        let opening = |error: rusqlite::Error| match error.sqlite_error_code() {
-            Some(ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked) => {
-                Error::ProjectLocked(path.to_owned())
-            }
-            Some(ErrorCode::NotADatabase) => Error::corrupt("this is not a Koharu project"),
-            _ => error.into(),
-        };
-        configure(&conn).map_err(opening)?;
-        let application_id: i32 = conn
-            .query_row("PRAGMA application_id", [], |row| row.get(0))
-            .map_err(opening)?;
-        if application_id != APPLICATION_ID {
-            return Err(Error::corrupt("this is not a Koharu project"));
-        }
-        let project = load(&conn, meta)?;
+        let project = load(&conn, path, meta)?;
         sweep(&conn, &project)?;
         Ok((
             Self {
@@ -217,6 +205,19 @@ impl Store {
             },
             project,
         ))
+    }
+
+    /// The project at `path`, whose lock is held only meanwhile. It writes
+    /// nothing: edits a crash left in a `-wal` are read from it, where closing
+    /// would otherwise write them into the file and delete it. With none
+    /// there, that close only deletes the empty one SQLite makes.
+    pub(crate) fn read(path: &Path) -> Result<Project> {
+        let mut wal = path.as_os_str().to_owned();
+        wal.push("-wal");
+        let conn = Connection::open_with_flags(path, flags())?;
+        let left = Path::new(&wal).try_exists()?;
+        conn.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, left)?;
+        load(&conn, path, Meta::default())
     }
 
     /// The format version the file holds: the one it was opened at, until
@@ -328,7 +329,23 @@ fn blob(conn: &Connection, hash: &Hash) -> Result<Vec<u8>> {
         .ok_or_else(|| Error::NotFound(format!("file {hash}")))
 }
 
-fn load(conn: &Connection, meta: Meta) -> Result<Project> {
+/// Takes the lock of the project at `path`, which `conn` opened, and reads it.
+fn load(conn: &Connection, path: &Path, meta: Meta) -> Result<Project> {
+    let opening = |error: rusqlite::Error| match error.sqlite_error_code() {
+        Some(ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked) => {
+            Error::ProjectLocked(path.to_owned())
+        }
+        Some(ErrorCode::NotADatabase) => Error::corrupt("this is not a Koharu project"),
+        _ => error.into(),
+    };
+    configure(conn).map_err(opening)?;
+    let application_id: i32 = conn
+        .query_row("PRAGMA application_id", [], |row| row.get(0))
+        .map_err(opening)?;
+    if application_id != APPLICATION_ID {
+        return Err(Error::corrupt("this is not a Koharu project"));
+    }
+
     let one = || Error::corrupt("a project has one project row");
     // A reader opens any version up to its own with the same major version,
     // since an addition needs no decoder. The rows of any other version mean

@@ -1,7 +1,7 @@
 //! What opening refuses, which versions open, and the blobs it sweeps.
 
 mod common;
-use std::{io::Cursor, path::Path};
+use std::{ffi::OsString, io::Cursor, path::Path, time::SystemTime};
 
 use common::*;
 use koharu_scene::{Error, Hash, History, Meta, Op, PageId, Query, Rect, Session};
@@ -330,6 +330,54 @@ fn a_page_keeps_its_name_after_reopening() {
         .expect("the named page")
         .clone();
     assert_eq!(page.name.as_deref(), Some("Vol.1-001"));
+}
+
+/// What's in `dir`: each file's name, bytes, and when it last changed.
+fn files(dir: &Path) -> Vec<(OsString, Vec<u8>, SystemTime)> {
+    let mut files: Vec<_> = fs_err::read_dir(dir)
+        .expect("a folder")
+        .map(|entry| {
+            let entry = entry.expect("an entry");
+            let changed = entry.metadata().expect("its metadata").modified();
+            let bytes = fs_err::read(entry.path()).expect("its bytes");
+            (entry.file_name(), bytes, changed.expect("a time"))
+        })
+        .collect();
+    files.sort();
+    files
+}
+
+#[test]
+fn a_project_reads_without_changing() {
+    let (dir, mut session, _) = session();
+    let path = dir.path().join("test.khr");
+    // Nothing names it, so opening would remove it.
+    let unnamed = Op::AddFile { bytes: png(8, 8) };
+    session.apply(edit(vec![unnamed])).expect("a file");
+    let project = session.project();
+    assert!(matches!(
+        Session::read(&path).expect_err("held"),
+        Error::ProjectLocked(_)
+    ));
+
+    // As a crash leaves it, with its edits only in the journal.
+    let crashed = tempfile::tempdir().expect("a temporary directory");
+    let copy = crashed.path().join("test.khr");
+    fs_err::copy(&path, &copy).expect("a copy");
+    fs_err::copy(
+        path.with_extension("khr-wal"),
+        copy.with_extension("khr-wal"),
+    )
+    .expect("its journal");
+    drop(session);
+    for (dir, path) in [(dir.path(), &path), (crashed.path(), &copy)] {
+        let before = files(dir);
+        assert_eq!(Session::read(path).expect("the project"), project);
+        assert!(files(dir) == before, "{} changed", dir.display());
+    }
+    assert_eq!(files(crashed.path()).len(), 2);
+    let opened = Session::open(&copy, Meta::default()).expect("it opens");
+    assert_eq!(opened.project(), project);
 }
 
 #[test]

@@ -491,6 +491,15 @@ export type FontFamily = {
 }
 
 /**
+ *  A name translated pages hold, and each way they write it, the most used
+ *  first.
+ */
+export type FoundName = {
+  source: string
+  spellings: Spelling[]
+}
+
+/**
  *  Where a text lays out. Externally tagged, so a merge patch switches
  *  variants by clearing the old one: `{"frame": {"path": {...}, "box": null}}`.
  */
@@ -518,6 +527,13 @@ export type Frame =
         inset?: number
       }
     } & { box?: never })
+
+/**  What the user settled for a series, for every page translated from then on. */
+export type Glossary = {
+  terms: Term[]
+  /**  The user's own words to the translator, such as who calls whom what. */
+  notes: string
+}
 
 /**  A GPU a probe found, and what the runtime makes of it. */
 export type Gpu = {
@@ -1426,6 +1442,12 @@ export type Span = {
   ruby?: string | null
 }
 
+/**  A way a name is written, and how many texts write it so. */
+export type Spelling = {
+  target: string
+  texts: number
+}
+
 /**  A stage, in the order a page's stages run. */
 export type Stage = 'detect' | 'recognize' | 'inpaint' | 'translate'
 
@@ -1496,6 +1518,12 @@ export type Target =
         onto: Onto
       }
     } & { blocks?: never; pages?: never })
+
+/**  A name or another term, and how it's written in the translation. */
+export type Term = {
+  source: string
+  target: string
+}
 
 /**
  *  Styled text in a frame. `content` is set when its layer is added; after
@@ -1734,6 +1762,22 @@ export const commands = {
   /** The open project's name, for an interface that loaded after it opened. */
   getOpenProject: () =>
     runner('get_open_project', (options) => invoke<string | null>('get_open_project', {}, options)),
+  /** The glossary kept in `folder` itself, empty when it has none. */
+  getGlossary: (folder: string) =>
+    runner('get_glossary', (options) => invoke<Glossary>('get_glossary', { folder }, options)),
+  /** Keeps `glossary` in `folder` in place of the one it has. The open project is translated with it from its next run. */
+  setGlossary: (folder: string, glossary: Glossary) =>
+    runner('set_glossary', (options) =>
+      invoke<null>('set_glossary', { folder, glossary }, options),
+    ),
+  /** The names the translated pages of `folder`'s projects hold, and how each is written there, the most used first. */
+  findNames: (folder: string) =>
+    runner('find_names', (options) => invoke<FoundName[]>('find_names', { folder }, options)),
+  /** The folder whose glossary to open for the open project: the nearest around it that has one, or else the one it's in; `None` when it's in no folder. */
+  getGlossaryFolder: () =>
+    runner('get_glossary_folder', (options) =>
+      invoke<string | null>('get_glossary_folder', {}, options),
+    ),
   /** The page the canvas shows. */
   getShownPage: () =>
     runner('get_shown_page', (options) => invoke<PageId | null>('get_shown_page', {}, options)),

@@ -191,6 +191,23 @@
     "title": "갤러리",
     "yourSeries": "내 시리즈"
   },
+  "glossary": {
+    "about": "이 폴더의 모든 프로젝트는 다음에 시작하는 번역부터 이 용어집에 따라 번역됩니다. 이미 번역된 페이지는 바뀌지 않습니다.",
+    "addAll": "모두 추가",
+    "alsoWritten": "다른 표기: {{spellings}}",
+    "empty": "아직 이름이 없습니다.",
+    "incomplete": "원문과 번역을 모두 입력하거나 해당 행을 삭제하세요.",
+    "moveFirst": "용어집은 폴더 안의 프로젝트가 함께 사용합니다. 이 프로젝트를 닫은 다음 시작 화면에서 폴더로 옮기세요.",
+    "names": "번역된 권에 나온 이름",
+    "noFolder": "이 프로젝트는 폴더에 들어 있지 않습니다",
+    "notes": "번역자를 위한 메모",
+    "notesPlaceholder": "예: 카에데는 남자아이다. 소꿉친구 코타로에게는 반말을, 다른 사람에게는 존댓말을 쓴다.",
+    "original": "원문",
+    "reading": "각 권을 읽는 중…",
+    "terms": "이름과 용어",
+    "title": "“{{name}}” 용어집",
+    "translation": "번역"
+  },
   "hidden": {
     "title": "콘텐츠를 숨겼습니다",
     "show": "다시 표시"
@@ -399,6 +416,7 @@
     "fit": "창에 맞춤",
     "fixLettering": "글자 배치 수정…",
     "github": "GitHub",
+    "glossary": "용어집…",
     "grid": "격자",
     "help": "도움말",
     "hideContent": "콘텐츠 숨기기",

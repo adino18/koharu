@@ -73,6 +73,7 @@ The last writer of a value wins, whether a model or you, and undo is the way bac
 - **No save.** Each edit is written as it applies, so a project never has unsaved changes.
 - **Tiles.** Raster pixels are stored in 64 × 64 tiles, each compressed on its own, and only tiles that hold pixels are stored. A clean-up stores only the area it covers.
 - **One window.** An open project is locked, so a second window or a second Koharu finds it in use.
+- **Glossary beside the projects.** A folder's [glossary](/guides/processing#keep-names-the-same-across-volumes) is the file `koharu-glossary.json` in that folder, not part of any project. The folders inside it take it too; where two glossaries have the same name, the spelling in the folder nearest the project wins.
 - **Opening fails closed.** A damaged file, or one written by a newer Koharu whose project format changed, doesn't open, and the file is left as it was.
 
 <Card title='Back up a project' icon='save' href='/guides/projects#back-up-and-restore'>

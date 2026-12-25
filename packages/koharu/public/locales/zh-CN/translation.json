@@ -191,6 +191,23 @@
     "title": "图库",
     "yourSeries": "你的系列"
   },
+  "glossary": {
+    "about": "此文件夹中的所有项目从下一次翻译起都会按术语表翻译。已翻译的页面不会改变。",
+    "addAll": "全部添加",
+    "alsoWritten": "其他写法：{{spellings}}",
+    "empty": "还没有名称。",
+    "incomplete": "请同时填写原文和译文，或删除该行。",
+    "moveFirst": "术语表由同一文件夹中的项目共用。请关闭此项目，然后在开始界面将它移到文件夹中。",
+    "names": "已翻译各卷中的名称",
+    "noFolder": "此项目不在任何文件夹中",
+    "notes": "给译者的备注",
+    "notesPlaceholder": "例如：枫是男孩，对青梅竹马光太郎说话随意，对其他人用“您”。",
+    "original": "原文",
+    "reading": "正在读取各卷…",
+    "terms": "名称和术语",
+    "title": "“{{name}}”的术语表",
+    "translation": "译文"
+  },
   "hidden": {
     "title": "内容已隐藏",
     "show": "重新显示"
@@ -399,6 +416,7 @@
     "fit": "适应窗口",
     "fixLettering": "修正文字排版…",
     "github": "GitHub",
+    "glossary": "术语表…",
     "grid": "网格",
     "help": "帮助",
     "hideContent": "隐藏内容",

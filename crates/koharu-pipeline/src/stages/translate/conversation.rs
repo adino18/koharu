@@ -12,7 +12,11 @@ use koharu_llm::rig::{
 use koharu_scene::{PageId, Project, ProjectId};
 use tokio::sync::{Mutex, OwnedMutexGuard};
 
-use super::{TranslatorConfig, model, turn};
+use super::{
+    TranslatorConfig,
+    glossary::{Glossary, contradicts},
+    model, turn,
+};
 
 /// A user message of the history and the model's answer to it: an earlier
 /// page's texts that have a translation, and those translations as the project
@@ -28,12 +32,17 @@ pub(super) struct Exchange {
 }
 
 /// An exchange for each page before `page`, in page order, with a translation
-/// into `target`.
+/// into `target`. A text whose translation contradicts the `glossary` is left
+/// out, as a model writes a name the way the history does over the way its
+/// prompt says: Index-Translate 9B kept a volume's old spelling in 16 of 16
+/// texts, and took the glossary's in all 16 with those left out.
 pub(super) fn history(
     project: &Project,
     page: PageId,
     target: &LanguageIdentifier,
+    glossary: &Glossary,
 ) -> Vec<Exchange> {
+    let terms = glossary.complete();
     project
         .pages()
         .map(|before| before.id)
@@ -54,7 +63,8 @@ pub(super) fn history(
                     let (text, translated) =
                         (block.source.content.text(), translation.content.text());
                     let blank = text.trim().is_empty() || translated.trim().is_empty();
-                    (!blank).then_some((text, translated))
+                    (!blank && !contradicts(&terms, &text, &translated))
+                        .then_some((text, translated))
                 })
                 .unzip();
             if texts.is_empty() {

@@ -66,10 +66,12 @@ pub async fn save_preferences(
         koharu_config::update(|section: &mut Providers| *section = providers)?;
         koharu_config::update(|section: &mut PetsConfig| *section = pets)?;
         let saved = self::preferences()?;
-        app.pipeline.set_config(saved.pipeline.clone());
         app.pets.keep(saved.pets.clone());
-        // The preferences are saved by now, so a page that fails to redraw
-        // with them doesn't fail the save.
+        // The preferences are saved by now, so neither a glossary that can't be
+        // read nor a page that fails to redraw with them fails the save.
+        if let Err(error) = app.configure(app.project.lock().as_ref()) {
+            tracing::error!("failed to translate with the project's glossary: {error:#}");
+        }
         if let Err(error) = app.refresh() {
             tracing::error!("failed to show the project: {error:#}");
         }

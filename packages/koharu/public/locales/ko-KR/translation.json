@@ -739,6 +739,7 @@
   "start": {
     "addLocation": "프로젝트 폴더 추가…",
     "addTag": "추가",
+    "contentsOf": "{{name}}의 내용",
     "create": "만들기",
     "defaultLocation": "기본값",
     "deleteAction": "프로젝트 삭제",

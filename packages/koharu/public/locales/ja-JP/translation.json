@@ -739,6 +739,7 @@
   "start": {
     "addLocation": "プロジェクトフォルダーを追加…",
     "addTag": "追加",
+    "contentsOf": "{{name}}の内容",
     "create": "作成",
     "defaultLocation": "既定",
     "deleteAction": "プロジェクトを削除",

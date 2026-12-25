@@ -739,6 +739,7 @@
   "start": {
     "addLocation": "Thêm thư mục dự án…",
     "addTag": "Thêm",
+    "contentsOf": "Nội dung của {{name}}",
     "create": "Tạo",
     "defaultLocation": "Mặc định",
     "deleteAction": "Xóa dự án",

@@ -739,6 +739,7 @@
   "start": {
     "addLocation": "Add a projects folder…",
     "addTag": "Add",
+    "contentsOf": "Contents of {{name}}",
     "create": "Create",
     "defaultLocation": "Default",
     "deleteAction": "Delete project",

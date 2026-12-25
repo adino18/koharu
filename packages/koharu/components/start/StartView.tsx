@@ -15,6 +15,7 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import {
   BookA,
   BookImage,
+  ChevronRight,
   Folder,
   FolderOpen,
   FolderPlus,
@@ -29,7 +30,7 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from 'lucide-react'
-import { Fragment, useRef, useState, type FormEvent } from 'react'
+import { Fragment, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ListSearch } from '@/components/controls/PickerSearch'
@@ -39,7 +40,16 @@ import { MoveDialog, NameDialog, TagsDialog } from '@/components/start/LibraryDi
 import { useBlurred, useBlurredName } from '@/lib/blur'
 import { besidePointer } from '@/lib/drag'
 import { useGallery } from '@/lib/gallery'
-import { canMove, folderOf, isWithin, locationOf, titleOf, useLibrary } from '@/lib/library'
+import {
+  canMove,
+  folderOf,
+  isUnfolded,
+  isWithin,
+  locationOf,
+  setUnfolded,
+  titleOf,
+  useLibrary,
+} from '@/lib/library'
 import {
   errorMessage,
   locationsKey,
@@ -168,20 +178,27 @@ export function StartView() {
   const filter = useComboboxFilter()
   // A search or a tag looks through the whole library, and says where each match is.
   const searching = query.trim() !== '' || filterTags.length > 0
-  const matches = entries.filter((entry) =>
-    searching
-      ? filterTags.every((tag) => entry.tags.includes(tag)) &&
-        [entry.name, ...entry.tags].some((text) => filter.contains(text, query))
-      : folderOf(entry.name) === folder,
-  )
-  // With several locations the top is each one with its own first level under it.
-  const rows =
-    folder === null && !searching
+  const turned = useLibrary((state) => state.turned)
+  const inside = Map.groupBy(entries, (entry) => folderOf(entry.name))
+  /** What's in `name`, each folder that's unfolded with what's in it under it. */
+  const listed = (name: string): LibraryEntry[] =>
+    (inside.get(name) ?? []).flatMap((entry) =>
+      entry.kind === 'folder' && isUnfolded(turned, entry.name)
+        ? [entry, ...listed(entry.name)]
+        : [entry],
+    )
+  const rows = searching
+    ? entries.filter(
+        (entry) =>
+          filterTags.every((tag) => entry.tags.includes(tag)) &&
+          [entry.name, ...entry.tags].some((text) => filter.contains(text, query)),
+      )
+    : folder === null
       ? locations.flatMap((location) => [
           location,
-          ...location.entries.filter(({ name }) => folderOf(name) === location.name),
+          ...(isUnfolded(turned, location.name) ? listed(location.name) : []),
         ])
-      : matches
+      : listed(folder)
   const [name, setName] = useState('')
   const [asked, setAsked] = useState<Asked | null>(null)
   const enter = (next: string | null) => {
@@ -207,6 +224,7 @@ export function StartView() {
       commands.createFolder(to.folder, to.title),
     onSuccess: async (_answer, { folder }) => {
       await refresh(projectsKey(locationOf(folder)))
+      setUnfolded(folder, true)
       setAsked(null)
     },
   })
@@ -215,8 +233,10 @@ export function StartView() {
       commands.moveEntry(to.entry.kind, to.entry.name, to.folder, to.title),
     onSuccess: async ({ name: to, kept }, { entry: { kind, name: from } }) => {
       useGallery.getState().move(kind, from, to)
-      if (kind === 'folder' && folder !== null && (folder === from || isWithin(folder, from))) {
-        useLibrary.setState({ folder: to + folder.slice(from.length) })
+      if (kind === 'folder') {
+        const moved = (name: string) =>
+          name === from || isWithin(name, from) ? to + name.slice(from.length) : name
+        useLibrary.setState({ folder: folder && moved(folder), turned: turned.map(moved) })
       }
       await refresh(projectsKey(locationOf(from)), projectsKey(locationOf(to)))
       setAsked(null)
@@ -497,6 +517,7 @@ export function StartView() {
                     key={JSON.stringify([folder, query, filterTags])}
                     rows={rows}
                     all={entries}
+                    under={folder}
                     located={searching}
                     locations={several ? locations : []}
                     dragged={dragged}
@@ -870,16 +891,21 @@ function Step({
   )
 }
 
+/** How far in `name` is, from its location. */
+const depthOf = (name: string) => (name === locationOf(name) ? 0 : name.split('/').length)
+
 const rowHeight = 52
 /** The height of a location's row with a line more, for why it can't be read. */
 const unreadableHeight = 68
 
 /** The folders and projects, each opening on a click, under their locations' rows where those are
- * among them. Only the rows in view exist, as a library can hold thousands of projects. They're
- * placed by `top`, as dnd-kit leaves a transform out of where a row takes a drop. */
+ * among them, and what's in an unfolded folder under its row. Only the rows in view exist, as a
+ * library can hold thousands of projects. They're placed by `top`, as dnd-kit leaves a transform
+ * out of where a row takes a drop. */
 function EntryList({
   rows,
   all,
+  under,
   located,
   locations,
   dragged,
@@ -892,6 +918,8 @@ function EntryList({
   rows: (Location | LibraryEntry)[]
   /** The whole library, which a folder counts its projects in. */
   all: LibraryEntry[]
+  /** The folder whose rows these are; none when they're the locations'. */
+  under: string | null
   /** Whether each row says where it is, as they aren't all in one folder. */
   located: boolean
   /** The locations a row's own is named among, when there are several. */
@@ -906,6 +934,11 @@ function EntryList({
   const { t } = useTranslation()
   const viewport = useRef<HTMLDivElement>(null)
   const headed = rows.some((row) => 'path' in row)
+  const turned = useLibrary((state) => state.turned)
+  const holders = new Set(all.map(({ name }) => folderOf(name)))
+  const folds = (row: Location | LibraryEntry) =>
+    !located && ('path' in row || row.kind === 'folder') && holders.has(row.name)
+  const folding = rows.some(folds)
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => viewport.current,
@@ -939,7 +972,28 @@ function EntryList({
         {virtualizer.getVirtualItems().map(({ key, index, start, size: height }) => {
           const row = rows[index]
           if (row === undefined) return null
+          const unfolded = isUnfolded(turned, row.name)
           const place = {
+            // Rows that don't fold line up with those that do.
+            fold: folding && (
+              <span className='ms-1.5 size-5 shrink-0'>
+                {folds(row) && (
+                  <Button
+                    type='button'
+                    size='icon-xs'
+                    variant='ghost'
+                    className='size-5 text-muted-foreground hover:text-foreground aria-expanded:not-hover:bg-transparent'
+                    aria-label={t('start.contentsOf', {
+                      name: 'path' in row ? row.path : titleOf(row.name),
+                    })}
+                    aria-expanded={unfolded}
+                    onClick={() => setUnfolded(row.name, !unfolded)}
+                  >
+                    <ChevronRight className={cn('size-3.5', unfolded && 'rotate-90')} />
+                  </Button>
+                )}
+              </span>
+            ),
             size: rows.length,
             index,
             top: start,
@@ -973,7 +1027,7 @@ function EntryList({
                     : t('start.projectKind')
               }
               nested={located && folderOf(row.name) !== locationOf(row.name)}
-              indented={headed}
+              depth={located ? 0 : depthOf(row.name) - (under === null ? 0 : depthOf(under) + 1)}
               {...place}
             />
           )
@@ -987,6 +1041,7 @@ function EntryList({
  * opens on a click, and dropping a row on it moves that there. */
 function LocationRow({
   location,
+  fold,
   size,
   index,
   top,
@@ -999,6 +1054,8 @@ function LocationRow({
   onAsk,
 }: {
   location: Location
+  /** What folds it up, or its room; none where no row folds, as an entry's row has. */
+  fold: ReactNode
   size: number
   index: number
   top: number
@@ -1030,6 +1087,7 @@ function LocationRow({
       )}
       style={{ height, top }}
     >
+      {fold}
       <button
         type='button'
         className='flex h-full min-w-0 flex-1 items-center gap-3 rounded-lg px-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
@@ -1130,11 +1188,12 @@ function EntryRow({
   location,
   detail,
   nested,
+  fold,
   size,
   index,
   top,
   inView,
-  indented,
+  depth,
   dragged,
   busy,
   onOpen,
@@ -1146,14 +1205,15 @@ function EntryRow({
   detail: string
   /** Whether `detail` names the folders it's in, which blur as its own name does. */
   nested: boolean
+  fold: ReactNode
   size: number
   index: number
   top: number
   /** Whether it shows, and so takes a drop: the rows kept ready past the list's edges lie under
    * what's around it. */
   inView: boolean
-  /** Whether it's under its location's row. */
-  indented: boolean
+  /** How many rows it's under, its location's and its folders'. */
+  depth: number
   dragged: LibraryEntry | null
   busy: boolean
   onOpen: () => void
@@ -1186,11 +1246,11 @@ function EntryRow({
       aria-posinset={index + 1}
       className={cn(
         'group absolute inset-x-0 flex h-13 min-w-0 items-center rounded-lg hover:bg-foreground/[0.045]',
-        indented && 'ps-6',
         isOver && dragged && canMove(dragged, entry.name) && 'bg-accent hover:bg-accent',
       )}
-      style={{ top }}
+      style={{ top, paddingInlineStart: `${depth * 1.5}rem` }}
     >
+      {fold}
       {/* Only this drags the row, whose menu's presses reach the row too. */}
       <button
         type='button'

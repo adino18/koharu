@@ -739,6 +739,7 @@
   "start": {
     "addLocation": "Добавить папку проектов…",
     "addTag": "Добавить",
+    "contentsOf": "Содержимое: {{name}}",
     "create": "Создать",
     "defaultLocation": "По умолчанию",
     "deleteAction": "Удалить проект",

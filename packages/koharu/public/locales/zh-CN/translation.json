@@ -739,6 +739,7 @@
   "start": {
     "addLocation": "添加项目文件夹…",
     "addTag": "添加",
+    "contentsOf": "{{name}} 的内容",
     "create": "创建",
     "defaultLocation": "默认",
     "deleteAction": "删除项目",

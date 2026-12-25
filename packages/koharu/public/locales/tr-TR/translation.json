@@ -739,6 +739,7 @@
   "start": {
     "addLocation": "Proje klasörü ekle…",
     "addTag": "Ekle",
+    "contentsOf": "{{name}} içeriği",
     "create": "Oluştur",
     "defaultLocation": "Varsayılan",
     "deleteAction": "Projeyi sil",

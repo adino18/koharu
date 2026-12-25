@@ -1641,6 +1641,9 @@ export const commands = {
   /** Gives a project or folder `tags` in place of the ones it has. */
   tagEntry: (kind: EntryKind, name: string, tags: string[]) =>
     runner('tag_entry', (options) => invoke<null>('tag_entry', { kind, name, tags }, options)),
+  /** Shows a folder, which can be a location, or the folder a project's file is in, in the system's file manager. */
+  showInFiles: (kind: EntryKind, name: string) =>
+    runner('show_in_files', (options) => invoke<null>('show_in_files', { kind, name }, options)),
   close: () => runner('close', (options) => invoke<null>('close', {}, options)),
   /** The open project's name, for an interface that loaded after it opened. */
   getOpenProject: () =>

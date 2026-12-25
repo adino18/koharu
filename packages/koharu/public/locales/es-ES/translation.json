@@ -682,6 +682,7 @@
     "search": "Buscar proyectos",
     "searchFolders": "Buscar carpetas",
     "setDefaultLocation": "Guardar aquí los proyectos nuevos",
+    "showInFiles": "Mostrar en el gestor de archivos",
     "storageHint": "Los proyectos se guardan localmente en este ordenador.",
     "tags": "Etiquetas",
     "tagsTitle": "Etiquetas de “{{name}}”",

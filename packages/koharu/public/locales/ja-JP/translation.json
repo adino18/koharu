@@ -682,6 +682,7 @@
     "search": "プロジェクトを検索",
     "searchFolders": "フォルダーを検索",
     "setDefaultLocation": "新規プロジェクトの保存先にする",
+    "showInFiles": "ファイルマネージャーで表示",
     "storageHint": "プロジェクトはこのコンピューターにローカル保存されます。",
     "tags": "タグ",
     "tagsTitle": "「{{name}}」のタグ",

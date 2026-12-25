@@ -682,6 +682,7 @@
     "search": "Tìm dự án",
     "searchFolders": "Tìm thư mục",
     "setDefaultLocation": "Lưu dự án mới vào đây",
+    "showInFiles": "Mở trong trình quản lý tệp",
     "storageHint": "Các dự án được lưu trên máy tính này.",
     "tags": "Thẻ",
     "tagsTitle": "Thẻ của “{{name}}”",

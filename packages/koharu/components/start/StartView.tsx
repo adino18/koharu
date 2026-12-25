@@ -15,6 +15,7 @@ import { useVirtualizer } from '@tanstack/react-virtual'
 import {
   BookImage,
   Folder,
+  FolderOpen,
   FolderPlus,
   HardDrive,
   Library,
@@ -43,6 +44,7 @@ import {
   projectKey,
   projectsKey,
   refresh,
+  send,
   showError,
   useLocations,
   useProjects,
@@ -431,6 +433,14 @@ export function StartView() {
                       disabled={busy}
                       onClick={() => setAsked({ action: 'newFolder', folder: into })}
                     />
+                    {folder !== null && (
+                      <HeaderButton
+                        label={t('start.showInFiles')}
+                        icon={FolderOpen}
+                        disabled={busy || location?.error != null}
+                        onClick={() => send(commands.showInFiles, 'folder', folder)}
+                      />
+                    )}
                     {folder === (several ? null : '') && (
                       <HeaderButton
                         label={t('start.addLocation')}
@@ -1057,6 +1067,12 @@ function LocationRow({
           >
             {t('start.newFolder')}
           </DropdownMenuItem>
+          <DropdownMenuItem
+            disabled={location.error !== null}
+            onClick={() => send(commands.showInFiles, 'folder', location.name)}
+          >
+            {t('start.showInFiles')}
+          </DropdownMenuItem>
           {!location.default && (
             <DropdownMenuItem onClick={onDefault}>{t('start.setDefaultLocation')}</DropdownMenuItem>
           )}
@@ -1221,6 +1237,9 @@ function EntryRow({
           </DropdownMenuItem>
           <DropdownMenuItem onClick={() => onAsk({ action: 'tags', entry })}>
             {t('start.tags')}
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => send(commands.showInFiles, entry.kind, entry.name)}>
+            {t('start.showInFiles')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem

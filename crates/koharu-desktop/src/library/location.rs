@@ -412,7 +412,8 @@ impl Location {
         Ok(path)
     }
 
-    fn folder(&self, name: &str) -> Result<PathBuf> {
+    /// Where the folder `name` is, or the root when that's empty.
+    pub fn folder(&self, name: &str) -> Result<PathBuf> {
         match name {
             "" => Ok(self.root.clone()),
             name => self.path(EntryKind::Folder, name),

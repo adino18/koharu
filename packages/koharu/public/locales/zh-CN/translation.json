@@ -682,6 +682,7 @@
     "search": "搜索项目",
     "searchFolders": "搜索文件夹",
     "setDefaultLocation": "将新项目放在这里",
+    "showInFiles": "在文件管理器中显示",
     "storageHint": "项目存储在这台电脑上。",
     "tags": "标签",
     "tagsTitle": "“{{name}}”的标签",

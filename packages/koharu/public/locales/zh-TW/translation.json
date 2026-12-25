@@ -682,6 +682,7 @@
     "search": "搜尋專案",
     "searchFolders": "搜尋資料夾",
     "setDefaultLocation": "將新專案放在這裡",
+    "showInFiles": "在檔案管理員中顯示",
     "storageHint": "專案會儲存在這台電腦上。",
     "tags": "標籤",
     "tagsTitle": "「{{name}}」的標籤",

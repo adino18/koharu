@@ -198,7 +198,7 @@ describe('StartView', () => {
     const gone: LibraryLocation = { name: '5e6f7a8b:', path: 'E:\\Manga', default: false }
 
     beforeEach(() => {
-      vi.spyOn(commands, 'listLocations').mockResolvedValue([own, drive, gone])
+      vi.spyOn(commands, 'listLocations').mockResolvedValue([own, gone, drive])
       vi.spyOn(commands, 'listProjects').mockImplementation(async (location) => {
         if (location === gone.name) throw new Error('E:\\Manga is gone')
         return [folder(`${location}Series`), project(`${location}Series/Volume 1`)]
@@ -210,12 +210,49 @@ describe('StartView', () => {
       )
     })
 
-    it('lists the locations, and moves between them by the location’s own names', async () => {
-      const rows = within(await screen.findByRole('list', { name: 'Projects folders' }))
-      expect(await rows.findByText('Unavailable: E:\\Manga is gone')).toBeInTheDocument()
-      expect(rows.getByText('D:\\Other\\projects')).toBeInTheDocument()
-      expect(rows.getAllByText('Projects: 1')).toHaveLength(2)
+    it('lists each location over its own first level', async () => {
+      const list = await screen.findByRole('list', { name: 'Projects folders' })
+      await waitFor(() =>
+        expect(
+          within(list)
+            .getAllByRole('listitem')
+            .map((row) => row.textContent),
+        ).toEqual([
+          'projectsDefaultC:\\Koharu\\projectsProjects: 1',
+          'SeriesProjects: 1',
+          // The one that's gone says why, and the next still lists.
+          'MangaE:\\MangaUnavailable: E:\\Manga is gone',
+          'projectsD:\\Other\\projectsProjects: 1',
+          'SeriesProjects: 1',
+        ]),
+      )
+    })
 
+    it('makes a folder in the location or folder whose menu asked, or else in the default one', async () => {
+      const create = vi.spyOn(commands, 'createFolder').mockResolvedValue(null)
+      const make = async (title: string, ...at: [string, string]) => {
+        fireEvent.change(await screen.findByRole('textbox', { name: 'Folder name' }), {
+          target: { value: title },
+        })
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Create' }))
+        await waitFor(() => expect(create).toHaveBeenLastCalledWith(...at))
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      }
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Actions for D:\\Other\\projects' }),
+      )
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'New folder' }))
+      await make('Done', '1a2b3c4d:', 'Done')
+
+      fireEvent.click(screen.getAllByRole('button', { name: 'Actions for Series' })[1])
+      fireEvent.click(await screen.findByRole('menuitem', { name: 'New folder' }))
+      await make('Extras', '1a2b3c4d:Series', 'Extras')
+
+      fireEvent.click(screen.getByRole('button', { name: 'New folder' }))
+      await make('Later', '', 'Later')
+    })
+
+    it('moves between the locations by their own names', async () => {
       // Both hits are named alike, so each says where it is.
       fireEvent.change(await screen.findByRole('searchbox', { name: 'Search projects' }), {
         target: { value: 'volume' },

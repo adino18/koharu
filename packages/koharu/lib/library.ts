@@ -5,8 +5,8 @@ import { create } from 'zustand'
 import type { EntryKind, LibraryEntry } from '@koharu/ipc/protocol'
 
 interface LibraryState {
-  /** The folder the start view shows, by its name, which can be a location's; none shows the
-   * locations. */
+  /** The folder the start view shows, by its name, which can be a location's; none shows each
+   * location over its own first level. */
   folder: string | null
 }
 

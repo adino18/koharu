@@ -87,7 +87,7 @@ import { cn } from '@koharu/ui/lib/utils'
 
 /** What the user asked for that a dialog finishes. */
 type Asked =
-  | { action: 'newFolder' }
+  | { action: 'newFolder'; folder: string }
   | { action: 'rename' | 'move' | 'tags' | 'delete'; entry: LibraryEntry }
   | { action: 'removeLocation'; location: Location }
 
@@ -166,6 +166,14 @@ export function StartView() {
         [entry.name, ...entry.tags].some((text) => filter.contains(text, query))
       : folderOf(entry.name) === folder,
   )
+  // With several locations the top is each one with its own first level under it.
+  const rows =
+    folder === null && !searching
+      ? locations.flatMap((location) => [
+          location,
+          ...location.entries.filter(({ name }) => folderOf(name) === location.name),
+        ])
+      : matches
   const [name, setName] = useState('')
   const [asked, setAsked] = useState<Asked | null>(null)
   const enter = (next: string | null) => {
@@ -187,9 +195,10 @@ export function StartView() {
     onSuccess: () => refresh(projectKey, pageKey),
   })
   const folderCreation = useMutation({
-    mutationFn: (title: string) => commands.createFolder(into, title),
-    onSuccess: async () => {
-      await refresh(projectsKey(locationOf(into)))
+    mutationFn: (to: { folder: string; title: string }) =>
+      commands.createFolder(to.folder, to.title),
+    onSuccess: async (_answer, { folder }) => {
+      await refresh(projectsKey(locationOf(folder)))
       setAsked(null)
     },
   })
@@ -416,14 +425,12 @@ export function StartView() {
                         onChange={setQuery}
                       />
                     )}
-                    {folder !== null && (
-                      <HeaderButton
-                        label={t('start.newFolder')}
-                        icon={FolderPlus}
-                        disabled={busy}
-                        onClick={() => setAsked({ action: 'newFolder' })}
-                      />
-                    )}
+                    <HeaderButton
+                      label={t('start.newFolder')}
+                      icon={FolderPlus}
+                      disabled={busy}
+                      onClick={() => setAsked({ action: 'newFolder', folder: into })}
+                    />
                     {folder === (several ? null : '') && (
                       <HeaderButton
                         label={t('start.addLocation')}
@@ -446,19 +453,7 @@ export function StartView() {
                 {/* Outside the scroll area, whose content takes only its children's
                     height, so these fill the space under the header; a bottom padding
                     as tall as the header centres them on the whole panel. */}
-                {folder === null && !searching ? (
-                  <LocationList
-                    locations={locations}
-                    busy={busy}
-                    onOpen={({ name, error }) => {
-                      enter(name)
-                      // It may be back.
-                      if (error !== null) void refresh(projectsKey(name))
-                    }}
-                    onDefault={(location) => choice.mutate(location)}
-                    onRemove={(location) => setAsked({ action: 'removeLocation', location })}
-                  />
-                ) : (reading || locations.length === 0) && matches.length === 0 ? (
+                {(reading || locations.length === 0) && rows.length === 0 ? (
                   <p
                     className='grid flex-1 place-items-center pb-14 text-[11px] text-muted-foreground'
                     aria-busy
@@ -471,21 +466,26 @@ export function StartView() {
                     description={location.error}
                     className='break-words select-text'
                   />
-                ) : matches.length > 0 ? (
+                ) : rows.length > 0 ? (
                   // Anew for each folder and search, so each list starts at its top.
                   <EntryList
                     key={JSON.stringify([folder, query, filterTags])}
-                    entries={matches}
+                    rows={rows}
                     all={entries}
                     located={searching}
                     locations={several ? locations : []}
                     dragged={dragged}
                     fetching={reading}
                     busy={busy}
-                    onOpen={(entry) => {
-                      if (entry.kind === 'folder') enter(entry.name)
-                      else if (!busy) opening.mutate(entry.name)
+                    onOpen={(row) => {
+                      if ('path' in row) {
+                        enter(row.name)
+                        // It may be back.
+                        if (row.error !== null) void refresh(projectsKey(row.name))
+                      } else if (row.kind === 'folder') enter(row.name)
+                      else if (!busy) opening.mutate(row.name)
                     }}
+                    onDefault={(location) => choice.mutate(location)}
                     onAsk={setAsked}
                   />
                 ) : searching ? (
@@ -522,7 +522,7 @@ export function StartView() {
           label={t('start.folderName')}
           action={t('start.create')}
           busy={busy}
-          onName={(title) => folderCreation.mutate(title)}
+          onName={(title) => folderCreation.mutate({ folder: asked.folder, title })}
           onClose={() => setAsked(null)}
         />
       )}
@@ -662,121 +662,6 @@ function HeaderButton({
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
-  )
-}
-
-/** The projects folders, each opening on a click, with its path, and why when it can't be read. */
-function LocationList({
-  locations,
-  busy,
-  onOpen,
-  onDefault,
-  onRemove,
-}: {
-  locations: Location[]
-  busy: boolean
-  onOpen: (location: Location) => void
-  onDefault: (location: Location) => void
-  onRemove: (location: Location) => void
-}) {
-  const { t } = useTranslation()
-  return (
-    <ScrollArea className='min-h-0 flex-1' viewportClassName='px-2'>
-      <ul aria-label={t('start.locations')} className='grid gap-0.5 py-2'>
-        {locations.map((location) => (
-          <li
-            key={location.name}
-            className='group flex min-w-0 items-center rounded-lg hover:bg-foreground/[0.045]'
-          >
-            <button
-              type='button'
-              className='flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
-              onClick={() => onOpen(location)}
-            >
-              <span
-                className={cn(
-                  'grid size-8 shrink-0 place-items-center rounded-lg',
-                  location.error === null
-                    ? 'bg-accent text-accent-foreground'
-                    : 'bg-destructive/10 text-destructive',
-                )}
-              >
-                {location.error === null ? (
-                  <HardDrive className='size-4' />
-                ) : (
-                  <TriangleAlert className='size-4' />
-                )}
-              </span>
-              <span className='min-w-0 flex-1'>
-                <span className='flex items-center gap-1.5'>
-                  <span className='truncate text-[11px] font-medium'>{tailOf(location)}</span>
-                  {location.default && (
-                    <Badge
-                      variant='secondary'
-                      className='h-4.5 shrink-0 px-1.5 text-[9px] font-normal'
-                    >
-                      {t('start.defaultLocation')}
-                    </Badge>
-                  )}
-                </span>
-                <span
-                  className='mt-0.5 block truncate text-[9px] text-muted-foreground'
-                  title={location.path}
-                >
-                  {location.path}
-                </span>
-                {location.error !== null && (
-                  <span className='mt-0.5 line-clamp-2 text-[9px] [overflow-wrap:anywhere] text-destructive'>
-                    {t('start.unavailable', { reason: location.error })}
-                  </span>
-                )}
-              </span>
-              {location.error === null && (
-                <span className='shrink-0 text-[9px] text-muted-foreground tabular-nums'>
-                  {location.reading && location.entries.length === 0
-                    ? t('common.loading')
-                    : t('start.folderProjects', {
-                        count: countIn(location.entries, location.name),
-                      })}
-                </span>
-              )}
-            </button>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    type='button'
-                    size='icon-sm'
-                    variant='ghost'
-                    className={cn(
-                      'mr-2 size-7 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 aria-expanded:opacity-100',
-                      // Nothing can be done to Koharu's own while it's the default.
-                      location.name === '' && location.default && 'invisible',
-                    )}
-                    aria-label={t('navigator.actionsFor', { page: location.path })}
-                    disabled={busy}
-                  />
-                }
-              >
-                <MoreHorizontal className='size-3.5' />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align='end' className='w-auto min-w-32'>
-                {!location.default && (
-                  <DropdownMenuItem onClick={() => onDefault(location)}>
-                    {t('start.setDefaultLocation')}
-                  </DropdownMenuItem>
-                )}
-                {location.name !== '' && (
-                  <DropdownMenuItem onClick={() => onRemove(location)}>
-                    {t('start.removeLocation')}
-                  </DropdownMenuItem>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </li>
-        ))}
-      </ul>
-    </ScrollArea>
   )
 }
 
@@ -944,12 +829,14 @@ function Step({
 }
 
 const rowHeight = 52
+/** The height of a location's row with a line more, for why it can't be read. */
+const unreadableHeight = 68
 
-/** The folders and projects, each opening on a click. Only the rows in view exist, as a library
- * can hold thousands of projects. They're placed by `top`, as dnd-kit leaves a transform out of
- * where a row takes a drop. */
+/** The folders and projects, each opening on a click, under their locations' rows where those are
+ * among them. Only the rows in view exist, as a library can hold thousands of projects. They're
+ * placed by `top`, as dnd-kit leaves a transform out of where a row takes a drop. */
 function EntryList({
-  entries,
+  rows,
   all,
   located,
   locations,
@@ -957,9 +844,10 @@ function EntryList({
   fetching,
   busy,
   onOpen,
+  onDefault,
   onAsk,
 }: {
-  entries: LibraryEntry[]
+  rows: (Location | LibraryEntry)[]
   /** The whole library, which a folder counts its projects in. */
   all: LibraryEntry[]
   /** Whether each row says where it is, as they aren't all in one folder. */
@@ -969,19 +857,24 @@ function EntryList({
   dragged: LibraryEntry | null
   fetching: boolean
   busy: boolean
-  onOpen: (entry: LibraryEntry) => void
+  onOpen: (row: Location | LibraryEntry) => void
+  onDefault: (location: Location) => void
   onAsk: (asked: Asked) => void
 }) {
   const { t } = useTranslation()
   const viewport = useRef<HTMLDivElement>(null)
+  const headed = rows.some((row) => 'path' in row)
   const virtualizer = useVirtualizer({
-    count: entries.length,
+    count: rows.length,
     getScrollElement: () => viewport.current,
     getItemKey: (index) => {
-      const entry = entries[index]
-      return entry ? `${entry.kind}:${entry.name}` : index
+      const row = rows[index]
+      return row ? `${'path' in row ? 'location' : row.kind}:${row.name}` : index
     },
-    estimateSize: () => rowHeight,
+    estimateSize: (index) => {
+      const row = rows[index]
+      return row && 'path' in row && row.error !== null ? unreadableHeight : rowHeight
+    },
     gap: 2,
     paddingStart: 8,
     paddingEnd: 8,
@@ -997,38 +890,48 @@ function EntryList({
       aria-busy={fetching}
     >
       <ul
-        aria-label={t('start.projectList')}
+        aria-label={t(headed ? 'start.locations' : 'start.projectList')}
         className='relative'
         style={{ height: virtualizer.getTotalSize() }}
       >
-        {virtualizer.getVirtualItems().map((row) => {
-          const entry = entries[row.index]
-          if (entry === undefined) return null
-          return (
+        {virtualizer.getVirtualItems().map(({ key, index, start, size: height }) => {
+          const row = rows[index]
+          if (row === undefined) return null
+          const place = {
+            size: rows.length,
+            index,
+            top: start,
+            inView: index >= startIndex && index <= endIndex,
+            dragged,
+            busy,
+            onOpen: () => onOpen(row),
+            onAsk,
+          }
+          return 'path' in row ? (
+            <LocationRow
+              key={key}
+              location={row}
+              height={height}
+              onDefault={() => onDefault(row)}
+              {...place}
+            />
+          ) : (
             <EntryRow
-              key={row.key}
-              entry={entry}
+              key={key}
+              entry={row}
               location={
-                located ? locations.find(({ name }) => name === locationOf(entry.name)) : undefined
+                located ? locations.find(({ name }) => name === locationOf(row.name)) : undefined
               }
               detail={
                 located
-                  ? folderOf(entry.name)
-                      .slice(locationOf(entry.name).length)
-                      .replaceAll('/', ' / ') ||
+                  ? folderOf(row.name).slice(locationOf(row.name).length).replaceAll('/', ' / ') ||
                     (locations.length > 0 ? '' : t('start.projectList'))
-                  : entry.kind === 'folder'
-                    ? t('start.folderProjects', { count: countIn(all, entry.name) })
+                  : row.kind === 'folder'
+                    ? t('start.folderProjects', { count: countIn(all, row.name) })
                     : t('start.projectKind')
               }
-              size={entries.length}
-              index={row.index}
-              top={row.start}
-              inView={row.index >= startIndex && row.index <= endIndex}
-              dragged={dragged}
-              busy={busy}
-              onOpen={() => onOpen(entry)}
-              onAsk={onAsk}
+              indented={headed}
+              {...place}
             />
           )
         })}
@@ -1037,11 +940,142 @@ function EntryList({
   )
 }
 
+/** A projects folder, over its own first level, with its path, and why when it can't be read. It
+ * opens on a click, and dropping a row on it moves that there. */
+function LocationRow({
+  location,
+  size,
+  index,
+  top,
+  height,
+  inView,
+  dragged,
+  busy,
+  onOpen,
+  onDefault,
+  onAsk,
+}: {
+  location: Location
+  size: number
+  index: number
+  top: number
+  height: number
+  /** Whether it shows, and so takes a drop, as an entry's row does. */
+  inView: boolean
+  dragged: LibraryEntry | null
+  busy: boolean
+  onOpen: () => void
+  onDefault: () => void
+  onAsk: (asked: Asked) => void
+}) {
+  const { t } = useTranslation()
+  const { setNodeRef, isOver } = useDroppable({
+    id: `location:${location.name}`,
+    data: { folder: location.name },
+    disabled: location.error !== null || !inView,
+  })
+  const reason = location.error !== null && t('start.unavailable', { reason: location.error })
+
+  return (
+    <li
+      ref={setNodeRef}
+      aria-setsize={size}
+      aria-posinset={index + 1}
+      className={cn(
+        'group absolute inset-x-0 flex min-w-0 items-center rounded-lg hover:bg-foreground/[0.045]',
+        isOver && dragged && canMove(dragged, location.name) && 'bg-accent hover:bg-accent',
+      )}
+      style={{ height, top }}
+    >
+      <button
+        type='button'
+        className='flex h-full min-w-0 flex-1 items-center gap-3 rounded-lg px-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'
+        onClick={onOpen}
+      >
+        <span
+          className={cn(
+            'grid size-8 shrink-0 place-items-center rounded-lg',
+            location.error === null
+              ? 'bg-accent text-accent-foreground'
+              : 'bg-destructive/10 text-destructive',
+          )}
+        >
+          {location.error === null ? (
+            <HardDrive className='size-4' />
+          ) : (
+            <TriangleAlert className='size-4' />
+          )}
+        </span>
+        <span className='min-w-0 flex-1'>
+          <span className='flex items-center gap-1.5'>
+            <span className='truncate text-[11px] font-medium'>{tailOf(location)}</span>
+            {location.default && (
+              <Badge variant='secondary' className='h-4.5 shrink-0 px-1.5 text-[9px] font-normal'>
+                {t('start.defaultLocation')}
+              </Badge>
+            )}
+          </span>
+          <span
+            className='mt-0.5 block truncate text-[9px] text-muted-foreground'
+            title={location.path}
+          >
+            {location.path}
+          </span>
+          {reason && (
+            <span className='mt-0.5 block truncate text-[9px] text-destructive' title={reason}>
+              {reason}
+            </span>
+          )}
+        </span>
+        {location.error === null && (
+          <span className='shrink-0 text-[9px] text-muted-foreground tabular-nums'>
+            {location.reading && location.entries.length === 0
+              ? t('common.loading')
+              : t('start.folderProjects', { count: countIn(location.entries, location.name) })}
+          </span>
+        )}
+      </button>
+      <DropdownMenu>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              type='button'
+              size='icon-sm'
+              variant='ghost'
+              className='mr-2 size-7 shrink-0 text-muted-foreground opacity-0 group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100 aria-expanded:opacity-100'
+              aria-label={t('navigator.actionsFor', { page: location.path })}
+              disabled={busy}
+            />
+          }
+        >
+          <MoreHorizontal className='size-3.5' />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align='end' className='w-auto min-w-32'>
+          <DropdownMenuItem
+            disabled={location.error !== null}
+            onClick={() => onAsk({ action: 'newFolder', folder: location.name })}
+          >
+            {t('start.newFolder')}
+          </DropdownMenuItem>
+          {!location.default && (
+            <DropdownMenuItem onClick={onDefault}>{t('start.setDefaultLocation')}</DropdownMenuItem>
+          )}
+          {location.name !== '' && (
+            <DropdownMenuItem onClick={() => onAsk({ action: 'removeLocation', location })}>
+              {t('start.removeLocation')}
+            </DropdownMenuItem>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </li>
+  )
+}
+
 /** The tags a row shows before it only counts the rest. */
 const shownTags = 3
 
-/** A folder or project, with what can be done to it in its menu. Dragging it onto a folder, or onto
- * a step of the trail, moves it there. */
+/** A folder or project, with what can be done to it in its menu. Dragging it onto a folder, a
+ * location, or a step of the trail moves it there. */
 function EntryRow({
   entry,
   location,
@@ -1050,6 +1084,7 @@ function EntryRow({
   index,
   top,
   inView,
+  indented,
   dragged,
   busy,
   onOpen,
@@ -1065,6 +1100,8 @@ function EntryRow({
   /** Whether it shows, and so takes a drop: the rows kept ready past the list's edges lie under
    * what's around it. */
   inView: boolean
+  /** Whether it's under its location's row. */
+  indented: boolean
   dragged: LibraryEntry | null
   busy: boolean
   onOpen: () => void
@@ -1096,6 +1133,7 @@ function EntryRow({
       aria-posinset={index + 1}
       className={cn(
         'group absolute inset-x-0 flex h-13 min-w-0 items-center rounded-lg hover:bg-foreground/[0.045]',
+        indented && 'ps-6',
         isOver && dragged && canMove(dragged, entry.name) && 'bg-accent hover:bg-accent',
       )}
       style={{ top }}
@@ -1170,6 +1208,11 @@ function EntryRow({
           <MoreHorizontal className='size-3.5' />
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end' className='w-auto min-w-32'>
+          {folder && (
+            <DropdownMenuItem onClick={() => onAsk({ action: 'newFolder', folder: entry.name })}>
+              {t('start.newFolder')}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onClick={() => onAsk({ action: 'rename', entry })}>
             {t('styles.rename')}
           </DropdownMenuItem>

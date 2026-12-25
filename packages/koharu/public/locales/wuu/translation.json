@@ -167,6 +167,23 @@
     "title": "图库",
     "yourSeries": "侬个系列"
   },
+  "glossary": {
+    "about": "箇个文件夹里向个所有项目，从下一趟翻译开始侪会照术语表翻译。已经翻译好个页面弗会变。",
+    "addAll": "全部添加",
+    "alsoWritten": "别个写法：{{spellings}}",
+    "empty": "还呒没名字。",
+    "incomplete": "原文搭译文侪要填，或者拿箇行删脱。",
+    "moveFirst": "术语表是同一只文件夹里向个项目合用个。请关脱箇个项目，再到开始界面拿伊移到文件夹里向。",
+    "names": "已经翻译个各卷里向个名字",
+    "noFolder": "箇个项目弗来勒任何文件夹里向",
+    "notes": "拨译者个备注",
+    "notesPlaceholder": "比方讲：枫是男小囡，搭青梅竹马光太郎讲闲话随便，对别人家侪客客气气。",
+    "original": "原文",
+    "reading": "来勒读取各卷…",
+    "terms": "名字搭术语",
+    "title": "“{{name}}”个术语表",
+    "translation": "译文"
+  },
   "history": {
     "close": "关脱历史记录",
     "opened": "打开辰光",
@@ -352,6 +369,7 @@
     "find": "寻",
     "fit": "适应窗口",
     "github": "GitHub",
+    "glossary": "术语表…",
     "grid": "网格",
     "help": "帮助",
     "history": "历史记录",

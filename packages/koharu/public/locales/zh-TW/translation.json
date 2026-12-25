@@ -167,6 +167,23 @@
     "title": "圖庫",
     "yourSeries": "你的系列"
   },
+  "glossary": {
+    "about": "此資料夾中的所有專案從下一次翻譯起都會依詞彙表翻譯。已翻譯的頁面不會改變。",
+    "addAll": "全部新增",
+    "alsoWritten": "其他寫法：{{spellings}}",
+    "empty": "還沒有名稱。",
+    "incomplete": "請同時填寫原文和譯文，或刪除該列。",
+    "moveFirst": "詞彙表由同一資料夾中的專案共用。請關閉此專案，然後在開始畫面將它移到資料夾中。",
+    "names": "已翻譯各卷中的名稱",
+    "noFolder": "此專案不在任何資料夾中",
+    "notes": "給譯者的備註",
+    "notesPlaceholder": "例如：楓是男孩，對青梅竹馬光太郎說話隨意，對其他人用「您」。",
+    "original": "原文",
+    "reading": "正在讀取各卷…",
+    "terms": "名稱和術語",
+    "title": "「{{name}}」的詞彙表",
+    "translation": "譯文"
+  },
   "history": {
     "close": "關閉步驟記錄",
     "opened": "開啟時",
@@ -352,6 +369,7 @@
     "find": "尋找",
     "fit": "適應視窗",
     "github": "GitHub",
+    "glossary": "詞彙表…",
     "grid": "格點",
     "help": "說明",
     "history": "步驟記錄",

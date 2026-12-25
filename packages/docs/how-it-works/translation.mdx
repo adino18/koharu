@@ -8,7 +8,7 @@ Translation is one turn per page with the model you choose, in page order. Each 
 
 ## The earlier pages
 
-Each page's turn goes after the pages before it in the project: their texts that have a translation into the target language, and those translations, as the project holds them now. A translation you corrected is what the model reads, so a name fixed on one page carries to the pages after it. Closing the project, or changing the model or **Additional instructions**, loses nothing, since the history is read from the pages each time. Translating some text blocks is a turn of their page, after the pages before it.
+Each page's turn goes after the pages before it in the project: their texts that have a translation into the target language, and those translations, as the project holds them now. A translation you corrected is what the model reads, so a name fixed on one page carries to the pages after it. A text that writes a name otherwise than the folder's [glossary](/guides/processing#keep-names-the-same-across-volumes) is left out, since a model follows the pages before it over what it's told. Closing the project, or changing the model or **Additional instructions**, loses nothing, since the history is read from the pages each time. Translating some text blocks is a turn of their page, after the pages before it.
 
 The pages before a page give it context, so translate a chapter from its first page. A page translated alone has the translated pages before it in view, and none after it.
 
@@ -21,6 +21,8 @@ Translate the manga text in each message into English. Each message is a page's 
 ```
 
 Your **Additional instructions** follow it, as written, in any language. The prompt itself can't be changed, because the answer is read back by its JSON.
+
+Then comes the [glossary](/guides/processing#keep-names-the-same-across-volumes) of the project's folder, as the constraints Index-Translate documents: its names as `Terminology mapping: 楓 -> Kaede`, and its notes as written.
 
 Each page's turn is its unlocked texts in reading order, keyed by number:
 
@@ -64,7 +66,7 @@ A text the model gives back unchanged, such as a copyright line or a `!?`, is al
 ## Better translations
 
 - Correct OCR first: the model translates the source text, not the scan.
-- Put names, terms, honorifics, and tone in **Additional instructions**, and test them on several pages.
+- Put names, terms, honorifics, and tone in **Additional instructions**, or a series' own in its folder's glossary, and test them on several pages.
 - Translate from the start of a chapter, so later pages have the earlier ones in view.
 - Fix a name the model got wrong before you translate the next pages: they read your fix.
 - Lock a text whose translation you've finished: a rerun leaves it, and leaves it out of the page's turn.

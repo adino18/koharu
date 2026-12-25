@@ -167,6 +167,23 @@
     "title": "Galeri",
     "yourSeries": "Serileriniz"
   },
+  "glossary": {
+    "about": "Bu klasördeki tüm projeler, başlatacağınız bir sonraki çeviriden itibaren bu sözlükle çevrilir. Çevrilmiş sayfalar değişmez.",
+    "addAll": "Tümünü ekle",
+    "alsoWritten": "Diğer yazılışlar: {{spellings}}",
+    "empty": "Henüz ad yok.",
+    "incomplete": "Hem özgün metni hem çeviriyi doldurun ya da satırı silin.",
+    "moveFirst": "Sözlük, bir klasördeki projeler arasında paylaşılır. Bu projeyi kapatın, ardından başlangıç ekranında bir klasöre taşıyın.",
+    "names": "Çevrilmiş ciltlerdeki adlar",
+    "noFolder": "Bu proje bir klasörde değil",
+    "notes": "Çevirmen için notlar",
+    "notesPlaceholder": "Örneğin: Kaede bir erkek çocuk; Kōtarō’ya “sen”, diğerlerine “siz” der.",
+    "original": "Özgün metin",
+    "reading": "Ciltler okunuyor…",
+    "terms": "Adlar ve terimler",
+    "title": "“{{name}}” sözlüğü",
+    "translation": "Çeviri"
+  },
   "history": {
     "close": "Geçmişi kapat",
     "opened": "Açıldığında",
@@ -352,6 +369,7 @@
     "find": "Bul",
     "fit": "Pencereye Sığdır",
     "github": "GitHub",
+    "glossary": "Sözlük…",
     "grid": "Izgara",
     "help": "Yardım",
     "history": "Geçmiş",

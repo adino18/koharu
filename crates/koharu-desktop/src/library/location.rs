@@ -1,11 +1,12 @@
-//! One projects folder: the `.khr` files in it and in the folders under it, and
-//! the tags the user gave both. A folder or project goes by its path there,
-//! with `/` between its parts on every platform and without a project's
-//! extension.
+//! One projects folder: the `.khr` files in it and in the folders under it, the
+//! tags the user gave both, and the folders' glossaries. A folder or project
+//! goes by its path there, with `/` between its parts on every platform and
+//! without a project's extension.
 
 use std::{
     collections::BTreeMap,
     io::{self, ErrorKind, Write as _},
+    iter,
     path::{Path, PathBuf},
     time::SystemTime,
 };
@@ -13,15 +14,22 @@ use std::{
 use anyhow::{Context as _, Result, anyhow, bail, ensure};
 use fs_err::{File, OpenOptions};
 use ignore::{DirEntry, Walk, WalkBuilder};
+use koharu_pipeline::{Glossary, Term};
 use koharu_scene::{EXTENSION, Error, Meta, Session};
 use parking_lot::Mutex;
 use sanitize_filename::OptionsForCheck;
+use serde::{Serialize, de::DeserializeOwned};
 use tempfile::NamedTempFile;
 
 use super::{EntryKind, LibraryEntry, Moved};
 
 /// The file at a location's root that holds its tags.
 const TAGS: &str = "tags.json";
+
+/// The file in a folder that holds its glossary, so it goes wherever the folder
+/// does, in Koharu or outside it, as Komga and Mylar keep a `series.json` in a
+/// series' folder.
+const GLOSSARY: &str = "koharu-glossary.json";
 
 /// The folder at a location's root that a move from another drive copies into,
 /// which is hidden, so nothing in it is ever listed. One left by a move the
@@ -38,13 +46,12 @@ type Tags = BTreeMap<EntryKind, BTreeMap<String, Vec<String>>>;
 /// A file as it was when a move copied it: its length, and when it changed.
 type Stamp = (u64, SystemTime);
 
-/// A file a move copied: the name its project takes, and what follows that in
-/// the file's own.
+/// A file a move copied, and where it goes; with no stamp, one that wasn't
+/// there to copy.
 struct Copied {
-    name: String,
-    file: &'static str,
     source: PathBuf,
-    stamp: Stamp,
+    target: PathBuf,
+    stamp: Option<Stamp>,
 }
 
 /// A folder or project a walk came by.
@@ -211,10 +218,10 @@ impl Location {
     }
 
     /// Moves as `adopt` does to another drive: copies the projects, and the
-    /// folders that lead to them, aside; renames the copy into place once it's
-    /// whole and the projects are still as they were; and only then deletes
-    /// them, as `delete` does. Neither location is held while it copies, which
-    /// can take minutes.
+    /// folders that lead to them with their glossaries, aside; renames the copy
+    /// into place once it's whole and the originals are still as they were; and
+    /// only then deletes them, as `delete` does. Neither location is held while
+    /// it copies, which can take minutes.
     fn copy_in(
         &self,
         from: &Self,
@@ -238,21 +245,26 @@ impl Location {
                 let source = from.path(*kind, entry)?;
                 let rest = &entry[name.len()..];
                 let copy = staging.path(*kind, &format!("{title}{rest}"))?;
-                match kind {
-                    EntryKind::Folder => fs_err::create_dir(copy)?,
-                    EntryKind::Project => {
-                        for file in FILES {
-                            let (source, copy) = (beside(&source, file), beside(&copy, file));
-                            if source.try_exists()? {
-                                copied.push(Copied {
-                                    name: format!("{to}{rest}"),
-                                    file,
-                                    stamp: copy_file(&source, &copy)?,
-                                    source,
-                                });
-                            }
-                        }
-                    }
+                let target = self.path(*kind, &format!("{to}{rest}"))?;
+                let files = |path: &Path| match kind {
+                    EntryKind::Folder => vec![path.join(GLOSSARY)],
+                    EntryKind::Project => FILES.map(|file| beside(path, file)).to_vec(),
+                };
+                if *kind == EntryKind::Folder {
+                    fs_err::create_dir(&copy)?;
+                }
+                for ((source, copy), target) in
+                    iter::zip(files(&source), files(&copy)).zip(files(&target))
+                {
+                    let stamp = match source.try_exists()? {
+                        true => Some(copy_file(&source, &copy)?),
+                        false => None,
+                    };
+                    copied.push(Copied {
+                        source,
+                        target,
+                        stamp,
+                    });
                 }
             }
 
@@ -261,7 +273,7 @@ impl Location {
             from.release(kind, name)?;
             let unchanged = copied
                 .iter()
-                .all(|copied| stamp(&copied.source).is_ok_and(|now| now == copied.stamp));
+                .all(|copied| stamp(&copied.source).ok() == copied.stamp);
             ensure!(
                 unchanged && from.within(kind, name)? == entries,
                 "{name:?} changed while it was copied, so it stays where it is"
@@ -271,7 +283,7 @@ impl Location {
             give(&mut tags, kind, &to, take(&mut left.clone(), kind, name));
             let copy = staging.path(kind, title)?;
             relocate(&copy, &target, kind)?;
-            let whole = self.holds(&copied);
+            let whole = holds(&copied);
             if let Err(error) = whole.and_then(|()| self.save(&before, &tags)) {
                 relocate(&target, &copy, kind)?;
                 return Err(error);
@@ -314,22 +326,9 @@ impl Location {
         deleted
     }
 
-    /// Fails unless everything a move copied is here whole: a move of another
-    /// Koharu's into this location empties the folder this one copies into.
-    fn holds(&self, copied: &[Copied]) -> Result<()> {
-        for copied in copied {
-            let path = beside(&self.path(EntryKind::Project, &copied.name)?, copied.file);
-            ensure!(
-                fs_err::metadata(&path)?.len() == copied.stamp.0,
-                "{} wasn't copied whole",
-                path.display()
-            );
-        }
-        Ok(())
-    }
-
     /// Deletes what `within` listed and nothing else: the projects, and each
-    /// folder that leaves empty. Takes the tags of what went out of `tags`.
+    /// folder that leaves empty but for its glossary, which goes with it. Takes
+    /// the tags of what went out of `tags`.
     fn remove(&self, entries: Vec<(EntryKind, String)>, tags: &mut Tags) -> Result<()> {
         let mut kept = None;
         // What's in a folder comes after it, so the folder itself goes last.
@@ -341,13 +340,15 @@ impl Location {
                     Session::remove(&path)
                         .with_context(|| format!("failed to delete {}", path.display()))?;
                 }
-                EntryKind::Folder => match fs_err::remove_dir(&path) {
-                    Err(error) if error.kind() == ErrorKind::DirectoryNotEmpty => {
+                EntryKind::Folder => {
+                    let mut files = fs_err::read_dir(&path)?;
+                    if files.any(|file| file.map_or(true, |file| file.file_name() != GLOSSARY)) {
                         kept = Some(path);
                         continue;
                     }
-                    removed => removed?,
-                },
+                    remove_if_there(&path.join(GLOSSARY))?;
+                    fs_err::remove_dir(&path)?;
+                }
             }
             take(tags, kind, &name);
         }
@@ -355,7 +356,9 @@ impl Location {
         if let Some(path) = kept {
             let mut kept = WalkBuilder::new(&path).standard_filters(false).build();
             let kept = kept
-                .find_map(|entry| entry.ok().filter(|entry| !is_folder(entry)))
+                .find_map(|entry| {
+                    (entry.ok()).filter(|entry| !is_folder(entry) && entry.file_name() != GLOSSARY)
+                })
                 .map_or(path, DirEntry::into_path);
             bail!(
                 "{} isn't a project, so it stays, with its folder",
@@ -392,12 +395,60 @@ impl Location {
         self.save(&before, &tags)
     }
 
+    /// The glossary in the folder `name` itself, empty when it has none. A
+    /// project opens with it, so it doesn't wait for a slow listing to end.
+    pub fn glossary(&self, name: &str) -> Result<Glossary> {
+        read(&self.path(EntryKind::Folder, name)?.join(GLOSSARY))
+    }
+
+    /// Whether the folder `name` has a glossary of its own, readable or not.
+    pub fn has_glossary(&self, name: &str) -> Result<bool> {
+        let path = self.path(EntryKind::Folder, name)?;
+        Ok(path.join(GLOSSARY).try_exists()?)
+    }
+
+    /// Keeps `glossary`, trimmed, in the folder `name` in place of the one it
+    /// has; an empty one leaves it with none.
+    pub fn set_glossary(&self, name: &str, glossary: &Glossary) -> Result<()> {
+        let _changing = self.changing.lock();
+        let folder = self.path(EntryKind::Folder, name)?;
+        ensure!(folder.is_dir(), "{} isn't there", folder.display());
+        let terms = glossary.terms.iter().map(|term| Term {
+            source: term.source.trim().to_owned(),
+            target: term.target.trim().to_owned(),
+        });
+        let glossary = Glossary {
+            terms: terms
+                .filter(|term| !(term.source.is_empty() && term.target.is_empty()))
+                .collect(),
+            notes: glossary.notes.trim().to_owned(),
+        };
+        let path = folder.join(GLOSSARY);
+        if glossary == Glossary::default() {
+            return Ok(remove_if_there(&path)?);
+        }
+        write(&path, &glossary)
+    }
+
+    /// The project files in the folder `name`, however deep.
+    pub fn projects(&self, name: &str) -> Result<Vec<PathBuf>> {
+        let within = self.within(EntryKind::Folder, name)?.into_iter();
+        within
+            .filter(|(kind, _)| *kind == EntryKind::Project)
+            .map(|(kind, name)| self.path(kind, &name))
+            .collect()
+    }
+
     /// Where a folder or project is, for a name whose every part is a file
     /// name on every platform, with no link on the way out of the library.
     pub fn path(&self, kind: EntryKind, name: &str) -> Result<PathBuf> {
         ensure!(
             kind == EntryKind::Project || !name.eq_ignore_ascii_case(TAGS),
             "{name:?} is the file that holds the tags"
+        );
+        ensure!(
+            kind == EntryKind::Project || !super::title(name).eq_ignore_ascii_case(GLOSSARY),
+            "{name:?} is the file that holds a glossary"
         );
         let mut path = self.root.clone();
         let mut parts = name.split('/').peekable();
@@ -460,10 +511,10 @@ impl Location {
     }
 
     /// The projects under the folder at `path`, and the folders that lead to
-    /// one or hold no file at all, as a new one does, each before what's in
-    /// it. Any other folder isn't Koharu's, as a location can be a folder of
-    /// anything. What's hidden is left out, and a link is a file that's no
-    /// project, so nothing outside is reached.
+    /// one or hold no file but glossaries, as a new one does, each before
+    /// what's in it. Any other folder isn't Koharu's, as a location can be a
+    /// folder of anything. What's hidden is left out, and a link is a file
+    /// that's no project, so nothing outside is reached.
     fn walk(&self, path: &Path) -> Result<Vec<Found>> {
         // Says why a location can't be read, which the walk would pass over.
         fs_err::read_dir(path)?;
@@ -490,6 +541,9 @@ impl Location {
                         changed: None,
                     });
                 }
+                continue;
+            }
+            if entry.file_name() == GLOSSARY {
                 continue;
             }
             let Some(folder) = open.last_mut() else {
@@ -522,30 +576,60 @@ impl Location {
     }
 
     fn tags(&self) -> Result<Tags> {
-        let path = self.root.join(TAGS);
-        let text = match fs_err::read(&path) {
-            Err(error) if error.kind() == ErrorKind::NotFound => return Ok(Tags::new()),
-            read => read?,
-        };
-        serde_json::from_slice(&text)
-            .with_context(|| format!("{} doesn't hold valid tags", path.display()))
+        read(&self.root.join(TAGS))
     }
 
-    /// Replaces the tags file atomically, if `after` differs.
+    /// Replaces the tags file, if `after` differs.
     fn save(&self, before: &Tags, after: &Tags) -> Result<()> {
         if before == after {
             return Ok(());
         }
-        let path = self.root.join(TAGS);
-        let write = || -> Result<()> {
-            let mut file = NamedTempFile::new_in(&self.root)?;
-            file.write_all(&serde_json::to_vec_pretty(after)?)?;
-            file.as_file().sync_all()?;
-            file.persist(&path)?;
-            Ok(())
-        };
-        write().with_context(|| format!("failed to write {}", path.display()))
+        write(&self.root.join(TAGS), after)
     }
+}
+
+/// What the JSON file at `path` holds; nothing when it isn't there.
+fn read<T: Default + DeserializeOwned>(path: &Path) -> Result<T> {
+    let text = match fs_err::read(path) {
+        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(T::default()),
+        read => read?,
+    };
+    serde_json::from_slice(&text).with_context(|| format!("{} isn't valid", path.display()))
+}
+
+/// Replaces the file at `path` atomically with `value` as JSON.
+fn write(path: &Path, value: &impl Serialize) -> Result<()> {
+    let write = || -> Result<()> {
+        let path = long(path)?;
+        let mut file = NamedTempFile::new_in(path.parent().context("a file is in a folder")?)?;
+        file.write_all(&serde_json::to_vec_pretty(value)?)?;
+        file.as_file().sync_all()?;
+        file.persist(&path)?;
+        Ok(())
+    };
+    write().with_context(|| format!("failed to write {}", path.display()))
+}
+
+fn remove_if_there(path: &Path) -> io::Result<()> {
+    match fs_err::remove_file(path) {
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+        removed => removed,
+    }
+}
+
+/// Fails unless everything a move copied is in place whole: a move of another
+/// Koharu's into this location empties the folder this one copies into.
+fn holds(copied: &[Copied]) -> Result<()> {
+    for Copied { target, stamp, .. } in copied {
+        if let Some((length, _)) = stamp {
+            ensure!(
+                fs_err::metadata(target)?.len() == *length,
+                "{} wasn't copied whole",
+                target.display()
+            );
+        }
+    }
+    Ok(())
 }
 
 /// Ends the walk's folders down to `depth`, dropping what was found in one that
@@ -679,10 +763,11 @@ fn give(tags: &mut Tags, kind: EntryKind, name: &str, taken: Tags) {
 }
 
 /// The canonical path of a file in an existing folder, which on Windows is one
-/// SQLite opens past 260 characters, as folders in folders can take it.
+/// SQLite and `tempfile` open past 260 characters, as folders in folders can
+/// take it.
 pub fn long(path: &Path) -> Result<PathBuf> {
-    let folder = path.parent().context("a project file is in a folder")?;
-    let file = path.file_name().context("a project file has a name")?;
+    let folder = path.parent().context("a file is in a folder")?;
+    let file = path.file_name().context("a file has a name")?;
     Ok(fs_err::canonicalize(folder)?.join(file))
 }
 
@@ -878,6 +963,30 @@ mod tests {
         assert!(root.path().join("in/scans/note.txt").exists());
     }
 
+    /// A glossary of `notes` alone.
+    fn noted(notes: &str) -> Glossary {
+        Glossary {
+            terms: Vec::new(),
+            notes: notes.to_owned(),
+        }
+    }
+
+    #[test]
+    fn a_folder_goes_with_its_glossary_unless_another_file_stays() {
+        let (root, library) = library(&["in/a.khr", "in/new/koharu-glossary.json", "in/note.txt"]);
+        library.set_glossary("in", &noted("kept")).unwrap();
+        assert_eq!(names(&library), ["in", "in/a", "in/new"]);
+        let error = library.delete(Folder, "in").unwrap_err();
+        assert!(error.to_string().contains("note.txt"), "{error}");
+        assert!(!root.path().join("in/new").exists());
+        assert_eq!(library.glossary("in").unwrap(), noted("kept"));
+
+        fs_err::remove_file(root.path().join("in/note.txt")).unwrap();
+        assert_eq!(names(&library), ["in"]);
+        library.delete(Folder, "in").unwrap();
+        assert!(!root.path().join("in").exists());
+    }
+
     #[test]
     fn a_project_opens_past_260_characters() {
         let (_root, library) = library(&[]);
@@ -889,10 +998,13 @@ mod tests {
             .unwrap();
         drop(Session::create(long(&path).unwrap(), Meta::default()).unwrap());
         let moved = library.rename(Folder, &format!("{part}/{part}"), &part, "y");
-        let path = library
-            .path(Project, &format!("{}/{part}", moved.unwrap()))
-            .unwrap();
+        let folder = moved.unwrap();
+        let path = library.path(Project, &format!("{folder}/{part}")).unwrap();
         Session::open(long(&path).unwrap(), Meta::default()).unwrap();
+        let inner = format!("{folder}/{part}");
+        library.create_folder(&folder, &part).unwrap();
+        library.set_glossary(&inner, &noted("deep")).unwrap();
+        assert_eq!(library.glossary(&inner).unwrap(), noted("deep"));
         library.delete(Folder, &part).unwrap();
         assert_eq!(names(&library), [""; 0]);
     }
@@ -951,6 +1063,9 @@ mod tests {
         from.create_folder("in", "new").unwrap();
         drop(project(&from, "in", "a"));
         drop(project(&from, "", "b"));
+        for folder in ["in", "in/new"] {
+            from.set_glossary(folder, &noted(folder)).unwrap();
+        }
         let made = fs_err::read(a.path().join("in/a.khr")).unwrap();
         let changed = stamp(&a.path().join("in/a.khr")).unwrap();
         for (kind, name, tag) in [(Folder, "in", "folder"), (Project, "in/a", "project")] {
@@ -973,6 +1088,14 @@ mod tests {
         assert_eq!(stamp(&b.path().join("moved/a.khr")).unwrap(), changed);
         assert!(a.path().join("in/note.txt").exists());
         assert!(!a.path().join("in/a.khr").exists());
+        assert!(!a.path().join("in/new").exists());
+        for (location, folder, notes) in [
+            (&into, "moved", "in"),
+            (&into, "moved/new", "in/new"),
+            (&from, "in", "in"),
+        ] {
+            assert_eq!(location.glossary(folder).unwrap(), noted(notes), "{folder}");
+        }
 
         let moved = into.copy_in(&from, Project, "b", "moved", "c").unwrap();
         assert_eq!((moved.name.as_str(), moved.kept), ("moved/c", None));
@@ -1000,14 +1123,13 @@ mod tests {
             .unwrap_err();
         // As when another Koharu's move took the copy away.
         let copied = |name: &str, length| Copied {
-            name: name.to_owned(),
-            file: "",
             source: PathBuf::new(),
-            stamp: (length, SystemTime::UNIX_EPOCH),
+            target: into.path(Project, name).unwrap(),
+            stamp: Some((length, SystemTime::UNIX_EPOCH)),
         };
-        into.holds(&[copied("taken", 0)]).unwrap();
-        into.holds(&[copied("taken", 1)]).unwrap_err();
-        into.holds(&[copied("gone", 0)]).unwrap_err();
+        holds(&[copied("taken", 0)]).unwrap();
+        holds(&[copied("taken", 1)]).unwrap_err();
+        holds(&[copied("gone", 0)]).unwrap_err();
         assert_eq!(names(&from), before);
         assert_eq!(tagged(&from), pairs(&[("tag", "in/a")]));
         assert_eq!(names(&into), ["taken"]);

@@ -167,6 +167,23 @@
     "title": "Galería",
     "yourSeries": "Tus series"
   },
+  "glossary": {
+    "about": "Todos los proyectos de esta carpeta se traducen con él a partir de la próxima traducción que inicies. Las páginas ya traducidas no cambian.",
+    "addAll": "Añadir todos",
+    "alsoWritten": "También escrito: {{spellings}}",
+    "empty": "Aún no hay nombres.",
+    "incomplete": "Rellena tanto el original como la traducción, o elimina la fila.",
+    "moveFirst": "Los proyectos de una carpeta comparten un glosario. Cierra este proyecto y muévelo a una carpeta en la pantalla de inicio.",
+    "names": "Nombres en los volúmenes traducidos",
+    "noFolder": "Este proyecto no está en ninguna carpeta",
+    "notes": "Notas para el traductor",
+    "notesPlaceholder": "Por ejemplo: Kaede es un chico; tutea a Kōtarō y trata de usted a los demás.",
+    "original": "Original",
+    "reading": "Leyendo los volúmenes…",
+    "terms": "Nombres y términos",
+    "title": "Glosario de «{{name}}»",
+    "translation": "Traducción"
+  },
   "history": {
     "close": "Cerrar historia",
     "opened": "Al abrir",
@@ -352,6 +369,7 @@
     "find": "Buscar",
     "fit": "Ajustar a la ventana",
     "github": "GitHub",
+    "glossary": "Glosario…",
     "grid": "Cuadrícula",
     "help": "Ayuda",
     "history": "Historia",

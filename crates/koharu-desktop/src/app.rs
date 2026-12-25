@@ -13,10 +13,13 @@ use anyhow::{Context as _, Result};
 use futures::StreamExt as _;
 use koharu_agent::{Agent, McpServer, Tools};
 use koharu_canvas::{Canvas, Effect, Facing, Side, Snapshot};
-use koharu_pipeline::{Area, Onto, Pipeline, PipelineConfig, Request, RunId, Stage, Target};
+use koharu_pipeline::{
+    Area, FoundName, Glossary, Onto, Pipeline, PipelineConfig, Request, RunId, Stage, Target,
+};
 use koharu_renderer::Renderer;
 use koharu_scene::{Change, EXTENSION, Edit, PageId, Session};
 use parking_lot::Mutex;
+use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager as _};
 use tauri_runtime_cef::CefRuntime;
@@ -230,7 +233,8 @@ impl App {
         }
     }
 
-    /// Opens `session` in place of the open project, at its first page.
+    /// Opens `session` in place of the open project, at its first page. One
+    /// whose glossary can't be read opens too, and then fails.
     pub fn open(self: &Arc<Self>, name: String, session: Session) -> Result<()> {
         self.close();
         let page = session.project().pages().next().map(|page| page.id);
@@ -240,7 +244,7 @@ impl App {
             Arc::clone(&session),
             self.renderer.clone(),
         )));
-        {
+        let configured = {
             let mut project = self.project.lock();
             let opened = project.insert(Project {
                 name: name.clone(),
@@ -252,13 +256,28 @@ impl App {
                 loading: None,
                 _relay: relay,
             });
+            let configured = self.configure(Some(&*opened));
             if let Some(server) = self.mcp.get() {
                 server.open(Some(self.tools(opened)));
             }
-        }
+            configured
+        };
         self.emit(events::PROJECT, Some(name));
         self.emit(events::PAGE, page);
-        self.refresh()
+        self.refresh().and(configured)
+    }
+
+    /// Gives the pipeline the saved settings, with the glossary of `project`,
+    /// the open one, whose lock the caller holds so that no two cross. With a
+    /// glossary that can't be read, it gives them with none, and fails.
+    pub fn configure(&self, project: Option<&Project>) -> Result<()> {
+        let mut config: PipelineConfig = koharu_config::get()?;
+        let glossary = project.map(|project| self.library.glossary_of(&project.name));
+        let read = glossary.transpose().map(|glossary| {
+            config.translator.glossary = glossary.unwrap_or_default();
+        });
+        self.pipeline.set_config(config);
+        read
     }
 
     /// Closes the open project, if one is, and stops what runs on it, so
@@ -307,6 +326,59 @@ impl App {
             self.pipeline.clone(),
             self.renderer.clone(),
         )
+    }
+
+    /// Keeps `glossary` in `folder`, and translates the open project with it if
+    /// it's the project's.
+    pub fn set_glossary(&self, folder: &str, glossary: &Glossary) -> Result<()> {
+        self.library.set_glossary(folder, glossary)?;
+        self.configure(self.project.lock().as_ref())
+    }
+
+    /// The names the translated pages of `folder`'s projects hold.
+    pub fn find_names(&self, folder: &str) -> Result<Vec<FoundName>> {
+        let paths = self.library.projects(folder)?;
+        // Read from its session, which holds its file.
+        let open = self.session().ok().and_then(|session| {
+            let session = session.lock();
+            Some((
+                fs_err::canonicalize(session.path()).ok()?,
+                session.project(),
+            ))
+        });
+        let texts = |path: &PathBuf| -> Result<Vec<(String, String)>> {
+            let project = match &open {
+                Some((open, project)) if *open == fs_err::canonicalize(path)? => project.clone(),
+                _ => self.library.read(path)?,
+            };
+            let mut texts = Vec::new();
+            for page in project.pages() {
+                for (_, block) in project.blocks(page.id)? {
+                    let translation = (block.translation.as_ref()).map(|text| text.content.text());
+                    let pair = (block.source.content.text(), translation.unwrap_or_default());
+                    if !pair.0.trim().is_empty() && !pair.1.trim().is_empty() {
+                        texts.push(pair);
+                    }
+                }
+            }
+            Ok(texts)
+        };
+        // Its own, as the canvas draws on the shared one and would wait for
+        // every project.
+        let pool = rayon::ThreadPoolBuilder::new().build()?;
+        let texts = pool.install(|| {
+            (paths.par_iter().map(texts)).collect::<Result<Vec<Vec<(String, String)>>>>()
+        })?;
+        let texts = texts.iter().flatten();
+        Ok(koharu_pipeline::find_names(texts.map(
+            |(source, translation)| (source.as_str(), translation.as_str()),
+        )))
+    }
+
+    /// The folder whose glossary to open for the open project.
+    pub fn glossary_folder(&self) -> Result<Option<String>> {
+        let name = (self.project.lock().as_ref()).map(|project| project.name.clone());
+        name.map_or(Ok(None), |name| self.library.glossary_folder(&name))
     }
 
     /// Runs `stages` on `target` in the open project, with `config` in the

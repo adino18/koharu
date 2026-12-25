@@ -167,6 +167,23 @@
     "title": "Thư viện truyện",
     "yourSeries": "Truyện của bạn"
   },
+  "glossary": {
+    "about": "Mọi dự án trong thư mục này được dịch theo bảng tên, kể từ lượt dịch tiếp theo. Các trang đã dịch không thay đổi.",
+    "addAll": "Thêm tất cả",
+    "alsoWritten": "Còn viết: {{spellings}}",
+    "empty": "Chưa có tên nào.",
+    "incomplete": "Hãy điền cả tên gốc lẫn cách viết, hoặc xóa dòng đó.",
+    "moveFirst": "Bảng tên dùng chung cho các dự án trong một thư mục. Hãy đóng dự án này rồi chuyển nó vào một thư mục ở màn hình bắt đầu.",
+    "names": "Tên trong các tập đã dịch",
+    "noFolder": "Dự án này không nằm trong thư mục nào",
+    "notes": "Ghi chú cho người dịch",
+    "notesPlaceholder": "Ví dụ: Kaede là con trai, gọi Kōtarō là “cậu” và xưng “tớ”.",
+    "original": "Tên gốc",
+    "reading": "Đang đọc các tập…",
+    "terms": "Tên và thuật ngữ",
+    "title": "Bảng tên của “{{name}}”",
+    "translation": "Cách viết"
+  },
   "history": {
     "close": "Đóng lịch sử",
     "opened": "Đã mở",
@@ -352,6 +369,7 @@
     "find": "Tìm",
     "fit": "Vừa cửa sổ",
     "github": "GitHub",
+    "glossary": "Bảng tên…",
     "grid": "Lưới",
     "help": "Trợ giúp",
     "history": "Lịch sử",

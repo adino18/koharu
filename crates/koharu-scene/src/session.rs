@@ -57,6 +57,13 @@ impl Session {
         Ok(Self::assemble(store, path, project))
     }
 
+    /// The project at `path` as it was left, for a host to look into: nothing
+    /// in it or beside it changes, not even when it last did. Fails if a
+    /// session holds it.
+    pub fn read(path: impl AsRef<Path>) -> Result<Project> {
+        Store::read(path.as_ref())
+    }
+
     /// Fails if a session holds the project file at `path`, in this process or
     /// another, so a host doesn't move or delete it from under one. A file that
     /// doesn't open for any other reason is held by none.

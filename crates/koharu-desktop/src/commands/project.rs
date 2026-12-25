@@ -162,6 +162,26 @@ pub async fn tag_entry(
     Ok(tokio::task::spawn_blocking(move || app.library.set_tags(kind, &name, tags)).await??)
 }
 
+/// Shows a folder, which can be a location, or the folder a project's file is
+/// in, in the system's file manager.
+#[tauri::command]
+#[specta::specta]
+pub async fn show_in_files(app: State<'_, Arc<App>>, kind: EntryKind, name: String) -> Result<()> {
+    let app = Arc::clone(&app);
+    Ok(tokio::task::spawn_blocking(move || {
+        match kind {
+            EntryKind::Folder => {
+                tauri_plugin_opener::open_path(app.library.folder(&name)?, None::<&str>)?;
+            }
+            EntryKind::Project => {
+                tauri_plugin_opener::reveal_item_in_dir(app.library.path(kind, &name)?)?;
+            }
+        }
+        anyhow::Ok(())
+    })
+    .await??)
+}
+
 #[tauri::command]
 #[specta::specta]
 pub fn close(app: State<'_, Arc<App>>) {

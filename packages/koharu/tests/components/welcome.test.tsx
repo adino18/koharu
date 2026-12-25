@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { StartView } from '@/components/start/StartView'
@@ -275,6 +275,39 @@ describe('StartView', () => {
       await waitFor(() =>
         expect(move).toHaveBeenCalledWith('project', 'Series/Volume 1', '1a2b3c4d:', 'Volume 1'),
       )
+    })
+
+    it('shows a location, folder, or project in the file manager', async () => {
+      const show = vi.spyOn(commands, 'showInFiles').mockResolvedValue(null)
+      const item = async (row: string, at = 0) => {
+        fireEvent.click((await screen.findAllByRole('button', { name: `Actions for ${row}` }))[at])
+        return screen.findByRole('menuitem', { name: 'Show in File Manager' })
+      }
+      const shown = (...entry: Parameters<typeof commands.showInFiles>) =>
+        waitFor(() => expect(show).toHaveBeenLastCalledWith(...entry))
+      const button = () => screen.getByRole('button', { name: 'Show in File Manager' })
+
+      // The list of the locations is no folder itself.
+      await screen.findAllByText('Series')
+      expect(screen.queryByRole('button', { name: 'Show in File Manager' })).not.toBeInTheDocument()
+      const unreadable = await item('E:\\Manga')
+      expect(unreadable).toHaveAttribute('aria-disabled', 'true')
+      fireEvent.keyDown(unreadable, { key: 'Escape' })
+      await waitFor(() => expect(unreadable).not.toBeInTheDocument())
+
+      fireEvent.click(await item('D:\\Other\\projects'))
+      await shown('folder', '1a2b3c4d:')
+      fireEvent.click(await item('Series', 1))
+      await shown('folder', '1a2b3c4d:Series')
+
+      act(() => useLibrary.setState({ folder: '' }))
+      fireEvent.click(button())
+      await shown('folder', '')
+      act(() => useLibrary.setState({ folder: '1a2b3c4d:Series' }))
+      fireEvent.click(button())
+      await shown('folder', '1a2b3c4d:Series')
+      fireEvent.click(await item('Volume 1'))
+      await shown('project', '1a2b3c4d:Series/Volume 1')
     })
 
     it('forgets a location once it said the files stay', async () => {

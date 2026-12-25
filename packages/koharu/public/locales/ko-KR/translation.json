@@ -779,6 +779,7 @@
     "search": "프로젝트 검색",
     "searchFolders": "폴더 검색",
     "setDefaultLocation": "새 프로젝트를 여기에 저장",
+    "showInFiles": "파일 관리자에서 보기",
     "storageHint": "프로젝트는 이 컴퓨터에 로컬로 저장됩니다.",
     "tags": "태그",
     "tagsTitle": "“{{name}}”의 태그",

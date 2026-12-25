@@ -779,6 +779,7 @@
     "search": "Search projects",
     "searchFolders": "Search folders",
     "setDefaultLocation": "Put new projects here",
+    "showInFiles": "Show in File Manager",
     "storageHint": "Projects are stored locally on this computer.",
     "tags": "Tags",
     "tagsTitle": "Tags for “{{name}}”",

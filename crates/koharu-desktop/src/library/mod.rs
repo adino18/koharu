@@ -348,6 +348,12 @@ impl Library {
         location.projects(folder)
     }
 
+    /// Where a folder, or a location itself, is on disk.
+    pub fn folder(&self, name: &str) -> Result<PathBuf> {
+        let (_, location, name) = self.at(name)?;
+        location.folder(name)
+    }
+
     /// Where a folder or project is on disk.
     pub fn path(&self, kind: EntryKind, name: &str) -> Result<PathBuf> {
         let (_, location, name) = self.at(name)?;

@@ -779,6 +779,7 @@
     "search": "Rechercher un projet",
     "searchFolders": "Rechercher un dossier",
     "setDefaultLocation": "Y placer les nouveaux projets",
+    "showInFiles": "Afficher dans le gestionnaire de fichiers",
     "storageHint": "Les projets sont stockés localement sur cet ordinateur.",
     "tags": "Étiquettes",
     "tagsTitle": "Étiquettes de « {{name}} »",

@@ -370,7 +370,7 @@
     "unlocked": "Unlocked"
   },
   "lettering": {
-    "about": "Finds translations that cover each other, or are too small or too large, and places them again. The wording doesn’t change, locked ones stay as they are, and you can undo it.",
+    "about": "Finds translations that cover each other, are too small or too large, or stand one word to a line, and places them again. The wording doesn’t change, locked ones stay as they are, and you can undo it.",
     "fix": "Fix",
     "fixed": "Lettering fixed",
     "nothing": "No lettering needed fixing.",

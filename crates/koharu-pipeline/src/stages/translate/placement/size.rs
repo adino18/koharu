@@ -46,6 +46,11 @@ const ALIKE: f64 = 0.85;
 /// Of the larger of its source's size and the page's, the most a free text
 /// fills its frame at.
 const TAME: f64 = 1.25;
+/// The least lines a column of single words has outside a balloon, and one more
+/// in one, whose shape a short one follows: three over each other read well.
+const COLUMN: usize = 4;
+/// The sizes a column's words are tried abreast at.
+const STEPS: u32 = 4;
 /// The places a text is tried at to each side of its frame's centre, along
 /// either of its sides, and the sizes it's tried at there.
 const PLACES: i32 = 10;
@@ -233,6 +238,86 @@ pub(super) fn tame(lettering: &mut Lettering, size: f64) -> Result<()> {
         lettering.text.style.chars.size = Some(size);
     }
     Ok(())
+}
+
+/// Sets `lettering`, standing as a column of single words, with some of them
+/// abreast, and gives its size: the largest its rooms hold so, from what it
+/// draws at, a free text's no larger than `most`, down to `size`. A tall room,
+/// the original's of vertical text, holds its largest letters one word to a
+/// line. It takes the least such room, and covers no more of the page's other
+/// `balloons` there than it does.
+pub(super) fn abreast(
+    lettering: &mut Lettering,
+    size: f64,
+    most: f64,
+    balloons: &[(LayerId, BezPath)],
+) -> Result<Option<f64>> {
+    let (project, id) = (lettering.project, lettering.id);
+    let over = |text: &Text| -> Result<f64> {
+        let lines = lines(project, id, text)?;
+        Ok((balloons.iter())
+            .filter(|(balloon, _)| Some(*balloon) != lettering.balloon)
+            .flat_map(|(_, outline)| {
+                let bounds = outline.bounding_box();
+                (lines.iter())
+                    .filter(|line| meets(**line, outline))
+                    .map(move |line| line.intersect(bounds).area())
+            })
+            .sum())
+    };
+    let stands = at(&lettering.text, size);
+    if !column(project, id, &stands, lettering.balloon)? {
+        return Ok(None);
+    }
+    let draws = drawn(project, id, &stands)?;
+    let most = match lettering.balloon {
+        Some(_) => draws,
+        None => draws.min(most),
+    };
+    let (least, covers) = (size.min(most), over(&stands)?);
+    for step in 0..=STEPS {
+        let size = most + (least - most) * f64::from(step) / f64::from(STEPS);
+        for mut room in rooms(lettering) {
+            match &mut room {
+                Frame::Box { fit, .. } => *fit = Fit::Shrink,
+                Frame::Path { fit, .. } => *fit = PathFit::Shrink,
+                Frame::Point => {}
+            }
+            let mut text = at(&lettering.text, size);
+            text.frame = room;
+            if drawn(project, id, &text)? >= 0.999 * size
+                && !column(project, id, &text, lettering.balloon)?
+                && over(&text)? <= covers
+            {
+                lettering.text = text;
+                return Ok(Some(size));
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// Whether `text`, block `id`'s in `balloon`, stands as a column of single
+/// words: hardly any line of two, and twice as high as it's wide.
+pub(super) fn column(
+    project: &Project,
+    id: LayerId,
+    text: &Text,
+    balloon: Option<LayerId>,
+) -> Result<bool> {
+    let words = text.content.text().split_whitespace().count();
+    let least = match balloon {
+        Some(_) => COLUMN + 1,
+        None => COLUMN,
+    };
+    if text.direction == Direction::Vertical || words < least {
+        return Ok(false);
+    }
+    let lines = laid(project, id, text)?.0;
+    Ok(lines.len() >= least
+        && 3 * words <= 4 * lines.len()
+        && (lines.into_iter().reduce(|all, line| all.union(line)))
+            .is_some_and(|all| all.height() >= 2.0 * all.width()))
 }
 
 /// Whether `text`, block `id`'s, takes under `EMPTY` of its room's extent

@@ -351,10 +351,14 @@
     "unlocked": "Đã mở khóa"
   },
   "lettering": {
-    "about": "Tìm những bản dịch đè lên nhau, quá nhỏ, quá lớn hoặc xếp dọc mỗi dòng một từ rồi đặt lại cho vừa. Lời dịch không thay đổi, văn bản bị khóa được giữ nguyên, và bạn có thể hoàn tác.",
+    "about": "Đặt lại những bản dịch mắc các lỗi được chọn. Lời dịch không thay đổi, văn bản bị khóa được giữ nguyên, và bạn có thể hoàn tác.",
+    "column": "Xếp dọc mỗi dòng một từ",
+    "covered": "Đè lên nhau",
     "fix": "Sửa",
     "fixed": "Đã sửa bố cục chữ",
+    "large": "Quá lớn",
     "nothing": "Không có chữ nào cần sửa.",
+    "small": "Quá nhỏ",
     "title": "Sửa bố cục chữ",
     "working": "Việc này có thể mất vài phút. Bạn có thể đóng hộp thoại này và tiếp tục làm việc."
   },

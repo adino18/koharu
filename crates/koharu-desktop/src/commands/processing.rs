@@ -8,7 +8,7 @@ use std::{
 use anyhow::{Context as _, bail};
 use koharu_pipeline::{
     Area, ClearingId, Event, Inpainter, Onto, PipelineConfig, Repeat, RunId, Search, Stage, Target,
-    Within,
+    Trouble, Within,
 };
 use koharu_scene::{Edit, PageId, Project};
 use rayon::prelude::*;
@@ -127,20 +127,20 @@ pub fn clear_repeats(app: State<'_, Arc<App>>, repeats: Vec<Repeat>) -> Result<R
     Ok(run)
 }
 
-/// Places again the translations of `pages`, or of every page, that cover each
-/// other or are far too small or large, all as one undo step, and answers the
-/// pages it changed.
+/// Places again the translations of `pages`, or of every page, in any trouble
+/// of `kinds`, all as one undo step, and answers the pages it changed.
 #[tauri::command]
 #[specta::specta]
 pub async fn refit_translations(
     app: State<'_, Arc<App>>,
     pages: Option<Vec<PageId>>,
+    kinds: Vec<Trouble>,
 ) -> Result<Vec<PageId>> {
     let app = Arc::clone(&app);
-    Ok(tokio::task::spawn_blocking(move || refit(&app, pages.as_deref())).await??)
+    Ok(tokio::task::spawn_blocking(move || refit(&app, pages.as_deref(), &kinds)).await??)
 }
 
-fn refit(app: &App, pages: Option<&[PageId]>) -> anyhow::Result<Vec<PageId>> {
+fn refit(app: &App, pages: Option<&[PageId]>, kinds: &[Trouble]) -> anyhow::Result<Vec<PageId>> {
     // Not held while it computes, as a closed project's file must be let go of.
     let started = Arc::downgrade(&app.session()?);
     let open = || {
@@ -163,7 +163,7 @@ fn refit(app: &App, pages: Option<&[PageId]>) -> anyhow::Result<Vec<PageId>> {
             (left(&project, &placed).into_par_iter())
                 .map(|page| {
                     open()?;
-                    Ok((page, koharu_pipeline::refit(&project, page)))
+                    Ok((page, koharu_pipeline::refit(&project, page, kinds)))
                 })
                 .collect::<anyhow::Result<Vec<_>>>()
         })?;

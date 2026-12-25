@@ -1555,6 +1555,17 @@ export type TranslatorConfig = {
   reasoning?: string | null
 }
 
+/**  What a translation's lettering may have wrong. */
+export type Trouble =
+  /**  Its letters cover another text's, or another's cover them. */
+  | 'covered'
+  /**  It's drawn far smaller than its page's texts and its source. */
+  | 'small'
+  /**  Outside a balloon, it's drawn far larger than them. */
+  | 'large'
+  /**  It stands as a tall column of one word to a line. */
+  | 'column'
+
 /**  The text being typed into, as the host shows it. */
 export type Typed = {
   /**  The layer typed into; `None` for a new text the commit adds. */
@@ -1832,10 +1843,10 @@ export const commands = {
     runner('restore_clearing', (options) =>
       invoke<PageId[]>('restore_clearing', { clearing, pages }, options),
     ),
-  /** Places again the translations of `pages`, or of every page, that cover each other or are far too small or large, all as one undo step, and answers the pages it changed. */
-  refitTranslations: (pages: PageId[] | null) =>
+  /** Places again the translations of `pages`, or of every page, in any trouble of `kinds`, all as one undo step, and answers the pages it changed. */
+  refitTranslations: (pages: PageId[] | null, kinds: Trouble[]) =>
     runner('refit_translations', (options) =>
-      invoke<PageId[]>('refit_translations', { pages }, options),
+      invoke<PageId[]>('refit_translations', { pages, kinds }, options),
     ),
   /** Drops the area the marquee, the lasso, and the magic wand marked, as Photoshop's Deselect does. */
   deselect: () => runner('deselect', (options) => invoke<null>('deselect', {}, options)),

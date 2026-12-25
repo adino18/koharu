@@ -23,5 +23,5 @@ pub use stages::{
         clearings, restore,
     },
     recognize::{Recognizer, RecognizerConfig},
-    translate::{TranslatorConfig, refit},
+    translate::{TranslatorConfig, Trouble, refit},
 };

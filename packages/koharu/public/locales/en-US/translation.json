@@ -351,10 +351,14 @@
     "unlocked": "Unlocked"
   },
   "lettering": {
-    "about": "Finds translations that cover each other, are too small or too large, or stand one word to a line, and places them again. The wording doesn’t change, locked ones stay as they are, and you can undo it.",
+    "about": "Places again the translations with the problems ticked. The wording doesn’t change, locked ones stay as they are, and you can undo it.",
+    "column": "One word to a line",
+    "covered": "Cover each other",
     "fix": "Fix",
     "fixed": "Lettering fixed",
+    "large": "Too large",
     "nothing": "No lettering needed fixing.",
+    "small": "Too small",
     "title": "Fix Lettering",
     "working": "This can take a few minutes. You can close this and keep working."
   },

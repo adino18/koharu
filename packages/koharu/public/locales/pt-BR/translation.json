@@ -351,10 +351,14 @@
     "unlocked": "Desbloqueada"
   },
   "lettering": {
-    "about": "Encontra as traduções que se sobrepõem, que estão pequenas ou grandes demais ou que ficam com uma palavra por linha e as posiciona de novo. O texto não muda, as bloqueadas ficam como estão e dá para desfazer.",
+    "about": "Posiciona de novo as traduções com os problemas marcados. O texto não muda, as bloqueadas ficam como estão e dá para desfazer.",
+    "column": "Uma palavra por linha",
+    "covered": "Sobrepostas",
     "fix": "Corrigir",
     "fixed": "Letreiramento corrigido",
+    "large": "Grandes demais",
     "nothing": "Nenhum letreiramento precisava de correção.",
+    "small": "Pequenas demais",
     "title": "Corrigir letreiramento",
     "working": "Isso pode levar alguns minutos. Você pode fechar esta janela e continuar trabalhando."
   },

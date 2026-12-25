@@ -351,10 +351,14 @@
     "unlocked": "Desbloqueada"
   },
   "lettering": {
-    "about": "Busca las traducciones que se tapan entre sí, que son demasiado pequeñas o demasiado grandes o que forman una columna de una palabra por línea y las vuelve a colocar. El texto no cambia, las bloqueadas se quedan como están y se puede deshacer.",
+    "about": "Vuelve a colocar las traducciones con los problemas marcados. El texto no cambia, las bloqueadas se quedan como están y se puede deshacer.",
+    "column": "Una palabra por línea",
+    "covered": "Se tapan entre sí",
     "fix": "Corregir",
     "fixed": "Rotulación corregida",
+    "large": "Demasiado grandes",
     "nothing": "No había nada que corregir en la rotulación.",
+    "small": "Demasiado pequeñas",
     "title": "Corregir rotulación",
     "working": "Esto puede tardar unos minutos. Puedes cerrar esta ventana y seguir trabajando."
   },

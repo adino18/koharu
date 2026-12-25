@@ -9,6 +9,8 @@ mod room;
 mod simplify;
 mod size;
 
+pub use refit::Trouble;
+
 use std::collections::HashMap;
 
 use anyhow::{Result, anyhow};
@@ -64,10 +66,14 @@ pub(super) fn place(
     Ok(patches(texts(project, page, translated, target, false)?))
 }
 
-/// The patch of each of `page`'s translations in trouble that places it again,
-/// as [`refit::refit`] finds them.
-pub(super) fn refit(project: &Project, page: PageId) -> Result<Vec<(LayerId, Value)>> {
-    Ok(patches(refit::refit(project, page)?))
+/// The patch of each of `page`'s translations in trouble of `kinds` that places
+/// it again, as [`refit::refit`] finds them.
+pub(super) fn refit(
+    project: &Project,
+    page: PageId,
+    kinds: &[Trouble],
+) -> Result<Vec<(LayerId, Value)>> {
+    Ok(patches(refit::refit(project, page, kinds)?))
 }
 
 fn patches(texts: Vec<(LayerId, Text)>) -> Vec<(LayerId, Value)> {
@@ -1271,7 +1277,9 @@ mod tests {
         assert!(short[0].y1 <= long[0].y1, "{short:?} over {long:?}");
         let balloon = Rect::new(20.0, 20.0, 160.0, 220.0).inflate(2.0, 2.0);
         assert!((short.iter().chain(&long)).all(|line| balloon.contains_rect(*line)));
-        assert!(super::refit(&project, project.pages().next().context("a page")?.id)?.is_empty());
+        let page = project.pages().next().context("a page")?.id;
+        let kinds = [Trouble::Covered, Trouble::Small, Trouble::Large];
+        assert!(super::refit(&project, page, &kinds)?.is_empty());
         Ok(())
     }
 
@@ -1487,6 +1495,21 @@ mod tests {
             assert!(!size::column(&project, id, text, balloon)?, "{text:?}");
             assert!(size::drawn(&project, id, text)? >= 15.0, "{text:?}");
         }
+        // One left a column is placed again when columns are what's looked for.
+        let bounds = json!({"x": 40.0, "y": 80.0, "width": 50.0, "height": 300.0});
+        session.apply(Edit {
+            label: "test".to_owned(),
+            ops: vec![Op::UpdateLayer {
+                layer: ids[0].into(),
+                patch: json!({"translation": {"frame": {"box": {"bounds": bounds, "fit": "best"}}}}),
+            }],
+        })?;
+        let project = session.project();
+        let page = project.pages().next().context("a page")?.id;
+        let others = [Trouble::Covered, Trouble::Small, Trouble::Large];
+        assert!(super::refit(&project, page, &others)?.is_empty());
+        let placed = super::refit(&project, page, &[Trouble::Column])?;
+        assert!(placed.iter().any(|(id, _)| *id == ids[0]), "{placed:?}");
         Ok(())
     }
 }

@@ -370,10 +370,14 @@
     "unlocked": "Déverrouillé"
   },
   "lettering": {
-    "about": "Trouve les traductions qui se chevauchent, qui sont trop petites ou trop grandes, ou qui s’empilent à raison d’un mot par ligne, et les replace. Le texte ne change pas, celles qui sont verrouillées restent telles quelles, et l’opération peut être annulée.",
+    "about": "Replace les traductions qui présentent les problèmes cochés. Le texte ne change pas, celles qui sont verrouillées restent telles quelles, et l’opération peut être annulée.",
+    "column": "Un mot par ligne",
+    "covered": "Se chevauchent",
     "fix": "Corriger",
     "fixed": "Lettrage corrigé",
+    "large": "Trop grandes",
     "nothing": "Aucun lettrage à corriger.",
+    "small": "Trop petites",
     "title": "Corriger le lettrage",
     "working": "Cela peut prendre quelques minutes. Vous pouvez fermer cette fenêtre et continuer à travailler."
   },

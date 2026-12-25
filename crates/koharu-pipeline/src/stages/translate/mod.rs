@@ -8,6 +8,8 @@
 //! as a copyright line or a "!?", is in the target's script already, so it
 //! keeps its own lettering.
 
+pub use placement::Trouble;
+
 mod conversation;
 mod model;
 mod placement;
@@ -342,11 +344,10 @@ fn placed(
     Ok(translated)
 }
 
-/// The ops that place again the translations of `page` that cover each other,
-/// or draw far smaller or larger than the page's; none when it has no such
-/// text. Locked and hidden ones stay.
-pub fn refit(project: &Project, page: PageId) -> crate::Result<Vec<Op>> {
-    let placed = placement::refit(project, page).map_err(|source| crate::Error::Stage {
+/// The ops that place again the translations of `page` in any trouble of
+/// `kinds`; none when it has no such text. Locked and hidden ones stay.
+pub fn refit(project: &Project, page: PageId, kinds: &[Trouble]) -> crate::Result<Vec<Op>> {
+    let placed = placement::refit(project, page, kinds).map_err(|source| crate::Error::Stage {
         stage: Stage::Translate,
         source,
     })?;

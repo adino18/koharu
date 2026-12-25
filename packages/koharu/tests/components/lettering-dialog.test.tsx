@@ -13,7 +13,7 @@ const dialog = () =>
     </QueryClientProvider>,
   )
 
-it('fixes every page or a typed range, one run at a time, and tells which it changed', async () => {
+it('fixes the kinds ticked on every page or a typed range, one run at a time, and tells which it changed', async () => {
   queryClient.setQueryData<ProjectView>(projectKey, {
     name: 'Book',
     page: 'p1',
@@ -32,7 +32,9 @@ it('fixes every page or a typed range, one run at a time, and tells which it cha
   const refit = vi.spyOn(commands, 'refitTranslations').mockReturnValueOnce(first.promise)
   const closed = dialog()
   fireEvent.click(screen.getByRole('button', { name: 'Fix' }))
-  await waitFor(() => expect(refit).toHaveBeenLastCalledWith(null))
+  await waitFor(() =>
+    expect(refit).toHaveBeenLastCalledWith(null, ['covered', 'small', 'large', 'column']),
+  )
 
   // Closed while it works, and opened again, it still can't start another.
   closed.unmount()
@@ -52,7 +54,11 @@ it('fixes every page or a typed range, one run at a time, and tells which it cha
   expect(fix).toBeDisabled()
   fireEvent.change(range, { target: { value: '2-' } })
   fireEvent.keyDown(range, { key: 'Enter' })
+  const kinds = screen.getAllByRole('checkbox')
+  for (const kind of kinds) fireEvent.click(kind)
+  expect(fix).toBeDisabled()
+  fireEvent.click(kinds[3])
   fireEvent.click(fix)
   expect(await screen.findByText('Pages (2): 2, 4')).toBeInTheDocument()
-  expect(refit).toHaveBeenLastCalledWith(['p2', 'p3', 'p4'])
+  expect(refit).toHaveBeenLastCalledWith(['p2', 'p3', 'p4'], ['column'])
 })

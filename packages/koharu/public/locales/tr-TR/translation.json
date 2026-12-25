@@ -370,10 +370,14 @@
     "unlocked": "Kilitsiz"
   },
   "lettering": {
-    "about": "Birbirinin üzerine binen, çok küçük, çok büyük veya her satırda tek sözcükle alt alta dizilen çevirileri bulur ve yeniden yerleştirir. Metin değişmez, kilitli olanlar olduğu gibi kalır ve işlemi geri alabilirsiniz.",
+    "about": "İşaretli sorunları olan çevirileri yeniden yerleştirir. Metin değişmez, kilitli olanlar olduğu gibi kalır ve işlemi geri alabilirsiniz.",
+    "column": "Her satırda tek sözcük",
+    "covered": "Birbirinin üzerine binen",
     "fix": "Düzelt",
     "fixed": "Yazı yerleşimi düzeltildi",
+    "large": "Çok büyük",
     "nothing": "Düzeltilecek yazı yok.",
+    "small": "Çok küçük",
     "title": "Yazı Yerleşimini Düzelt",
     "working": "Bu birkaç dakika sürebilir. Bu pencereyi kapatıp çalışmaya devam edebilirsiniz."
   },

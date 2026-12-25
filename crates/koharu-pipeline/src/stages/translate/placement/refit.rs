@@ -9,6 +9,7 @@ use koharu_renderer::Renderer;
 use koharu_scene::{Block, Content, LayerId, PageId, Project, Role, Text};
 use kurbo::{Rect, Vec2};
 use rayon::prelude::*;
+use serde::Deserialize;
 
 use super::{size, texts};
 use crate::stages::writable;
@@ -23,6 +24,20 @@ const SHRUNK: f64 = 0.8;
 /// Of the larger of them, a text outside a balloon drawn over it is too large.
 const LARGE: f64 = 2.0;
 
+/// What a translation's lettering may have wrong.
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum Trouble {
+    /// Its letters cover another text's, or another's cover them.
+    Covered,
+    /// It's drawn far smaller than its page's texts and its source.
+    Small,
+    /// Outside a balloon, it's drawn far larger than them.
+    Large,
+    /// It stands as a tall column of one word to a line.
+    Column,
+}
+
 struct Set<'p> {
     id: LayerId,
     block: &'p Block,
@@ -31,10 +46,15 @@ struct Set<'p> {
     text: Text,
 }
 
-/// The translations of `page` in trouble, as they're placed again, with those
-/// that share a balloon with one too small; none when that leaves as many in
-/// trouble. Their wording and style stay, and a locked or hidden one is left.
-pub(super) fn refit(project: &Project, page: PageId) -> Result<Vec<(LayerId, Text)>> {
+/// The translations of `page` in any trouble of `kinds`, as they're placed
+/// again, with those that share a balloon with one too small; none when that
+/// leaves as many in it, or puts more in trouble of any kind. Their wording and
+/// style stay, and a locked or hidden one is left.
+pub(super) fn refit(
+    project: &Project,
+    page: PageId,
+    kinds: &[Trouble],
+) -> Result<Vec<(LayerId, Text)>> {
     let mut sets = Vec::new();
     for (id, block) in project.blocks(page)? {
         let (_, holder) = project.parent(id)?;
@@ -52,9 +72,14 @@ pub(super) fn refit(project: &Project, page: PageId) -> Result<Vec<(LayerId, Tex
             });
         }
     }
-    let (before, small) = troubled(project, &sets)?;
+    let found = troubled(project, &sets)?;
+    let before = of(&found, kinds);
     let Some(&first) = before.first() else {
         return Ok(Vec::new());
+    };
+    let small = match kinds.contains(&Trouble::Small) {
+        true => of(&found, &[Trouble::Small]),
+        false => BTreeSet::new(),
     };
     let target = sets[first].text.language.clone();
     let shared: BTreeSet<LayerId> = small.iter().filter_map(|&at| sets[at].balloon).collect();
@@ -75,16 +100,32 @@ pub(super) fn refit(project: &Project, page: PageId) -> Result<Vec<(LayerId, Tex
             set.text = text;
         }
     }
-    let (after, _) = troubled(project, &sets)?;
-    Ok(match after.len() < before.len() {
-        true => placed,
-        false => Vec::new(),
-    })
+    let left = troubled(project, &sets)?;
+    let all = |found: &BTreeSet<(usize, Trouble)>| -> usize {
+        found
+            .iter()
+            .map(|(at, _)| at)
+            .collect::<BTreeSet<_>>()
+            .len()
+    };
+    Ok(
+        match of(&left, kinds).len() < before.len() && all(&left) <= all(&found) {
+            true => placed,
+            false => Vec::new(),
+        },
+    )
 }
 
-/// Those of `sets` in trouble, by their place among them, and of them the ones
-/// that are too small.
-fn troubled(project: &Project, sets: &[Set]) -> Result<(BTreeSet<usize>, BTreeSet<usize>)> {
+/// The places of those `found` in any trouble of `kinds`.
+fn of(found: &BTreeSet<(usize, Trouble)>, kinds: &[Trouble]) -> BTreeSet<usize> {
+    (found.iter())
+        .filter(|(_, kind)| kinds.contains(kind))
+        .map(|(at, _)| *at)
+        .collect()
+}
+
+/// Those of `sets` in trouble, by their place among them, each with what it is.
+fn troubled(project: &Project, sets: &[Set]) -> Result<BTreeSet<(usize, Trouble)>> {
     let drawn: Vec<(Vec<Rect>, f64)> = sets
         .par_iter()
         .map(|set| {
@@ -106,7 +147,7 @@ fn troubled(project: &Project, sets: &[Set]) -> Result<(BTreeSet<usize>, BTreeSe
                 .flat_map(|line| other.iter().map(move |over| line.intersect(*over).area()))
                 .sum();
             if shared > COVERED * area(one).min(area(other)) {
-                found.extend([a, b]);
+                found.extend([(a, Trouble::Covered), (b, Trouble::Covered)]);
             }
         }
     }
@@ -116,21 +157,20 @@ fn troubled(project: &Project, sets: &[Set]) -> Result<(BTreeSet<usize>, BTreeSe
             .map(|(_, (_, size))| *size)
             .collect(),
     );
-    let mut small = BTreeSet::new();
     for (at, (set, (_, size))) in sets.iter().zip(&drawn).enumerate() {
         let (Role::Text, Some(page)) = (set.block.role, page) else {
             continue;
         };
         let own = set.block.source.style.chars.size.unwrap_or(page);
         if *size < SMALL * page && *size < SHRUNK * own {
-            small.insert(at);
+            found.insert((at, Trouble::Small));
         }
-        if set.balloon.is_none() && *size > LARGE * page.max(own)
-            || size::column(project, set.id, &set.text, set.balloon)?
-        {
-            found.insert(at);
+        if set.balloon.is_none() && *size > LARGE * page.max(own) {
+            found.insert((at, Trouble::Large));
+        }
+        if size::column(project, set.id, &set.text, set.balloon)? {
+            found.insert((at, Trouble::Column));
         }
     }
-    found.extend(&small);
-    Ok((found, small))
+    Ok(found)
 }

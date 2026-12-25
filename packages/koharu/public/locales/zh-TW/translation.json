@@ -181,7 +181,8 @@
     "original": "原文",
     "reading": "正在讀取各卷…",
     "terms": "名稱和術語",
-    "title": "「{{name}}」的詞彙表",
+    "title": "詞彙表",
+    "titleOf": "「{{name}}」的詞彙表",
     "translation": "譯文"
   },
   "history": {

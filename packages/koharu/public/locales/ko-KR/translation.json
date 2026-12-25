@@ -181,7 +181,8 @@
     "original": "원문",
     "reading": "각 권을 읽는 중…",
     "terms": "이름과 용어",
-    "title": "“{{name}}” 용어집",
+    "title": "용어집",
+    "titleOf": "“{{name}}” 용어집",
     "translation": "번역"
   },
   "history": {

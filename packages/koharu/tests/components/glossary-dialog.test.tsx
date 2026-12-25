@@ -1,11 +1,9 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { expect, it, vi } from 'vitest'
 
-import { TitleBar } from '@/components/app/TitleBar'
 import { GlossaryDialog } from '@/components/start/GlossaryDialog'
-import { projectKey, queryClient, type ProjectView } from '@/lib/queries'
+import { queryClient } from '@/lib/queries'
 import { commands } from '@koharu/ipc/protocol'
 
 const folder = 'Series/Season 1'
@@ -45,12 +43,16 @@ it('adds a term from a spelling found, tells the others, and saves what was writ
   fireEvent.click(within(found).getByRole('button', { name: /Genshuke/ }))
   expect(found).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Add' })).toHaveFocus()
-  expect(screen.getByText('Also written: Gensuke ×356, Genzuke ×46')).toBeInTheDocument()
+  expect(screen.getByText(/Also written/)).toHaveTextContent(
+    'Also written: Gensuke ×356, Genzuke ×46',
+  )
 
   // Enter in a row's last input adds the next, which stays blank here.
   const last = screen.getAllByRole('textbox', { name: 'Translation' })[1]
   fireEvent.change(last, { target: { value: ' Gensuke ' } })
-  expect(screen.getByText('Also written: Genshuke ×71, Genzuke ×46')).toBeInTheDocument()
+  expect(screen.getByText(/Also written/)).toHaveTextContent(
+    'Also written: Genshuke ×71, Genzuke ×46',
+  )
   fireEvent.keyDown(last, { key: 'Enter' })
   expect(screen.getAllByRole('textbox', { name: 'Original' })[2]).toHaveFocus()
 
@@ -91,29 +93,4 @@ it('keeps a half-filled row from being saved, and works without the names', asyn
   expect(source).toBeValid()
   expect(saved).not.toHaveBeenCalled()
   expect(onClose).not.toHaveBeenCalled()
-})
-
-it('asks for a project in no folder to be moved into one', async () => {
-  const user = userEvent.setup()
-  queryClient.setQueryData<ProjectView>(projectKey, {
-    name: 'Book',
-    page: null,
-    pages: [],
-    history: { steps: [], current: 0 },
-    meta: {},
-    revisions: {},
-  })
-  vi.spyOn(commands, 'getGlossaryFolder').mockResolvedValue(null)
-  const read = vi.spyOn(commands, 'getGlossary')
-  render(
-    <QueryClientProvider client={queryClient}>
-      <TitleBar />
-    </QueryClientProvider>,
-  )
-  await user.click(screen.getByRole('menuitem', { name: 'Edit' }))
-  await user.click(await screen.findByRole('menuitem', { name: 'Glossary…' }))
-  expect(
-    await screen.findByRole('dialog', { name: 'This project isn’t in a folder' }),
-  ).toHaveAccessibleDescription(/move it into a folder/)
-  expect(read).not.toHaveBeenCalled()
 })

@@ -181,7 +181,8 @@
     "original": "Original",
     "reading": "Lecture des volumes…",
     "terms": "Noms et termes",
-    "title": "Glossaire de « {{name}} »",
+    "title": "Glossaire",
+    "titleOf": "Glossaire de « {{name}} »",
     "translation": "Traduction"
   },
   "history": {

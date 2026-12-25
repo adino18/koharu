@@ -181,7 +181,8 @@
     "original": "الأصل",
     "reading": "جارٍ قراءة الأجزاء…",
     "terms": "الأسماء والمصطلحات",
-    "title": "مسرد «{{name}}»",
+    "title": "المسرد",
+    "titleOf": "مسرد «{{name}}»",
     "translation": "الترجمة"
   },
   "history": {

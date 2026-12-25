@@ -181,7 +181,8 @@
     "original": "Özgün metin",
     "reading": "Ciltler okunuyor…",
     "terms": "Adlar ve terimler",
-    "title": "“{{name}}” sözlüğü",
+    "title": "Sözlük",
+    "titleOf": "“{{name}}” sözlüğü",
     "translation": "Çeviri"
   },
   "history": {

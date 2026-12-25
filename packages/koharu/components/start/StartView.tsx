@@ -638,7 +638,8 @@ function Step({
 const rowHeight = 52
 
 /** The folders and projects, each opening on a click. Only the rows in view exist, as a library
- * can hold thousands of projects. */
+ * can hold thousands of projects. They're placed by `top`, as dnd-kit leaves a transform out of
+ * where a row takes a drop. */
 function EntryList({
   entries,
   all,
@@ -774,10 +775,10 @@ function EntryRow({
       aria-setsize={size}
       aria-posinset={index + 1}
       className={cn(
-        'group absolute inset-x-0 top-0 flex h-13 min-w-0 items-center rounded-lg hover:bg-foreground/[0.045]',
+        'group absolute inset-x-0 flex h-13 min-w-0 items-center rounded-lg hover:bg-foreground/[0.045]',
         isOver && dragged && canMove(dragged, entry.name) && 'bg-accent hover:bg-accent',
       )}
-      style={{ transform: `translateY(${top}px)` }}
+      style={{ top }}
     >
       {/* Only this drags the row, whose menu's presses reach the row too. */}
       <button

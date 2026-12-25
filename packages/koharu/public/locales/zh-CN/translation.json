@@ -208,10 +208,6 @@
     "title": "“{{name}}”的术语表",
     "translation": "译文"
   },
-  "hidden": {
-    "title": "内容已隐藏",
-    "show": "重新显示"
-  },
   "history": {
     "close": "关闭历史记录",
     "opened": "打开时",
@@ -401,6 +397,8 @@
   "menu": {
     "about": "关于",
     "actualSize": "100%",
+    "blur": "模糊内容",
+    "blurPages": "模糊所选页面",
     "checkForUpdates": "检查更新",
     "closeProject": "关闭项目",
     "delete": "删除所选项",
@@ -419,7 +417,6 @@
     "glossary": "术语表…",
     "grid": "网格",
     "help": "帮助",
-    "hideContent": "隐藏内容",
     "history": "历史记录",
     "import": "导入页面",
     "original": "显示原图",
@@ -453,6 +450,7 @@
   },
   "navigator": {
     "actionsFor": "{{page}} 的操作",
+    "blur": "模糊",
     "delete": "删除",
     "deleteDescription": "这将删除“{{page}}”及其图层。此操作可以撤销。",
     "deleteSelectedDescription": "这将删除所选的 {{count}} 个页面及其图层。此操作可以撤销。",

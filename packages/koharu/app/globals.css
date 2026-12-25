@@ -248,3 +248,22 @@ html:lang(wuu) {
     }
   }
 }
+
+/* The story's content while it's blurred, so Koharu can be used where others see the screen: names
+   and texts by their own size, and pictures. A field blurs only its words, not its box, and shows
+   them while it's typed in. */
+@layer components {
+  .blurred:not(input, textarea) {
+    filter: blur(0.6em);
+  }
+
+  .blurred:is(input, textarea):not(:focus, :placeholder-shown) {
+    -webkit-text-fill-color: transparent;
+    /* A shadow's blur is twice the filter's for the same look. */
+    text-shadow: 0 0 1.2em currentColor;
+  }
+
+  .blurred-picture {
+    filter: blur(12px);
+  }
+}

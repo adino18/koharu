@@ -5,6 +5,7 @@ import { ArrowLeft, ChevronRight, Library, LoaderCircle, Lock, Search, X } from 
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { useBlurred, useBlurredName } from '@/lib/blur'
 import { useGallery } from '@/lib/gallery'
 import { pageKey, projectKey, queryClient, refresh } from '@/lib/queries'
 import { useKoharuStore } from '@/lib/store'
@@ -77,6 +78,8 @@ export function Gallery() {
   const [opened, setOpened] = useState<Opened | null>(null)
   const [removing, setRemoving] = useState<SeriesLink | null>(null)
   const setReading = useKoharuStore((state) => state.setReading)
+  const blurred = useBlurred()
+  const blurredName = useBlurredName()
   const sites = useQuery({ queryKey: sitesKey, queryFn: () => commands.listSites() }).data ?? []
   const shelf = useGallery((state) => state.shelf)
   const keep = useGallery((state) => state.keep)
@@ -139,7 +142,7 @@ export function Gallery() {
             aria-label={t('gallery.search')}
             autoComplete='off'
             spellCheck={false}
-            className='h-8 bg-background pl-8 text-[11px]'
+            className={cn('h-8 bg-background pl-8 text-[11px]', blurred && 'blurred')}
           />
         </div>
         {(openAddress.isPending || (read.isPending && !opened)) && (
@@ -214,7 +217,7 @@ export function Gallery() {
             </AlertDialogMedia>
             <AlertDialogTitle>{t('gallery.removeTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t('gallery.removeDescription', { title: removing?.title })}
+              {t('gallery.removeDescription', { title: removing && blurredName(removing.title) })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -256,6 +259,7 @@ function Rows({
   empty?: boolean
 }) {
   const { t } = useTranslation()
+  const blurredName = useBlurredName()
   const pages = useQueries({
     queries: shown.map((each) => ({
       queryKey: firstPageKey(each, query),
@@ -297,7 +301,11 @@ function Rows({
         : rows.length === 0 &&
           empty && (
             <Empty
-              title={query ? t('gallery.noResults', { query }) : t('gallery.noSeries')}
+              title={
+                query
+                  ? t('gallery.noResults', { query: blurredName(query) })
+                  : t('gallery.noSeries')
+              }
               description={query ? undefined : t('gallery.noSeriesHint')}
             />
           )}
@@ -361,6 +369,7 @@ function FullList({
   onOpen: (url: string) => void
 }) {
   const { t } = useTranslation()
+  const blurred = useBlurred()
   const first = queryClient.getQueryData<Listing | null>(firstPageKey(shown, query))
   const pages = useInfiniteQuery({
     queryKey: ['site-all', ...firstPageKey(shown, query)],
@@ -398,7 +407,12 @@ function FullList({
           <ArrowLeft className='size-3.5' />
         </Button>
         <h2 className='truncate text-[13px] font-semibold'>{shown.site.name}</h2>
-        <span className='truncate text-[10px] text-muted-foreground'>
+        <span
+          className={cn(
+            'truncate text-[10px] text-muted-foreground',
+            blurred && !shown.catalog && 'blurred',
+          )}
+        >
           {shown.catalog ? t(`gallery.${shown.catalog}`) : query}
         </span>
       </header>
@@ -442,6 +456,7 @@ function Card({
   onRemove?: () => void
 }) {
   const { t } = useTranslation()
+  const blurred = useBlurred()
   return (
     <li className='group relative w-[104px] min-w-0 shrink-0 [ul.grid_&]:w-auto'>
       <button
@@ -451,7 +466,11 @@ function Card({
         onClick={onOpen}
       >
         <Cover series={series.url} url={series.cover} className='aspect-[3/4] w-full rounded-md' />
-        <span className='mt-1.5 line-clamp-2 text-[10px] leading-[13px]'>{series.title}</span>
+        <span
+          className={cn('mt-1.5 line-clamp-2 text-[10px] leading-[13px]', blurred && 'blurred')}
+        >
+          {series.title}
+        </span>
       </button>
       {onShelf && (
         <span className='pointer-events-none absolute top-1 left-1 rounded bg-background/90 px-1 py-px text-[9px] text-foreground'>
@@ -484,6 +503,7 @@ function Cover({
   url: string | null | undefined
   className?: string
 }) {
+  const blurred = useBlurred()
   const element = useRef<HTMLSpanElement>(null)
   const [seen, setSeen] = useState(false)
   useEffect(() => {
@@ -515,7 +535,12 @@ function Cover({
     >
       {source ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={source} alt='' className='size-full object-cover' draggable={false} />
+        <img
+          src={source}
+          alt=''
+          className={cn('size-full object-cover', blurred && 'blurred-picture')}
+          draggable={false}
+        />
       ) : (
         <Library className='size-3.5 text-muted-foreground' />
       )}
@@ -557,6 +582,7 @@ function SeriesView({
   onRead: (url: string) => void
 }) {
   const { t } = useTranslation()
+  const blurred = useBlurred()
   const { series } = opened
   return (
     <>
@@ -572,7 +598,9 @@ function SeriesView({
         </Button>
         <Cover series={opened.url} url={series.cover} />
         <div className='min-w-0 flex-1'>
-          <h2 className='truncate text-[13px] font-semibold'>{series.title}</h2>
+          <h2 className={cn('truncate text-[13px] font-semibold', blurred && 'blurred')}>
+            {series.title}
+          </h2>
           <p className='text-[10px] text-muted-foreground'>
             {t('gallery.chapters', { count: series.chapters.length })}
           </p>
@@ -592,7 +620,9 @@ function SeriesView({
                 aria-busy={chapter.url === reading}
                 onClick={() => onRead(chapter.url)}
               >
-                <span className='min-w-0 flex-1 truncate text-[11px]'>{chapter.title}</span>
+                <span className={cn('min-w-0 flex-1 truncate text-[11px]', blurred && 'blurred')}>
+                  {chapter.title}
+                </span>
                 {chapter.url === reading && (
                   <LoaderCircle className='size-3.5 shrink-0 animate-spin text-muted-foreground' />
                 )}

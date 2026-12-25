@@ -16,7 +16,7 @@ use vello_gpu::peniko::{BlendMode, Color, Compose, Fill, Mix};
 use crate::{
     Colors, Grid,
     control::{Control, Handle, Resize},
-    draw::color,
+    draw::{color, paint},
     view::View,
 };
 
@@ -48,14 +48,22 @@ pub(crate) struct Overlay<'a, 'g> {
     drawing: &'a mut Drawing<'g>,
     view: &'a View,
     colors: Colors,
+    /// How far the page's own pixels are blurred, as the page is.
+    blur: Option<f32>,
 }
 
 impl<'a, 'g> Overlay<'a, 'g> {
-    pub fn new(drawing: &'a mut Drawing<'g>, view: &'a View, colors: Colors) -> Self {
+    pub fn new(
+        drawing: &'a mut Drawing<'g>,
+        view: &'a View,
+        colors: Colors,
+        blur: Option<f32>,
+    ) -> Self {
         Self {
             drawing,
             view,
             colors,
+            blur,
         }
     }
 
@@ -339,14 +347,15 @@ impl<'a, 'g> Overlay<'a, 'g> {
     pub fn through(&mut self, clip: &BezPath, frame: &Frame, by: Vec2) -> anyhow::Result<()> {
         let to_screen = self.view.to_screen();
         let clip = to_screen * clip.clone();
-        let scene = &mut self.drawing.scene;
-        scene.set_transform(Affine::IDENTITY);
-        scene.set_fill_rule(Fill::NonZero);
-        scene.push_layer(Some(&clip), None, None, None, None);
-        let viewport = self.view.size().to_rect();
-        frame.paint(to_screen * Affine::translate(by), viewport, self.drawing)?;
-        self.drawing.scene.pop_layer();
-        Ok(())
+        let to_screen = to_screen * Affine::translate(by);
+        paint(
+            frame,
+            to_screen,
+            self.view.size(),
+            self.blur,
+            Some(&clip),
+            self.drawing,
+        )
     }
 
     /// A cross at the page point `at`, as Photoshop marks the point its
@@ -365,9 +374,13 @@ impl<'a, 'g> Overlay<'a, 'g> {
 
     /// `frame` painted through the camera, over what the viewport shows.
     pub fn frame(&mut self, frame: &Frame) -> anyhow::Result<()> {
-        frame.paint(
-            self.view.to_screen(),
-            self.view.size().to_rect(),
+        let to_screen = self.view.to_screen();
+        paint(
+            frame,
+            to_screen,
+            self.view.size(),
+            self.blur,
+            None,
             self.drawing,
         )
     }

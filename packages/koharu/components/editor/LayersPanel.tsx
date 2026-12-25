@@ -33,6 +33,7 @@ import { type MouseEvent, type Ref, useEffect, useMemo, useRef, useState } from 
 import { useTranslation } from 'react-i18next'
 
 import { LayersMenu } from '@/components/editor/LayersMenu'
+import { useBlurred, useBlurredName } from '@/lib/blur'
 import {
   dropMoves,
   findLayer,
@@ -53,11 +54,12 @@ import { besidePointer } from '@/lib/drag'
 import { send, usePage } from '@/lib/queries'
 import { deleteLayers, moveLayers, setLocked, setPartVisibility, setVisibility } from '@/lib/scene'
 import { useKoharuStore } from '@/lib/store'
-import { type Layer, type LayerId } from '@koharu/ipc/protocol'
+import { type Layer, type LayerId, type PageId } from '@koharu/ipc/protocol'
 import { Button } from '@koharu/ui/components/button'
 import { ScrollArea } from '@koharu/ui/components/scroll-area'
 import { Slider } from '@koharu/ui/components/slider'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@koharu/ui/components/tooltip'
+import { cn } from '@koharu/ui/lib/utils'
 
 /** The page's layers topmost first, as Photoshop's Layers panel lists them, each with its depth:
  * the scene keeps them in reading order and draws the last on top. A block's clean-up and mask
@@ -80,6 +82,7 @@ export function displayedLayers(layers: Layer[], depth = 0): { placed: Placed; d
 export function LayersPanel() {
   const { t } = useTranslation()
   const page = usePage().data
+  const blurred = useBlurred(page?.id)
   const selected = useKoharuStore((state) => state.selectedLayers)
   const selectLayers = useKoharuStore((state) => state.selectLayers)
   const [expandedLayer, setExpandedLayer] = useState<LayerId | null>(
@@ -230,6 +233,7 @@ export function LayersPanel() {
                   <LayerRow
                     key={layer.id}
                     ref={layer.id === topmost ? topmostRow : undefined}
+                    page={page.id}
                     layer={layer}
                     index={index}
                     depth={depth}
@@ -260,8 +264,10 @@ export function LayersPanel() {
         </ScrollArea>
         <DragOverlay dropAnimation={null} modifiers={[besidePointer]}>
           {drag && (
-            <div className='w-fit max-w-56 truncate rounded-md border border-border bg-popover px-2 py-1 text-[11px] font-medium shadow-sm'>
-              {draggedName(drag.layers)}
+            <div className='w-fit max-w-56 rounded-md border border-border bg-popover px-2 py-1 text-[11px] font-medium shadow-sm'>
+              <span className={cn('block truncate', blurred && 'blurred')}>
+                {draggedName(drag.layers)}
+              </span>
             </div>
           )}
         </DragOverlay>
@@ -272,6 +278,7 @@ export function LayersPanel() {
 
 function LayerRow({
   ref,
+  page,
   layer,
   index,
   depth,
@@ -289,6 +296,7 @@ function LayerRow({
   onDelete,
 }: {
   ref: Ref<HTMLDivElement> | undefined
+  page: PageId
   layer: Layer
   index: number
   depth: number
@@ -313,6 +321,7 @@ function LayerRow({
 }) {
   const { t } = useTranslation()
   const name = localizedLayerName(layer, index, t)
+  const blurred = useBlurred(page) && ownLayerName(layer) !== ''
   const detail = t(`layers.kinds.${layer.kind}`)
   const Icon = layerIcon(layer)
   const block = isBlockLayer(layer) ? layer : null
@@ -356,7 +365,9 @@ function LayerRow({
           >
             <Icon className='size-3.5 shrink-0 text-muted-foreground' />
             <span className='min-w-0 flex-1'>
-              <span className='block truncate text-[11px] font-medium'>{name}</span>
+              <span className={cn('block truncate text-[11px] font-medium', blurred && 'blurred')}>
+                {name}
+              </span>
               <span className='block truncate text-[9px] leading-3 text-muted-foreground'>
                 {detail}
               </span>
@@ -409,7 +420,7 @@ function LayerRow({
         </div>
         {expanded && (
           <div className='animate-in duration-150 fade-in slide-in-from-top-1 motion-reduce:animate-none'>
-            <LayerEditor layer={layer} locked={locked} onDelete={onDelete} />
+            <LayerEditor page={page} layer={layer} locked={locked} onDelete={onDelete} />
           </div>
         )}
       </div>
@@ -418,16 +429,19 @@ function LayerRow({
 }
 
 function LayerEditor({
+  page,
   layer,
   locked,
   onDelete,
 }: {
+  page: PageId
   layer: Layer
   locked: boolean
   onDelete?: () => void
 }) {
   const { t } = useTranslation()
   const name = localizedLayerName(layer, 0, t)
+  const blurredName = useBlurredName(page)
   const [opacity, setOpacity] = useState(layer.opacity * 100)
   const editor = useRef<HTMLDivElement>(null)
 
@@ -483,7 +497,9 @@ function LayerEditor({
             >
               <Trash2 className='size-3' />
             </TooltipTrigger>
-            <TooltipContent side='left'>{t('layers.delete', { name })}</TooltipContent>
+            <TooltipContent side='left'>
+              {t('layers.delete', { name: blurredName(name) })}
+            </TooltipContent>
           </Tooltip>
         )}
       </div>
@@ -594,16 +610,20 @@ export function layerIcon(layer: Layer): typeof Type {
   }
 }
 
-export function localizedLayerName(layer: Layer, index: number, t: TFunction): string {
+/** What a layer goes by of its own, its name or its words, which blur with its page; none for one
+ * that only its kind names. */
+export function ownLayerName(layer: Layer): string {
   if (layer.name) return layer.name
-  if (isTextLayer(layer))
-    return plainText(layer).trim() || t('layers.textName', { index: index + 1 })
-  if (isBlockLayer(layer)) {
-    return (
-      plainText(layer.translation).trim() ||
-      plainText(layer.source).trim() ||
-      t('layers.textName', { index: index + 1 })
-    )
-  }
-  return t(`layers.kinds.${layer.kind}`)
+  if (isTextLayer(layer)) return plainText(layer).trim()
+  if (!isBlockLayer(layer)) return ''
+  return plainText(layer.translation).trim() || plainText(layer.source).trim()
+}
+
+export function localizedLayerName(layer: Layer, index: number, t: TFunction): string {
+  return (
+    ownLayerName(layer) ||
+    (isTextLayer(layer) || isBlockLayer(layer)
+      ? t('layers.textName', { index: index + 1 })
+      : t(`layers.kinds.${layer.kind}`))
+  )
 }

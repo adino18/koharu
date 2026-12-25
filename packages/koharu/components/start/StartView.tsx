@@ -35,6 +35,7 @@ import { ListSearch } from '@/components/controls/PickerSearch'
 import { Gallery } from '@/components/start/Gallery'
 import { GlossaryDialog } from '@/components/start/GlossaryDialog'
 import { MoveDialog, NameDialog, TagsDialog } from '@/components/start/LibraryDialogs'
+import { useBlurred, useBlurredName } from '@/lib/blur'
 import { besidePointer } from '@/lib/drag'
 import { useGallery } from '@/lib/gallery'
 import { canMove, folderOf, isWithin, locationOf, titleOf, useLibrary } from '@/lib/library'
@@ -140,6 +141,8 @@ export function StartView() {
   const galleryOpen = useKoharuStore((state) => state.galleryOpen)
   const setGalleryOpen = useKoharuStore((state) => state.setGalleryOpen)
   const setReading = useKoharuStore((state) => state.setReading)
+  const blurred = useBlurred()
+  const blurredName = useBlurredName()
   const locations = useLibraryLocations()
   const several = locations.length > 1
   const entries = locations.flatMap((location) => location.entries)
@@ -369,7 +372,7 @@ export function StartView() {
                   aria-label={t('start.projectName')}
                   autoComplete='off'
                   disabled={busy}
-                  className='h-9 bg-background text-[11px]'
+                  className={cn('h-9 bg-background text-[11px]', blurred && 'blurred')}
                 />
                 <Button
                   type='submit'
@@ -424,6 +427,7 @@ export function StartView() {
                       <ListSearch
                         query={query}
                         label={t('start.search')}
+                        blurred={blurred}
                         className='w-48'
                         onChange={setQuery}
                       />
@@ -516,8 +520,10 @@ export function StartView() {
                 )}
                 <DragOverlay dropAnimation={null} modifiers={[besidePointer]}>
                   {dragged && (
-                    <div className='w-fit max-w-56 truncate rounded-md border border-border bg-popover px-2 py-1 text-[11px] font-medium shadow-sm'>
-                      {titleOf(dragged.name)}
+                    <div className='w-fit max-w-56 rounded-md border border-border bg-popover px-2 py-1 text-[11px] font-medium shadow-sm'>
+                      <span className={cn('block truncate', blurred && 'blurred')}>
+                        {titleOf(dragged.name)}
+                      </span>
                     </div>
                   )}
                 </DragOverlay>
@@ -610,10 +616,12 @@ export function StartView() {
               <AlertDialogDescription className='min-w-0 [overflow-wrap:anywhere]'>
                 {asked.entry.kind === 'folder'
                   ? t('start.deleteFolderDescription', {
-                      name: titleOf(asked.entry.name),
+                      name: blurredName(titleOf(asked.entry.name)),
                       count: countIn(entries, asked.entry.name),
                     })
-                  : t('start.deleteDescription', { name: titleOf(asked.entry.name) })}
+                  : t('start.deleteDescription', {
+                      name: blurredName(titleOf(asked.entry.name)),
+                    })}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -714,6 +722,7 @@ function TagFilter({
   onChoose: (tags: string[]) => void
 }) {
   const { t } = useTranslation()
+  const blurred = useBlurred()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -731,7 +740,9 @@ function TagFilter({
         }
       >
         <Tag className='size-3.5' />
-        {chosen.length > 0 && <span className='truncate'>{chosen.join(', ')}</span>}
+        {chosen.length > 0 && (
+          <span className={cn('truncate', blurred && 'blurred')}>{chosen.join(', ')}</span>
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end' className='max-h-72 w-auto max-w-64 min-w-32'>
         {tags.map((tag) => (
@@ -742,7 +753,7 @@ function TagFilter({
               onChoose(checked ? [...chosen, tag] : chosen.filter((other) => other !== tag))
             }
           >
-            <span className='truncate'>{tag}</span>
+            <span className={cn('truncate', blurred && 'blurred')}>{tag}</span>
           </DropdownMenuCheckboxItem>
         ))}
       </DropdownMenuContent>
@@ -764,14 +775,18 @@ function Trail({
   onEnter: (folder: string | null) => void
 }) {
   const { t } = useTranslation()
-  const steps: { folder: string | null; label: string; title?: string }[] = []
+  const blurred = useBlurred()
+  // A folder's name is blurred, and where the locations are isn't.
+  const steps: { folder: string | null; label: string; title?: string; blurred?: boolean }[] = []
   for (let at = folder; at !== locationOf(at); at = folderOf(at)) {
-    steps.unshift({ folder: at, label: titleOf(at) })
+    const label = titleOf(at)
+    steps.unshift({ folder: at, label, title: blurred ? undefined : label, blurred })
   }
   if (location) {
     steps.unshift({ folder: location.name, label: location.label, title: location.path })
   }
-  steps.unshift({ folder: location ? null : '', label: t('start.projectList') })
+  const top = t('start.projectList')
+  steps.unshift({ folder: location ? null : '', label: top, title: top })
   return (
     <Breadcrumb
       aria-label={t('start.trail')}
@@ -788,8 +803,8 @@ function Trail({
             ) : (
               <BreadcrumbItem className='min-w-0'>
                 <BreadcrumbPage
-                  className='truncate px-1 font-medium'
-                  title={step.title ?? step.label}
+                  className={cn('truncate px-1 font-medium', step.blurred && 'blurred')}
+                  title={step.title}
                 >
                   {step.label}
                 </BreadcrumbPage>
@@ -805,13 +820,15 @@ function Trail({
 function Step({
   folder,
   label,
-  title = label,
+  title,
+  blurred = false,
   dragged,
   onEnter,
 }: {
   folder: string | null
   label: string
   title?: string
+  blurred?: boolean
   dragged: LibraryEntry | null
   onEnter: (folder: string | null) => void
 }) {
@@ -832,6 +849,7 @@ function Step({
             folder !== null &&
             canMove(dragged, folder) &&
             'bg-accent text-accent-foreground',
+          blurred && 'blurred',
         )}
         title={title}
         onClick={() => onEnter(folder)}
@@ -944,6 +962,7 @@ function EntryList({
                     ? t('start.folderProjects', { count: countIn(all, row.name) })
                     : t('start.projectKind')
               }
+              nested={located && folderOf(row.name) !== locationOf(row.name)}
               indented={headed}
               {...place}
             />
@@ -1094,6 +1113,7 @@ function EntryRow({
   entry,
   location,
   detail,
+  nested,
   size,
   index,
   top,
@@ -1108,6 +1128,8 @@ function EntryRow({
   /** The location it's in, when the row says which. */
   location: Location | undefined
   detail: string
+  /** Whether `detail` names the folders it's in, which blur as its own name does. */
+  nested: boolean
   size: number
   index: number
   top: number
@@ -1135,6 +1157,7 @@ function EntryRow({
     disabled: !folder || !inView,
   })
   const title = titleOf(entry.name)
+  const blurred = useBlurred()
   const Icon = folder ? Folder : BookImage
 
   return (
@@ -1169,7 +1192,10 @@ function EntryRow({
           <Icon className='size-4' />
         </span>
         <span className='min-w-0 flex-1'>
-          <span className='block truncate text-[11px] font-medium' title={title}>
+          <span
+            className={cn('block truncate text-[11px] font-medium', blurred && 'blurred')}
+            title={blurred ? undefined : title}
+          >
             {title}
           </span>
           <span className='mt-0.5 flex text-[9px] text-muted-foreground'>
@@ -1179,7 +1205,13 @@ function EntryRow({
               </span>
             )}
             {/* The folder keeps its place beside a long path. */}
-            <span className={cn('truncate', location !== undefined && 'max-w-1/2 shrink-0')}>
+            <span
+              className={cn(
+                'truncate',
+                location !== undefined && 'max-w-1/2 shrink-0',
+                blurred && nested && 'blurred',
+              )}
+            >
               {location !== undefined && detail !== '' ? `\u00a0/ ${detail}` : detail}
             </span>
           </span>
@@ -1192,13 +1224,13 @@ function EntryRow({
                 variant='secondary'
                 className='h-4.5 max-w-24 min-w-0 shrink px-1.5 text-[9px] font-normal'
               >
-                <span className='truncate'>{tag}</span>
+                <span className={cn('truncate', blurred && 'blurred')}>{tag}</span>
               </Badge>
             ))}
             {entry.tags.length > shownTags && (
               <span
                 className='shrink-0 text-[9px] text-muted-foreground tabular-nums'
-                title={entry.tags.slice(shownTags).join(', ')}
+                title={blurred ? undefined : entry.tags.slice(shownTags).join(', ')}
               >
                 +{entry.tags.length - shownTags}
               </span>

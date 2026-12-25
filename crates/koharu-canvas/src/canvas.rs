@@ -6,6 +6,7 @@
 use std::{
     cell::RefCell,
     collections::{HashMap, hash_map::Entry},
+    iter,
     sync::Arc,
     time::Instant,
 };
@@ -26,10 +27,10 @@ use ui_events::pointer::{
 use vello_gpu::peniko::Color;
 
 use crate::{
-    Brush, Camera, Colors, Effect, Grid, Stamp, Story, Tool, Wand,
+    Blur, Brush, Camera, Colors, Effect, Grid, Stamp, Story, Tool, Wand,
     area::{Area, Mode},
     control::{Control, REACH},
-    draw::{Target, color, overlay::Overlay},
+    draw::{BLUR, Target, color, overlay::Overlay, paint},
     gesture::{Context, Gesture, GestureLook, Press},
     selection::Selection,
     snapshot::{Part, Snapshot},
@@ -85,6 +86,7 @@ pub struct Canvas {
     grid: Grid,
     story: Story,
     original: bool,
+    blur: Blur,
     /// Story's numbers laid out, by number and whether it's a sound
     /// effect's, until the colours change.
     numbers: RefCell<HashMap<(usize, bool), Label>>,
@@ -135,6 +137,8 @@ struct Look {
     grid: Grid,
     story: Story,
     original: bool,
+    /// How far the page and the facing page are blurred.
+    blur: [Option<f32>; 2],
     selection: Vec<LayerId>,
     hover: Option<LayerId>,
     anchors: Vec<usize>,
@@ -171,6 +175,7 @@ impl Canvas {
             grid: Grid::default(),
             story: Story::default(),
             original: false,
+            blur: Blur::default(),
             numbers: RefCell::new(HashMap::new()),
             marks: RefCell::new(HashMap::new()),
             selection: Selection::default(),
@@ -272,6 +277,10 @@ impl Canvas {
     }
 
     /// Whether the page shows its scan alone, without its layers.
+    pub fn set_blur(&mut self, blur: Blur) {
+        self.blur = blur;
+    }
+
     pub fn set_original(&mut self, original: bool) {
         self.original = original;
     }
@@ -1174,6 +1183,7 @@ impl Canvas {
             grid: self.grid,
             story: self.story,
             original: self.original,
+            blur: self.blurs(),
             selection: self.selection.ids().to_vec(),
             hover: self.selection.hover(),
             anchors: self.selection.anchors().to_vec(),
@@ -1188,6 +1198,17 @@ impl Canvas {
                 .as_ref()
                 .map(|typing| (typing.version(), typing.caret_shows(Instant::now()))),
         }
+    }
+
+    /// How far the page and the page facing it are blurred, where they are, as
+    /// a deviation in the viewport's pixels. It grows with the zoom, so no
+    /// zoom shows what another hides.
+    fn blurs(&self) -> [Option<f32>; 2] {
+        let facing = self.facing.as_ref().map(|facing| &facing.snapshot);
+        [self.snapshot.as_ref(), facing].map(|snapshot| {
+            let page = snapshot.filter(|page| self.blur.covers(page.page().id))?;
+            Some((page.size().max_side() * BLUR * self.view.camera().scale) as f32)
+        })
     }
 
     /// The workspace around the page, and the page's white, a spread's
@@ -1239,7 +1260,8 @@ impl Canvas {
         if self.facing.is_some() {
             return Ok(());
         }
-        let mut overlay = Overlay::new(drawing, &self.view, self.colors);
+        let [blur, _] = self.blurs();
+        let mut overlay = Overlay::new(drawing, &self.view, self.colors, blur);
         let Some(cx) = self.context() else {
             return Ok(());
         };
@@ -1460,22 +1482,26 @@ impl Canvas {
             .or(typed.as_ref())
             .unwrap_or(snapshot.frame());
         let (place, facing) = self.places();
-        let viewport = self.view.size().to_rect();
-        frame.paint(
-            self.view.to_screen() * Affine::translate(place),
-            viewport,
-            drawing,
-        )?;
-        if let Some((facing, place)) = facing {
-            facing.frame().paint(
-                self.view.to_screen() * Affine::translate(place),
-                viewport,
+        let [blur, beside] = self.blurs();
+        let pages = iter::once((frame, snapshot.size(), place, blur))
+            .chain(facing.map(|(facing, place)| (facing.frame(), facing.size(), place, beside)));
+        for (frame, size, place, blur) in pages {
+            let to_screen = self.view.to_screen() * Affine::translate(place);
+            // Blurred, it stays within its sheet.
+            let sheet = blur.map(|_| to_screen * size.to_rect().to_path(0.1));
+            paint(
+                frame,
+                to_screen,
+                self.view.size(),
+                blur,
+                sheet.as_ref(),
                 drawing,
             )?;
         }
         if let Some(typing) = &self.typing {
             let map = Projection::from(self.view.to_screen()) * typing.transform();
-            Overlay::new(drawing, &self.view, self.colors).highlight(&typing.highlight(), map);
+            Overlay::new(drawing, &self.view, self.colors, None)
+                .highlight(&typing.highlight(), map);
             typing.lettering().draw(drawing, map)?;
         }
         Ok(())

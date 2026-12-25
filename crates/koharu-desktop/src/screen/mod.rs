@@ -32,8 +32,8 @@ use anyhow::{Context as _, Result};
 use image::{DynamicImage, RgbaImage, codecs::jpeg::JpegEncoder, imageops::FilterType};
 use indoc::indoc;
 use koharu_canvas::{
-    Brush, Camera, Canvas, Colors, Effect, Facing, Grid, Rect, RubyEdit, Snapshot, Stamp, Story,
-    Tool, Typed, Vec2, Wand,
+    Blur, Brush, Camera, Canvas, Colors, Effect, Facing, Grid, Rect, RubyEdit, Snapshot, Stamp,
+    Story, Tool, Typed, Vec2, Wand,
 };
 use koharu_renderer::Gpu;
 use koharu_scene::{Bounds, CharStyle, LayerId, PageId};
@@ -347,9 +347,13 @@ impl Screen {
         });
     }
 
-    /// Whether the interface's cover hides the window, the canvas under it.
-    pub fn set_hidden(&self, hidden: bool) {
-        self.change(move |main| main.hidden = hidden);
+    pub fn set_blur(&self, blur: Blur) {
+        self.change(move |main| {
+            main.settings.blur = blur.clone();
+            if let Some(canvas) = &mut main.canvas {
+                canvas.set_blur(blur);
+            }
+        });
     }
 
     /// Fits the page in the canvas.
@@ -487,9 +491,6 @@ struct Main {
     lockstep: Lockstep,
     /// What the interface set, for a canvas made later.
     settings: Settings,
-    /// Whether the interface's cover hides the window. The keys are then the
-    /// interface's, and the canvas keeps what's typed into it as it is.
-    hidden: bool,
     /// The camera as the interface last heard it.
     camera: Option<Camera>,
     /// Where the selection lies on the page, as the interface last heard it.
@@ -544,7 +545,7 @@ impl Shared {
     }
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 struct Settings {
     tool: Tool,
     brush: Brush,
@@ -555,6 +556,7 @@ struct Settings {
     original: bool,
     rulers: bool,
     grid: Grid,
+    blur: Blur,
 }
 
 impl Main {
@@ -600,7 +602,8 @@ impl Main {
                 }
             }
         }
-        let (viewport, scale, settings) = (self.physical_viewport(), self.scale(), self.settings);
+        let (viewport, scale) = (self.physical_viewport(), self.scale());
+        let settings = self.settings.clone();
         self.canvas = canvas.map(|mut canvas| {
             canvas.set_viewport(viewport, scale);
             canvas.set_tool(settings.tool);
@@ -612,6 +615,7 @@ impl Main {
             canvas.set_original(settings.original);
             canvas.set_rulers(settings.rulers);
             canvas.set_grid(settings.grid);
+            canvas.set_blur(settings.blur);
             canvas
         });
     }
@@ -1042,7 +1046,6 @@ pub fn open(
         viewport: Rect::ZERO,
         lockstep: Lockstep::default(),
         settings: Settings::default(),
-        hidden: false,
         camera: None,
         selection: None,
         scale: None,
@@ -1254,11 +1257,10 @@ pub fn on_window_event(app: &Arc<App>, label: &str, window: Arc<dyn Window>, eve
             let mut field = false;
             change(|main| {
                 field = main.input.field;
-                let kept = field || main.hidden;
                 let Some(canvas) = main
                     .canvas
                     .as_mut()
-                    .filter(|canvas| !kept && canvas.is_typing())
+                    .filter(|canvas| !field && canvas.is_typing())
                 else {
                     return;
                 };

@@ -3,7 +3,7 @@
 
 use std::{io::Cursor, sync::Arc};
 
-use image::{ImageFormat, Rgb, RgbImage};
+use image::{ImageFormat, Rgb, RgbImage, RgbaImage};
 use koharu_renderer::{Gpu, Renderer};
 use koharu_scene::{Background, Edit, Hash, LayerId, Op, PageId, Ref, Rgba, Session};
 use kurbo::{Affine, BezPath, Point, Rect, Shape as _, TranslateScale, Vec2};
@@ -19,8 +19,8 @@ use ui_events::{
 };
 
 use crate::{
-    Arrange, Brush, Canvas, CharKey, Colors, Effect, Grid, Notice, RubyEdit, Stamp, Tool, Wand,
-    control::Resize,
+    Arrange, Blur, Brush, Canvas, CharKey, Colors, Effect, Grid, Notice, RubyEdit, Stamp, Tool,
+    Wand, control::Resize,
 };
 
 /// One renderer for every test, as the app has one, setting text in
@@ -161,6 +161,62 @@ fn the_original_shows_the_scan_without_the_layers() {
         assert_eq!(snapshot.get_pixel(75, 75).0, square);
         assert_eq!(snapshot.get_pixel(25, 25).0, [0, 0, 255, 255]);
     }
+}
+
+/// A blurred page shows none of its lettering at any zoom, nor past its sheet,
+/// and what's drawn over it stays sharp.
+#[test]
+fn a_blurred_page_keeps_its_overlay_sharp() {
+    // As fine as small letters: 2 px strokes 2 px apart.
+    let strokes = (0..25)
+        .map(|at| shape(at, (50.0 + 4.0 * at as f64, 50.0, 2.0, 100.0), json!({})))
+        .collect();
+    let Some(mut fixture) = unscaled_of((200, 200), strokes) else {
+        return;
+    };
+    let page = fixture.page;
+    let selected = layers(&fixture)[12];
+    fixture.canvas.select(vec![selected]);
+    let mut look = |blur: Blur, zoom: f64| {
+        fixture.canvas.zoom_to(zoom);
+        fixture.canvas.set_blur(blur);
+        fixture.canvas.draw().expect("a draw");
+        fixture.canvas.snapshot().expect("pixels")
+    };
+    // How far apart the greens of the pixels between two strokes' middles are.
+    let contrast = |image: &RgbaImage| {
+        let row = image.height() * 3 / 5;
+        let greens =
+            (image.width() * 2 / 5..image.width() * 9 / 20).map(|x| image.get_pixel(x, row).0[1]);
+        greens.clone().max().unwrap_or(0) - greens.min().unwrap_or(0)
+    };
+    let blue = |image: &RgbaImage| {
+        let handles = Colors::default()
+            .selection
+            .0
+            .map(|part| (part * 255.0).round() as u8);
+        image.pixels().filter(|pixel| pixel.0 == handles).count()
+    };
+    let all = Blur {
+        on: true,
+        except: Vec::new(),
+    };
+    let but_it = |on| Blur {
+        on,
+        except: vec![page],
+    };
+    let sharp = look(Blur::default(), 1.0);
+    assert_eq!(contrast(&sharp), 255);
+    assert_eq!(contrast(&look(but_it(true), 1.0)), 255);
+    for zoom in [1.0, 6.0] {
+        for blur in [all.clone(), but_it(false)] {
+            let blurred = look(blur, zoom);
+            assert!(contrast(&blurred) < 40, "{zoom}: {}", contrast(&blurred));
+        }
+    }
+    let blurred = look(all, 1.0);
+    assert!(blue(&sharp) > 0);
+    assert_eq!(blue(&blurred), blue(&sharp));
 }
 
 /// A shape of `width`×`height` at `(x, y)`, drawn in order at `index`,
@@ -2355,9 +2411,9 @@ fn shortcuts_while_typing_take_the_typed_letter_or_its_us_key_without_latin_lett
     assert_eq!(chord("z", Code::KeyW).as_deref(), Some(""));
     // Spanish Ñ has no US letter key.
     assert_eq!(chord("ñ", Code::Semicolon), None);
-    // F9, which hides the window's content in a hurry, is the host's.
-    let hide = key_down(Key::Named(NamedKey::F9), Code::F9, Modifiers::default());
-    assert!(fixture.canvas.key(&hide).expect("a key").is_none());
+    // F9, which blurs the story's content in a hurry, is the host's.
+    let blur = key_down(Key::Named(NamedKey::F9), Code::F9, Modifiers::default());
+    assert!(fixture.canvas.key(&blur).expect("a key").is_none());
 }
 
 /// A 40-pixel point text of `content` with its origin at (100, 200).

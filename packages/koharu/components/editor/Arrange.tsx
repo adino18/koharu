@@ -12,7 +12,13 @@ import { useId, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ContextBar } from '@/components/editor/ContextBar'
-import { displayedLayers, layerIcon, localizedLayerName } from '@/components/editor/LayersPanel'
+import {
+  displayedLayers,
+  layerIcon,
+  localizedLayerName,
+  ownLayerName,
+} from '@/components/editor/LayersPanel'
+import { useBlurred } from '@/lib/blur'
 import { arrangeable, arranges, findLayer, passedBy } from '@/lib/document'
 import { send, useArrangement, usePage } from '@/lib/queries'
 import { arrange } from '@/lib/scene'
@@ -101,6 +107,7 @@ function Arranging({ layer }: { layer: LayerId }) {
   const keyboard = useKeyboard()
   const note = useId()
   const page = usePage().data
+  const pageBlurred = useBlurred(page?.id)
   const arrangement = useArrangement(layer).data
   const rows = useMemo(() => displayedLayers(page?.layers ?? []), [page])
   const passed = passedBy(arrangement, layer)
@@ -147,6 +154,7 @@ function Arranging({ layer }: { layer: LayerId }) {
               if (!found) return null
               const Icon = layerIcon(found)
               const name = localizedLayerName(found, index, t)
+              const blurred = pageBlurred && ownLayerName(found) !== ''
               const way = at < own ? 'inFrontOf' : 'behind'
               return (
                 <li
@@ -155,7 +163,10 @@ function Arranging({ layer }: { layer: LayerId }) {
                   className='flex h-7 items-center gap-1.5 rounded-lg px-2 aria-[current=true]:bg-accent aria-[current=true]:font-medium'
                 >
                   <Icon className='size-3.5 shrink-0 text-muted-foreground' />
-                  <span className='min-w-0 flex-1 truncate' title={name}>
+                  <span
+                    className={cn('min-w-0 flex-1 truncate', blurred && 'blurred')}
+                    title={blurred ? undefined : name}
+                  >
                     {name}
                   </span>
                   {at !== own && !arrangement?.locked && (

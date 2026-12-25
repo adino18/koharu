@@ -7,10 +7,12 @@ import { PageChoice, usePageChoice } from '@/components/editor/PageChoice'
 import { clearingsKey, describePages } from '@/lib/clearings'
 import { usePicture } from '@/lib/picture'
 import { useProject } from '@/lib/queries'
+import { useKoharuStore } from '@/lib/store'
 import { commands, type ListedClearing, type PageId } from '@koharu/ipc/protocol'
 import { Button } from '@koharu/ui/components/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@koharu/ui/components/dialog'
 import { ScrollArea } from '@koharu/ui/components/scroll-area'
+import { cn } from '@koharu/ui/lib/utils'
 
 /** The project's clearings of repeated content, the latest first, each with what it cleared, when,
  * and on which of the pages chosen, to put back there. */
@@ -102,13 +104,22 @@ function ClearingRow({
     meta: { shown: true },
   })
   const picture = usePicture(data)
+  const blurred = useKoharuStore(
+    ({ blur: { on, except } }) => on || pages.some((page) => except.includes(page)),
+  )
   const time = new Intl.DateTimeFormat(i18n.language, { dateStyle: 'medium', timeStyle: 'short' })
   const when = time.format(clearing.at)
   const where = pages.length > 0 ? describePages(pages) : t('clearings.none')
   return (
     <li className='flex items-center gap-3 rounded-lg px-2 py-1.5 text-[11px]'>
       <div className='grid h-12 w-28 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-muted'>
-        {picture && <img src={picture} alt='' className='max-h-full max-w-full object-contain' />}
+        {picture && (
+          <img
+            src={picture}
+            alt=''
+            className={cn('max-h-full max-w-full object-contain', blurred && 'blurred-picture')}
+          />
+        )}
       </div>
       <div className='min-w-0 flex-1'>
         <p className='truncate'>{when}</p>

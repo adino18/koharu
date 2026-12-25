@@ -48,7 +48,8 @@ const names: Record<Shortcut, ParseKeys> = {
   snap: 'menu.snapToGrid',
   layers: 'settings.keyboard.layers',
   goToPage: 'status.goToPage',
-  hide: 'menu.hideContent',
+  blur: 'menu.blur',
+  blurPages: 'menu.blurPages',
   bringToFront: 'arrange.bringToFront',
   bringForward: 'arrange.bringForward',
   sendBackward: 'arrange.sendBackward',
@@ -85,7 +86,8 @@ const groups: [ParseKeys, Shortcut[]][] = [
       'snap',
       'layers',
       'goToPage',
-      'hide',
+      'blur',
+      'blurPages',
     ],
   ],
   ['arrange.title', [...arranges]],
@@ -187,7 +189,6 @@ export function KeyboardPreferences() {
                   type='button'
                   variant='outline'
                   aria-pressed={listening}
-                  data-recording={listening}
                   className={cn(
                     'h-8 min-w-32 justify-start px-3 text-[12px] font-normal',
                     (listening || label === undefined) && 'text-muted-foreground',

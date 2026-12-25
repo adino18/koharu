@@ -208,10 +208,6 @@
     "title": "「{{name}}」的詞彙表",
     "translation": "譯文"
   },
-  "hidden": {
-    "title": "內容已隱藏",
-    "show": "重新顯示"
-  },
   "history": {
     "close": "關閉步驟記錄",
     "opened": "開啟時",
@@ -401,6 +397,8 @@
   "menu": {
     "about": "關於",
     "actualSize": "100%",
+    "blur": "模糊內容",
+    "blurPages": "模糊所選頁面",
     "checkForUpdates": "檢查更新",
     "closeProject": "關閉專案",
     "delete": "刪除所選項目",
@@ -419,7 +417,6 @@
     "glossary": "詞彙表…",
     "grid": "格點",
     "help": "說明",
-    "hideContent": "隱藏內容",
     "history": "步驟記錄",
     "import": "匯入頁面",
     "original": "顯示原圖",
@@ -453,6 +450,7 @@
   },
   "navigator": {
     "actionsFor": "{{page}} 的操作",
+    "blur": "模糊",
     "delete": "刪除",
     "deleteDescription": "這將刪除「{{page}}」及其圖層。此操作可以復原。",
     "deleteSelectedDescription": "這將刪除選取的 {{count}} 個頁面及其圖層。此操作可以復原。",

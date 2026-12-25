@@ -208,10 +208,6 @@
     "title": "“{{name}}” 용어집",
     "translation": "번역"
   },
-  "hidden": {
-    "title": "콘텐츠를 숨겼습니다",
-    "show": "다시 표시"
-  },
   "history": {
     "close": "작업 내역 닫기",
     "opened": "열었을 때",
@@ -401,6 +397,8 @@
   "menu": {
     "about": "정보",
     "actualSize": "100%",
+    "blur": "내용 흐리게",
+    "blurPages": "선택한 페이지 흐리게",
     "checkForUpdates": "업데이트 확인",
     "closeProject": "프로젝트 닫기",
     "delete": "선택 항목 삭제",
@@ -419,7 +417,6 @@
     "glossary": "용어집…",
     "grid": "격자",
     "help": "도움말",
-    "hideContent": "콘텐츠 숨기기",
     "history": "작업 내역",
     "import": "페이지 가져오기",
     "original": "원본 보기",
@@ -453,6 +450,7 @@
   },
   "navigator": {
     "actionsFor": "{{page}} 작업",
+    "blur": "흐리게",
     "delete": "삭제",
     "deleteDescription": "“{{page}}” 및 해당 레이어를 삭제합니다. 실행 취소할 수 있습니다.",
     "deleteSelectedDescription": "선택한 페이지 {{count}}개 및 해당 레이어를 삭제합니다. 실행 취소할 수 있습니다.",

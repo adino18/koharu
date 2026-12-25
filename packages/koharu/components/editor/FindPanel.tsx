@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, type ComponentProps, type ReactNode } from 
 import { useTranslation } from 'react-i18next'
 
 import { FindResults } from '@/components/editor/FindResults'
+import { useBlurred } from '@/lib/blur'
 import { beside, matches, reworded, useFind, type Way } from '@/lib/find'
 import { queryClient, showPage, textsKey, useProject, useTexts } from '@/lib/queries'
 import { replaceText } from '@/lib/scene'
@@ -34,6 +35,7 @@ import { InputGroup, InputGroupTextarea } from '@koharu/ui/components/input-grou
 import { toast } from '@koharu/ui/components/toast'
 import { Toggle } from '@koharu/ui/components/toggle'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@koharu/ui/components/tooltip'
+import { cn } from '@koharu/ui/lib/utils'
 
 /** Before they're read. */
 const none: PlainText[] = []
@@ -284,6 +286,7 @@ function Field({
   onChange: (value: string) => void
   onEnter: (way: Way) => void
 } & Pick<ComponentProps<'textarea'>, 'ref'>) {
+  const blurred = useBlurred()
   return (
     <InputGroup className='min-h-7 flex-1 items-start rounded-md bg-background'>
       <InputGroupTextarea
@@ -292,7 +295,10 @@ function Field({
         aria-label={label}
         placeholder={label}
         spellCheck={false}
-        className='max-h-24 min-h-0 min-w-0 px-1.5 py-1 text-[12px] leading-[1.125rem] md:text-[12px]'
+        className={cn(
+          'max-h-24 min-h-0 min-w-0 px-1.5 py-1 text-[12px] leading-[1.125rem] md:text-[12px]',
+          blurred && 'blurred',
+        )}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
           if (event.key !== 'Enter' || event.nativeEvent.isComposing) return

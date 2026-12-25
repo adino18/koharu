@@ -6,6 +6,7 @@ import { persist } from 'zustand/middleware'
 import type { PageState } from '@/lib/pages'
 import type { Keys } from '@/lib/shortcuts'
 import type {
+  Blur,
   Bounds,
   Grid,
   LayerId,
@@ -133,11 +134,14 @@ interface KoharuStore {
   /** Whether the History window shows over the canvas. */
   historyOpen: boolean
   /** Whether the start view shows the gallery, not the projects. */
+  /** The pages the reader shows, two in a spread. */
+  spread: PageId[]
   galleryOpen: boolean
+  /** Which pages are blurred, and while `on` what belongs to no page too. `on` outlasts a launch, so
+   * Koharu never opens showing what was left blurred. */
+  blur: Blur
   /** Whether the main window reads the open project, not edits it. */
   reading: boolean
-  /** Whether the cover hides everything in the window. */
-  hidden: boolean
   /** How far an extension's chapter loading into the open project went. */
   loading: Loading | null
   selectPages: (pages: PageId[]) => void
@@ -158,9 +162,13 @@ interface KoharuStore {
   setShortcuts: (shortcuts: Keys) => void
   setBarPlace: (place: { x: number; y: number } | null) => void
   setHistoryOpen: (open: boolean) => void
+  setSpread: (spread: PageId[]) => void
   setGalleryOpen: (open: boolean) => void
+  /** Blurs everything or shows it, whatever single pages were turned to. */
+  toggleBlur: () => void
+  /** Blurs `pages`, or shows them when they all are blurred. */
+  toggleBlurOf: (pages: PageId[]) => void
   setReading: (reading: boolean) => void
-  setHidden: (hidden: boolean) => void
   selectLayers: (layers: LayerId[]) => void
   setTool: (tool: CanvasTool) => void
   setBrush: (brush: CanvasBrush) => void
@@ -209,9 +217,10 @@ export const useKoharuStore = create<KoharuStore>()(
       shortcuts: {},
       barPlace: null,
       historyOpen: false,
+      spread: [],
       galleryOpen: false,
+      blur: { on: false, except: [] },
       reading: false,
-      hidden: false,
       loading: null,
       selectPages: (selectedPages) => set({ selectedPages: [...new Set(selectedPages)] }),
       setPageFilter: (pageFilter) => set({ pageFilter }),
@@ -232,9 +241,16 @@ export const useKoharuStore = create<KoharuStore>()(
       setShortcuts: (shortcuts) => set({ shortcuts }),
       setBarPlace: (barPlace) => set({ barPlace }),
       setHistoryOpen: (historyOpen) => set({ historyOpen }),
+      setSpread: (spread) => set({ spread }),
       setGalleryOpen: (galleryOpen) => set({ galleryOpen }),
+      toggleBlur: () => set(({ blur }) => ({ blur: { on: !blur.on, except: [] } })),
+      toggleBlurOf: (pages) =>
+        set(({ blur: { on, except } }) => {
+          const blurred = pages.every((page) => on !== except.includes(page))
+          const others = except.filter((page) => !pages.includes(page))
+          return { blur: { on, except: blurred === on ? [...others, ...pages] : others } }
+        }),
       setReading: (reading) => set({ reading }),
-      setHidden: (hidden) => set({ hidden }),
       selectLayers: (selectedLayers) => set({ selectedLayers: [...new Set(selectedLayers)] }),
       setTool: (tool) => set({ tool }),
       setBrush: (brush) => set({ brush }),
@@ -275,6 +291,7 @@ export const useKoharuStore = create<KoharuStore>()(
         skipDone,
         repeatsWithin,
         galleryOpen,
+        blur,
       }) => ({
         tool,
         brush,
@@ -292,6 +309,7 @@ export const useKoharuStore = create<KoharuStore>()(
         skipDone,
         repeatsWithin,
         galleryOpen,
+        blur: { on: blur.on, except: [] },
       }),
     },
   ),

@@ -45,11 +45,14 @@ export function PickerSearch({
 export function ListSearch({
   query,
   label,
+  blurred = false,
   className,
   onChange,
 }: {
   query: string
   label: string
+  /** Whether what's searched for is blurred, as a project's name is. */
+  blurred?: boolean
   className?: string
   onChange: (query: string) => void
 }) {
@@ -62,7 +65,10 @@ export function ListSearch({
         placeholder={label}
         autoComplete='off'
         spellCheck={false}
-        className='h-7 px-0 text-[11px] [&::-webkit-search-cancel-button]:hidden'
+        className={cn(
+          'h-7 px-0 text-[11px] [&::-webkit-search-cancel-button]:hidden',
+          blurred && 'blurred',
+        )}
         onChange={(event) => onChange(event.target.value)}
       />
       <SearchAddons query={query} onClear={() => onChange('')} />

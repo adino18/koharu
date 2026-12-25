@@ -208,10 +208,6 @@
     "title": "“{{name}}”个术语表",
     "translation": "译文"
   },
-  "hidden": {
-    "title": "内容囥脱哉",
-    "show": "再显示出来"
-  },
   "history": {
     "close": "关脱历史记录",
     "opened": "打开辰光",
@@ -401,6 +397,8 @@
   "menu": {
     "about": "关于",
     "actualSize": "100%",
+    "blur": "模糊内容",
+    "blurPages": "模糊选中个页面",
     "checkForUpdates": "检查更新",
     "closeProject": "关闭项目",
     "delete": "删除拣中个内容",
@@ -419,7 +417,6 @@
     "glossary": "术语表…",
     "grid": "网格",
     "help": "帮助",
-    "hideContent": "囥脱内容",
     "history": "历史记录",
     "import": "导入页面",
     "original": "显示原图",
@@ -453,6 +450,7 @@
   },
   "navigator": {
     "actionsFor": "{{page}} 个操作",
+    "blur": "模糊",
     "delete": "删除",
     "deleteDescription": "“{{page}}”搭伊个图层会删除。箇个操作好撤销。",
     "deleteSelectedDescription": "拣中个 {{count}} 页搭伊拉个图层会删除。箇个操作好撤销。",

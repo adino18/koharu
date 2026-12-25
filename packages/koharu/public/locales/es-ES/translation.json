@@ -208,10 +208,6 @@
     "title": "Glosario de «{{name}}»",
     "translation": "Traducción"
   },
-  "hidden": {
-    "title": "Contenido oculto",
-    "show": "Volver a mostrar"
-  },
   "history": {
     "close": "Cerrar historia",
     "opened": "Al abrir",
@@ -401,6 +397,8 @@
   "menu": {
     "about": "Acerca de",
     "actualSize": "100%",
+    "blur": "Desenfocar el contenido",
+    "blurPages": "Desenfocar las páginas seleccionadas",
     "checkForUpdates": "Buscar actualizaciones",
     "closeProject": "Cerrar proyecto",
     "delete": "Eliminar selección",
@@ -419,7 +417,6 @@
     "glossary": "Glosario…",
     "grid": "Cuadrícula",
     "help": "Ayuda",
-    "hideContent": "Ocultar contenido",
     "history": "Historia",
     "import": "Importar páginas",
     "original": "Mostrar original",
@@ -453,6 +450,7 @@
   },
   "navigator": {
     "actionsFor": "Acciones para {{page}}",
+    "blur": "Desenfocar",
     "delete": "Eliminar",
     "deleteDescription": "Esto elimina “{{page}}” y sus capas. Puedes deshacerlo.",
     "deleteSelectedDescription": "Esto elimina las {{count}} páginas seleccionadas y sus capas. Puedes deshacerlo.",

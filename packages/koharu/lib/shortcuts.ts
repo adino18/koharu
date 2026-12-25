@@ -40,9 +40,10 @@ export const commandKeys = {
   snap: 'mod+shift+Semicolon',
   /** Photoshop's Layers panel, which shows Story in its place when it's in front. */
   layers: 'F7',
-  /** Everything in the window, in a hurry: one key at the gap in its row, found without looking,
-   * whose neighbours do nothing. */
-  hide: 'F9',
+  /** What shows of the story, in a hurry: one key at the gap in its row, found without looking, whose
+   * neighbours do nothing. With Shift, the selected pages only. */
+  blur: 'F9',
+  blurPages: 'shift+F9',
   /** Photoshop's Layer → Arrange. */
   bringToFront: 'mod+shift+BracketRight',
   bringForward: 'mod+BracketRight',

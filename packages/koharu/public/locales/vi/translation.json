@@ -208,10 +208,6 @@
     "title": "Bảng tên của “{{name}}”",
     "translation": "Cách viết"
   },
-  "hidden": {
-    "title": "Nội dung đang được ẩn",
-    "show": "Hiện lại"
-  },
   "history": {
     "close": "Đóng lịch sử",
     "opened": "Đã mở",
@@ -401,6 +397,8 @@
   "menu": {
     "about": "Giới thiệu",
     "actualSize": "100%",
+    "blur": "Làm mờ nội dung",
+    "blurPages": "Làm mờ trang đang chọn",
     "checkForUpdates": "Kiểm tra bản cập nhật",
     "closeProject": "Đóng dự án",
     "delete": "Xóa mục đã chọn",
@@ -419,7 +417,6 @@
     "glossary": "Bảng tên…",
     "grid": "Lưới",
     "help": "Trợ giúp",
-    "hideContent": "Ẩn nội dung",
     "history": "Lịch sử",
     "import": "Nhập trang",
     "original": "Hiện bản gốc",
@@ -453,6 +450,7 @@
   },
   "navigator": {
     "actionsFor": "Thao tác với {{page}}",
+    "blur": "Làm mờ",
     "delete": "Xóa",
     "deleteDescription": "“{{page}}” và các lớp trên trang sẽ bị xóa. Bạn có thể hoàn tác.",
     "deleteSelectedDescription": "{{count}} trang đã chọn và các lớp trên đó sẽ bị xóa. Bạn có thể hoàn tác.",

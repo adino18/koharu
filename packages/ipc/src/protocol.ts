@@ -173,6 +173,16 @@ export type Block = {
   cleanup?: Layer<Raster>
 }
 
+/**
+ *  Which pages are blurred, so Koharu can be used where others see the screen:
+ *  every page while it's `on`, or none, but for those in `except`, which are the
+ *  other way.
+ */
+export type Blur = {
+  on: boolean
+  except: PageId[]
+}
+
 /**  A rectangle in page pixels, for text frames. */
 export type Bounds = {
   x: number
@@ -1939,9 +1949,9 @@ export const commands = {
   /** The grid over the page, and whether a drag snaps to it. */
   setGrid: (grid: Grid) =>
     runner('set_grid', (options) => invoke<null>('set_grid', { grid }, options)),
-  /** Whether the interface hides everything in the window behind its cover, so no key reaches the text the canvas types under it. */
-  setHidden: (hidden: boolean) =>
-    runner('set_hidden', (options) => invoke<null>('set_hidden', { hidden }, options)),
+  /** Which pages the canvas blurs, as the interface blurs their thumbnails and texts; what's drawn over a page, such as handles, stays sharp. */
+  setBlur: (blur: Blur) =>
+    runner('set_blur', (options) => invoke<null>('set_blur', { blur }, options)),
   /** The type bar's character settings for the text being typed: the selected characters take them, or at a caret the next ones typed. */
   styleTyping: (patch: CharStyle) =>
     runner('style_typing', (options) => invoke<null>('style_typing', { patch }, options)),

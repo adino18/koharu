@@ -208,10 +208,6 @@
     "title": "Glossaire de « {{name}} »",
     "translation": "Traduction"
   },
-  "hidden": {
-    "title": "Contenu masqué",
-    "show": "Afficher à nouveau"
-  },
   "history": {
     "close": "Fermer l’historique",
     "opened": "À l’ouverture",
@@ -401,6 +397,8 @@
   "menu": {
     "about": "À propos",
     "actualSize": "100 %",
+    "blur": "Flouter le contenu",
+    "blurPages": "Flouter les pages sélectionnées",
     "checkForUpdates": "Rechercher des mises à jour",
     "closeProject": "Fermer le projet",
     "delete": "Supprimer la sélection",
@@ -419,7 +417,6 @@
     "glossary": "Glossaire…",
     "grid": "Grille",
     "help": "Aide",
-    "hideContent": "Masquer le contenu",
     "history": "Historique",
     "import": "Importer des pages",
     "original": "Afficher l’original",
@@ -453,6 +450,7 @@
   },
   "navigator": {
     "actionsFor": "Actions pour {{page}}",
+    "blur": "Flouter",
     "delete": "Supprimer",
     "deleteDescription": "Cette action supprime « {{page}} » et ses calques. Vous pouvez l’annuler.",
     "deleteSelectedDescription": "Cette action supprime les {{count}} pages sélectionnées et leurs calques. Vous pouvez l’annuler.",

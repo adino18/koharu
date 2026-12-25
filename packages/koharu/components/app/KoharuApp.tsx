@@ -2,11 +2,11 @@
 
 import { useEffect } from 'react'
 
-import { Cover } from '@/components/app/Cover'
 import { TitleBar } from '@/components/app/TitleBar'
 import { Editor } from '@/components/editor/Editor'
 import { SettingsPage } from '@/components/preferences/SettingsPage'
 import { StartView } from '@/components/start/StartView'
+import { useBlur } from '@/lib/blur'
 import { useProject } from '@/lib/queries'
 import { useKoharuStore } from '@/lib/store'
 import { cn } from '@koharu/ui/lib/utils'
@@ -19,6 +19,7 @@ export function KoharuApp() {
   const settingsOpen = useKoharuStore((state) => state.settingsOpen)
   const activePage = project?.page
   const editorOpen = project && !settingsOpen
+  useBlur()
 
   useEffect(() => {
     if (selectedPages.length > 0) return
@@ -35,7 +36,6 @@ export function KoharuApp() {
     >
       <TitleBar />
       {settingsOpen ? <SettingsPage /> : project ? <Editor /> : <StartView />}
-      <Cover />
     </div>
   )
 }

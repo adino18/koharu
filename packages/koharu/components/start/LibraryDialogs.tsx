@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ListSearch } from '@/components/controls/PickerSearch'
+import { useBlurred, useBlurredName } from '@/lib/blur'
 import { canMove, folderOf, locationOf, titleOf } from '@/lib/library'
 import type { LibraryEntry } from '@koharu/ipc/protocol'
 import { Button } from '@koharu/ui/components/button'
@@ -13,6 +14,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@koharu/ui/com
 import { Input } from '@koharu/ui/components/input'
 import { ScrollArea } from '@koharu/ui/components/scroll-area'
 import { ToggleGroup, ToggleGroupItem } from '@koharu/ui/components/toggle-group'
+import { cn } from '@koharu/ui/lib/utils'
 
 const field = 'h-8 min-w-0 flex-1 text-[11px] md:text-[11px]'
 
@@ -35,6 +37,7 @@ export function NameDialog({
   onClose: () => void
 }) {
   const [draft, setDraft] = useState(name)
+  const blurred = useBlurred()
   const next = draft.trim()
   const submit = (event: FormEvent) => {
     event.preventDefault()
@@ -55,7 +58,7 @@ export function NameDialog({
             value={draft}
             aria-label={label}
             placeholder={label}
-            className={field}
+            className={cn(field, blurred && 'blurred')}
             onFocus={(event) => event.currentTarget.select()}
             onChange={(event) => setDraft(event.target.value)}
           />
@@ -86,6 +89,8 @@ export function MoveDialog({
   onClose: () => void
 }) {
   const { t } = useTranslation()
+  const blurred = useBlurred()
+  const blurredName = useBlurredName()
   const [query, setQuery] = useState('')
   const filter = useComboboxFilter()
   const labelOf = (folder: string) => labels?.get(locationOf(folder)) ?? t('start.projectList')
@@ -103,11 +108,16 @@ export function MoveDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle className='truncate pr-7 text-[13px] leading-5'>
-            {t('start.moveTitle', { name: titleOf(entry.name) })}
+            {t('start.moveTitle', { name: blurredName(titleOf(entry.name)) })}
           </DialogTitle>
         </DialogHeader>
         <div className='min-w-0'>
-          <ListSearch query={query} label={t('start.searchFolders')} onChange={setQuery} />
+          <ListSearch
+            query={query}
+            label={t('start.searchFolders')}
+            blurred={blurred}
+            onChange={setQuery}
+          />
           <ScrollArea className='mt-2' viewportClassName='max-h-72'>
             <ul aria-label={t('start.folders')} className='grid gap-px'>
               {matches.map((folder) => (
@@ -119,12 +129,25 @@ export function MoveDialog({
                     onClick={() => onMove(folder)}
                   >
                     <Folder className='size-3.5 shrink-0 text-muted-foreground' />
-                    <span className='grid min-w-0' title={pathOf(folder)}>
-                      <span className='truncate text-[11px] leading-4'>
+                    <span
+                      className='grid min-w-0'
+                      title={blurred && titleOf(folder) ? undefined : pathOf(folder)}
+                    >
+                      <span
+                        className={cn(
+                          'truncate text-[11px] leading-4',
+                          blurred && titleOf(folder) && 'blurred',
+                        )}
+                      >
                         {titleOf(folder) || labelOf(folder)}
                       </span>
                       {titleOf(folder) && (labels || folderOf(folder)) && (
-                        <span className='truncate text-[9px] leading-3 text-muted-foreground'>
+                        <span
+                          className={cn(
+                            'truncate text-[9px] leading-3 text-muted-foreground',
+                            blurred && titleOf(folderOf(folder)) && 'blurred',
+                          )}
+                        >
                           {pathOf(folderOf(folder))}
                         </span>
                       )}
@@ -168,6 +191,8 @@ export function TagsDialog({
   onClose: () => void
 }) {
   const { t } = useTranslation()
+  const blurred = useBlurred()
+  const blurredName = useBlurredName()
   // A tag let go of by the last thing that had it stays to choose again until this closes.
   const [all, setAll] = useState(known)
   const [tags, setTags] = useState(entry.tags)
@@ -195,7 +220,7 @@ export function TagsDialog({
       <DialogContent>
         <DialogHeader>
           <DialogTitle className='truncate pr-7 text-[13px] leading-5'>
-            {t('start.tagsTitle', { name: titleOf(entry.name) })}
+            {t('start.tagsTitle', { name: blurredName(titleOf(entry.name)) })}
           </DialogTitle>
         </DialogHeader>
         {all.length > 0 && (
@@ -215,7 +240,7 @@ export function TagsDialog({
                   value={tag}
                   className='h-6 max-w-full min-w-0 shrink rounded-full px-2.5 text-[11px] font-normal aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground'
                 >
-                  <span className='truncate'>{tag}</span>
+                  <span className={cn('truncate', blurred && 'blurred')}>{tag}</span>
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
@@ -228,7 +253,7 @@ export function TagsDialog({
             value={draft}
             aria-label={t('start.newTag')}
             placeholder={t('start.newTag')}
-            className={field}
+            className={cn(field, blurred && 'blurred')}
             onChange={(event) => setDraft(event.target.value)}
           />
           <Button type='submit' size='sm' className='h-8 text-[11px]' disabled={!draft.trim()}>

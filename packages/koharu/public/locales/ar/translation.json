@@ -208,10 +208,6 @@
     "title": "مسرد «{{name}}»",
     "translation": "الترجمة"
   },
-  "hidden": {
-    "title": "المحتوى مخفي",
-    "show": "إظهار مجددًا"
-  },
   "history": {
     "close": "إغلاق السجل",
     "opened": "عند الفتح",
@@ -401,6 +397,8 @@
   "menu": {
     "about": "عن البرنامج",
     "actualSize": "100%",
+    "blur": "تمويه المحتوى",
+    "blurPages": "تمويه الصفحات المحددة",
     "checkForUpdates": "التحقق من وجود تحديثات",
     "closeProject": "إغلاق المشروع",
     "delete": "حذف المحدّد",
@@ -419,7 +417,6 @@
     "glossary": "المسرد…",
     "grid": "الشبكة",
     "help": "مساعدة",
-    "hideContent": "إخفاء المحتوى",
     "history": "السجل",
     "import": "استيراد الصفحات",
     "original": "إظهار الأصل",
@@ -453,6 +450,7 @@
   },
   "navigator": {
     "actionsFor": "إجراءات {{page}}",
+    "blur": "تمويه",
     "delete": "حذف",
     "deleteDescription": "يؤدي هذا إلى حذف «{{page}}» وطبقاتها. يمكنك التراجع عن ذلك.",
     "deleteSelectedDescription": "يؤدي هذا إلى حذف الصفحات المحدّدة (العدد: {{count}}) وطبقاتها. يمكنك التراجع عن ذلك.",

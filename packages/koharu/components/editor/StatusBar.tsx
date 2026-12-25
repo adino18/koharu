@@ -1,11 +1,16 @@
 'use client'
 
+import { Eye, EyeOff } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { PageField } from '@/components/editor/PageField'
+import { useBlurred } from '@/lib/blur'
 import { send, showPage, usePage, useProject } from '@/lib/queries'
 import { useKoharuStore } from '@/lib/store'
+import type { PageId } from '@koharu/ipc/protocol'
 import { Slider } from '@koharu/ui/components/slider'
+import { Toggle } from '@koharu/ui/components/toggle'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@koharu/ui/components/tooltip'
 
 interface StatusBarProps {
   onZoomChange: (zoom: number) => void
@@ -55,10 +60,40 @@ export function StatusBar({ onZoomChange }: StatusBarProps) {
         )}
       </div>
       {page && (
-        <span className='min-w-36 text-right tabular-nums'>
-          {page.size.width} × {page.size.height} px
-        </span>
+        <div className='flex min-w-36 items-center justify-end gap-1.5'>
+          <PageBlur page={page.id} />
+          <span className='tabular-nums'>
+            {page.size.width} × {page.size.height} px
+          </span>
+        </div>
       )}
     </footer>
+  )
+}
+
+/** Blurs the page shown or shows it, while it is or everything else is. */
+function PageBlur({ page }: { page: PageId }) {
+  const { t } = useTranslation()
+  const on = useBlurred()
+  const blurred = useBlurred(page)
+  const toggleBlurOf = useKoharuStore((state) => state.toggleBlurOf)
+  if (!on && !blurred) return null
+  const label = t('navigator.blur')
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Toggle
+            aria-label={label}
+            pressed={blurred}
+            onPressedChange={() => toggleBlurOf([page])}
+            className='size-5 min-w-0 rounded-md p-0 text-muted-foreground'
+          />
+        }
+      >
+        {blurred ? <EyeOff className='size-3' /> : <Eye className='size-3' />}
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   )
 }

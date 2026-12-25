@@ -351,7 +351,7 @@
     "unlocked": "Déverrouillé"
   },
   "lettering": {
-    "about": "Trouve les traductions qui se chevauchent ou qui sont trop petites ou trop grandes, et les replace. Le texte ne change pas, celles qui sont verrouillées restent telles quelles, et l’opération peut être annulée.",
+    "about": "Trouve les traductions qui se chevauchent, qui sont trop petites ou trop grandes, ou qui s’empilent à raison d’un mot par ligne, et les replace. Le texte ne change pas, celles qui sont verrouillées restent telles quelles, et l’opération peut être annulée.",
     "fix": "Corriger",
     "fixed": "Lettrage corrigé",
     "nothing": "Aucun lettrage à corriger.",

@@ -351,7 +351,7 @@
     "unlocked": "Desbloqueada"
   },
   "lettering": {
-    "about": "Busca las traducciones que se tapan entre sí o que son demasiado pequeñas o demasiado grandes y las vuelve a colocar. El texto no cambia, las bloqueadas se quedan como están y se puede deshacer.",
+    "about": "Busca las traducciones que se tapan entre sí, que son demasiado pequeñas o demasiado grandes o que forman una columna de una palabra por línea y las vuelve a colocar. El texto no cambia, las bloqueadas se quedan como están y se puede deshacer.",
     "fix": "Corregir",
     "fixed": "Rotulación corregida",
     "nothing": "No había nada que corregir en la rotulación.",

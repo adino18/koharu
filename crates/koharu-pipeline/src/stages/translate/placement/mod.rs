@@ -49,7 +49,10 @@ struct Lettering<'p> {
 /// its head. A text that would draw smaller than the page's size, which every
 /// text of the page has a say in, is brought up to it, and a sound effect to
 /// its source's size when that's smaller; a balloon's text its room can't hold
-/// near that size keeps it, running past the room. Then whatever may move, a
+/// near that size keeps it, running past the room. One that would stand as a
+/// column of single words, which a tall room of vertical text holds largest,
+/// takes a wider room or a smaller size, down to the page's, that sets some
+/// abreast. Then whatever may move, a
 /// free text, a sound effect, or a text running past its balloon, shrinks as
 /// far as keeps it off the others' letters.
 pub(super) fn place(
@@ -195,11 +198,19 @@ fn texts(
             Ok(match size {
                 Some(page) => {
                     let (size, held) = size::lift(lettering, page, source)?;
-                    if held.is_none() && size <= page && lettering.balloon.is_some() {
-                        size::roomier(lettering, size)?;
+                    let most = size.max(own.unwrap_or(size));
+                    if held.is_none() && size <= page {
+                        if lettering.balloon.is_some() {
+                            size::roomier(lettering, size)?;
+                        }
+                        if lettering.block.role == Role::Text
+                            && let Some(size) = size::abreast(lettering, size, most, &outlines)?
+                        {
+                            return Ok((Some(size), None));
+                        }
                     }
                     if lettering.block.role == Role::Text {
-                        size::tame(lettering, size.max(own.unwrap_or(size)))?;
+                        size::tame(lettering, most)?;
                     }
                     (Some(size), held.or((size > page).then_some(page)))
                 }
@@ -1422,6 +1433,60 @@ mod tests {
         assert!(long.hyphens.is_empty() && long.scale >= 0.999, "{long:?}");
         assert_eq!(texts[2].style.chars.size, Some(16.0));
         assert!(size::drawn(&session.project(), ids[2], &texts[2])? >= 15.9);
+        Ok(())
+    }
+
+    #[test]
+    fn a_tall_room_sets_words_abreast_no_smaller_than_the_page() -> Result<()> {
+        // Two low balloons hold the page at about its source's size.
+        let dir = tempfile::tempdir()?;
+        let text = |x: f64, y: f64, width: f64, height: f64| {
+            json!({"kind": "block", "source": {
+                "frame": {"box": {"bounds": {"x": x, "y": y, "width": width, "height": height}}},
+                "direction": "vertical",
+                "style": {"chars": {"size": 20.0}},
+            }})
+        };
+        let (mut session, ids) = page(
+            &dir,
+            &[
+                ("free", None, text(40.0, 80.0, 50.0, 300.0)),
+                (
+                    "b",
+                    None,
+                    json!({"kind": "balloon", "outline": "M150 60 L270 60 L270 390 L150 390 Z"}),
+                ),
+                ("inside", Some("b"), text(190.0, 80.0, 40.0, 300.0)),
+                (
+                    "c",
+                    None,
+                    json!({"kind": "balloon", "outline": "M280 60 L390 60 L390 110 L280 110 Z"}),
+                ),
+                ("low", Some("c"), text(320.0, 65.0, 30.0, 40.0)),
+                (
+                    "d",
+                    None,
+                    json!({"kind": "balloon", "outline": "M280 200 L390 200 L390 250 L280 250 Z"}),
+                ),
+                ("lower", Some("d"), text(320.0, 205.0, 30.0, 40.0)),
+            ],
+        )?;
+        let words = "WE GO TO THE SEA IN THE SUN";
+        let texts = lettered(
+            &mut session,
+            &[
+                (ids[0], words),
+                (ids[2], words),
+                (ids[4], "SPLENDID"),
+                (ids[6], "SPLENDID"),
+            ],
+            &langid!("en"),
+        )?;
+        let project = session.project();
+        for (text, id, balloon) in [(&texts[0], ids[0], None), (&texts[1], ids[2], Some(ids[1]))] {
+            assert!(!size::column(&project, id, text, balloon)?, "{text:?}");
+            assert!(size::drawn(&project, id, text)? >= 15.0, "{text:?}");
+        }
         Ok(())
     }
 }

@@ -1,5 +1,6 @@
 //! The translations of a page placed again where they're in trouble: letters
-//! covering another text's, or drawn far smaller or larger than the page's.
+//! covering another text's, or drawn far smaller or larger than the page's, or
+//! standing as a column of single words.
 
 use std::collections::{BTreeSet, HashMap};
 
@@ -124,7 +125,9 @@ fn troubled(project: &Project, sets: &[Set]) -> Result<(BTreeSet<usize>, BTreeSe
         if *size < SMALL * page && *size < SHRUNK * own {
             small.insert(at);
         }
-        if set.balloon.is_none() && *size > LARGE * page.max(own) {
+        if set.balloon.is_none() && *size > LARGE * page.max(own)
+            || size::column(project, set.id, &set.text, set.balloon)?
+        {
             found.insert(at);
         }
     }

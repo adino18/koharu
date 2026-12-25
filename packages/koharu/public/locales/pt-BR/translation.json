@@ -351,7 +351,7 @@
     "unlocked": "Desbloqueada"
   },
   "lettering": {
-    "about": "Encontra as traduções que se sobrepõem ou que estão pequenas ou grandes demais e as posiciona de novo. O texto não muda, as bloqueadas ficam como estão e dá para desfazer.",
+    "about": "Encontra as traduções que se sobrepõem, que estão pequenas ou grandes demais ou que ficam com uma palavra por linha e as posiciona de novo. O texto não muda, as bloqueadas ficam como estão e dá para desfazer.",
     "fix": "Corrigir",
     "fixed": "Letreiramento corrigido",
     "nothing": "Nenhum letreiramento precisava de correção.",

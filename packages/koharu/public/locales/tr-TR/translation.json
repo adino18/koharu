@@ -351,7 +351,7 @@
     "unlocked": "Kilitsiz"
   },
   "lettering": {
-    "about": "Birbirinin üzerine binen, çok küçük veya çok büyük çevirileri bulur ve yeniden yerleştirir. Metin değişmez, kilitli olanlar olduğu gibi kalır ve işlemi geri alabilirsiniz.",
+    "about": "Birbirinin üzerine binen, çok küçük, çok büyük veya her satırda tek sözcükle alt alta dizilen çevirileri bulur ve yeniden yerleştirir. Metin değişmez, kilitli olanlar olduğu gibi kalır ve işlemi geri alabilirsiniz.",
     "fix": "Düzelt",
     "fixed": "Yazı yerleşimi düzeltildi",
     "nothing": "Düzeltilecek yazı yok.",

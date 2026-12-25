@@ -4,7 +4,7 @@
 use std::{io::Cursor, sync::Arc};
 
 use image::ImageFormat;
-use koharu_canvas::{Brush, Colors, Grid, Rect, RubyEdit, Stamp, Story, Tool, Vec2, Wand};
+use koharu_canvas::{Blur, Brush, Colors, Grid, Rect, RubyEdit, Stamp, Story, Tool, Vec2, Wand};
 use koharu_scene::{CharStyle, LayerId};
 use serde::Deserialize;
 use specta::Type;
@@ -94,6 +94,14 @@ pub fn set_rulers(app: State<'_, Arc<App>>, rulers: bool) {
 #[specta::specta]
 pub fn set_grid(app: State<'_, Arc<App>>, grid: Grid) {
     app.screen.set_grid(grid);
+}
+
+/// Which pages the canvas blurs, as the interface blurs their thumbnails and
+/// texts; what's drawn over a page, such as handles, stays sharp.
+#[tauri::command]
+#[specta::specta]
+pub fn set_blur(app: State<'_, Arc<App>>, blur: Blur) {
+    app.screen.set_blur(blur);
 }
 
 /// Fits the page in the canvas, as the fit shortcut does.

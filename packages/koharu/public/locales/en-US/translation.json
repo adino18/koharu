@@ -339,6 +339,8 @@
   "menu": {
     "about": "About",
     "actualSize": "100%",
+    "blur": "Blur content",
+    "blurPages": "Blur selected pages",
     "checkForUpdates": "Check for Updates",
     "closeProject": "Close Project",
     "delete": "Delete Selected",
@@ -386,6 +388,7 @@
   },
   "navigator": {
     "actionsFor": "Actions for {{page}}",
+    "blur": "Blur",
     "delete": "Delete",
     "deleteDescription": "This deletes “{{page}}” and its layers. You can undo it.",
     "deleteSelectedDescription": "This deletes the {{count}} selected pages and their layers. You can undo it.",

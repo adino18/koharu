@@ -10,6 +10,7 @@ import { Choice } from '@/components/controls/Choice'
 import { Markdown } from '@/components/controls/Markdown'
 import { ModelPicker } from '@/components/controls/ModelPicker'
 import { useConversation, type Part, type Turn } from '@/lib/agent'
+import { useBlurred } from '@/lib/blur'
 import { modelName, REASONING } from '@/lib/models'
 import { send, useModels, usePreferences, useSavePreferences } from '@/lib/queries'
 import { useKoharuStore } from '@/lib/store'
@@ -33,6 +34,7 @@ import { cn } from '@koharu/ui/lib/utils'
 export function AgentPanel() {
   const { t } = useTranslation()
   const { turns, prompt, running } = useConversation()
+  const blurred = useBlurred()
   const shown = useKoharuStore((state) => state.panel === 'agent')
   const [choosing, setChoosing] = useState(false)
   const busy = turns.some((turn) => turn.role === 'assistant' && turn.state === 'running')
@@ -91,7 +93,7 @@ export function AgentPanel() {
                   key={turn.id}
                   className='ml-auto max-w-[85%] rounded-2xl bg-muted px-3 py-2 text-xs leading-5 whitespace-pre-wrap select-text'
                 >
-                  {turn.text}
+                  <span className={cn(blurred && 'blurred')}>{turn.text}</span>
                 </div>
               ) : (
                 <AssistantTurn key={turn.id} turn={turn} />
@@ -118,7 +120,10 @@ export function AgentPanel() {
             value={prompt}
             aria-label={t('agent.message')}
             placeholder={t('agent.placeholder')}
-            className='max-h-40 min-h-10 resize-none border-0 bg-transparent px-1 py-0.5 text-xs leading-5 shadow-none focus-visible:ring-0 dark:bg-transparent'
+            className={cn(
+              'max-h-40 min-h-10 resize-none border-0 bg-transparent px-1 py-0.5 text-xs leading-5 shadow-none focus-visible:ring-0 dark:bg-transparent',
+              blurred && 'blurred',
+            )}
             onChange={(event) => useConversation.setState({ prompt: event.target.value })}
             onKeyDown={(event) => {
               if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
@@ -349,6 +354,7 @@ function settle(parts: Part[]): Part[] {
 /** The agent's turn: its parts in order, then how it ended when not with its answer. */
 function AssistantTurn({ turn }: { turn: Extract<Turn, { role: 'assistant' }> }) {
   const { t } = useTranslation()
+  const blurred = useBlurred()
   const last = turn.parts.at(-1)
   // Something is on its way when nothing shows going on already.
   const waiting =
@@ -360,7 +366,7 @@ function AssistantTurn({ turn }: { turn: Extract<Turn, { role: 'assistant' }> })
     <div className='grid min-w-0 gap-2'>
       {turn.parts.map((part, index) =>
         part.type === 'text' ? (
-          <Markdown key={index} className='text-foreground select-text'>
+          <Markdown key={index} className={cn('text-foreground select-text', blurred && 'blurred')}>
             {part.text}
           </Markdown>
         ) : part.type === 'thinking' ? (
@@ -375,7 +381,12 @@ function AssistantTurn({ turn }: { turn: Extract<Turn, { role: 'assistant' }> })
             }
             active={part.ended === null}
           >
-            <p className='text-[11px] leading-4 whitespace-pre-wrap text-muted-foreground select-text'>
+            <p
+              className={cn(
+                'text-[11px] leading-4 whitespace-pre-wrap text-muted-foreground select-text',
+                blurred && 'blurred',
+              )}
+            >
               {part.text}
             </p>
           </Fold>
@@ -400,7 +411,12 @@ function AssistantTurn({ turn }: { turn: Extract<Turn, { role: 'assistant' }> })
               { tool: part.tool },
             )}
           >
-            <pre className='max-h-40 overflow-auto rounded-md bg-muted p-2 font-mono text-[10px] leading-4 whitespace-pre-wrap text-muted-foreground select-text'>
+            <pre
+              className={cn(
+                'max-h-40 overflow-auto rounded-md bg-muted p-2 font-mono text-[10px] leading-4 whitespace-pre-wrap text-muted-foreground select-text',
+                blurred && 'blurred',
+              )}
+            >
               {JSON.stringify(part.arguments, null, 2)}
             </pre>
             {part.error && (

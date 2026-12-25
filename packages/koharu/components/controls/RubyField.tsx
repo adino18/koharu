@@ -4,12 +4,14 @@ import { X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { send } from '@/lib/queries'
+import { useBlurred } from '@/lib/blur'
+import { send, useProject } from '@/lib/queries'
 import { commands, type RubyEdit, type Typed } from '@koharu/ipc/protocol'
 import { Button } from '@koharu/ui/components/button'
 import { Input } from '@koharu/ui/components/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@koharu/ui/components/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@koharu/ui/components/tooltip'
+import { cn } from '@koharu/ui/lib/utils'
 
 /** The ruby over the characters selected while typing, or over the base the caret is in, in a row
  * of its own below the bar: one field with what it says selected, and Remove beside it, as Clip
@@ -19,6 +21,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@koharu/ui/components/t
 export function RubyField({ typing }: { typing: Typed | null }) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState('')
+  const blurred = useBlurred(useProject().data?.page)
   const label = t('inspector.ruby')
   const remove = t('inspector.removeRuby')
   const base = typing?.base ?? null
@@ -75,7 +78,10 @@ export function RubyField({ typing }: { typing: Typed | null }) {
           value={draft}
           aria-label={label}
           placeholder={label}
-          className='h-6 w-44 rounded-md border-0 px-1.5 py-0 text-[12px] focus-visible:ring-0 dark:bg-transparent'
+          className={cn(
+            'h-6 w-44 rounded-md border-0 px-1.5 py-0 text-[12px] focus-visible:ring-0 dark:bg-transparent',
+            blurred && 'blurred',
+          )}
           onFocus={(event) => event.currentTarget.select()}
           onChange={(event) => set(event.currentTarget.value)}
           onKeyDown={(event) => {

@@ -339,6 +339,8 @@
   "menu": {
     "about": "Giới thiệu",
     "actualSize": "100%",
+    "blur": "Làm mờ nội dung",
+    "blurPages": "Làm mờ trang đang chọn",
     "checkForUpdates": "Kiểm tra bản cập nhật",
     "closeProject": "Đóng dự án",
     "delete": "Xóa mục đã chọn",
@@ -386,6 +388,7 @@
   },
   "navigator": {
     "actionsFor": "Thao tác với {{page}}",
+    "blur": "Làm mờ",
     "delete": "Xóa",
     "deleteDescription": "“{{page}}” và các lớp trên trang sẽ bị xóa. Bạn có thể hoàn tác.",
     "deleteSelectedDescription": "{{count}} trang đã chọn và các lớp trên đó sẽ bị xóa. Bạn có thể hoàn tác.",

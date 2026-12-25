@@ -4,7 +4,7 @@ import * as Sentry from '@sentry/nextjs'
 import { useIsMutating, useMutation } from '@tanstack/react-query'
 import { invoke } from '@tauri-apps/api/core'
 import { openUrl } from '@tauri-apps/plugin-opener'
-import { BookOpen, FilePlus2, FolderOpen, LoaderCircle, PenLine } from 'lucide-react'
+import { BookOpen, Eye, EyeOff, FilePlus2, FolderOpen, LoaderCircle, PenLine } from 'lucide-react'
 import Image from 'next/image'
 import { useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -14,6 +14,7 @@ import { checkForUpdates } from '@/components/app/Updater'
 import { useMacOS, WindowControls } from '@/components/app/WindowChrome'
 import { Choice } from '@/components/controls/Choice'
 import { zoomStep } from '@/components/editor/CanvasWorkspace'
+import { useAllBlurred, useBlurPages, useBlurred } from '@/lib/blur'
 import { allLayers, removableLayers } from '@/lib/document'
 import { openFind } from '@/lib/find'
 import {
@@ -62,7 +63,9 @@ import {
   MenubarTrigger as UiMenubarTrigger,
 } from '@koharu/ui/components/menubar'
 import { Slider } from '@koharu/ui/components/slider'
+import { Toggle } from '@koharu/ui/components/toggle'
 import { ToggleGroup, ToggleGroupItem } from '@koharu/ui/components/toggle-group'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@koharu/ui/components/tooltip'
 import { cn } from '@koharu/ui/lib/utils'
 
 export function TitleBar() {
@@ -82,6 +85,11 @@ export function TitleBar() {
     setReplaceOpen(true)
   }
   const macOS = useMacOS()
+  const blurred = useBlurred()
+  const blurPages = useBlurPages()
+  const pagesBlurred = useAllBlurred(blurPages)
+  const toggleBlur = useKoharuStore((state) => state.toggleBlur)
+  const toggleBlurOf = useKoharuStore((state) => state.toggleBlurOf)
   const project = useProject().data
   const preferences = usePreferences().data
   const savePreferences = useSavePreferences()
@@ -371,6 +379,20 @@ export function TitleBar() {
                 <KeyShortcut shortcut='snap' />
               </MenubarCheckboxItem>
               <MenubarSeparator />
+              <MenubarCheckboxItem checked={blurred} onCheckedChange={toggleBlur} closeOnClick>
+                {t('menu.blur')}
+                <KeyShortcut shortcut='blur' />
+              </MenubarCheckboxItem>
+              <MenubarCheckboxItem
+                disabled={settingsOpen || !project || blurPages.length === 0}
+                checked={pagesBlurred}
+                onCheckedChange={() => toggleBlurOf(blurPages)}
+                closeOnClick
+              >
+                {t('menu.blurPages')}
+                <KeyShortcut shortcut='blurPages' />
+              </MenubarCheckboxItem>
+              <MenubarSeparator />
               <MenubarCheckboxItem
                 disabled={covered || !page}
                 checked={historyOpen}
@@ -421,7 +443,9 @@ export function TitleBar() {
         <div className='pointer-events-none absolute inset-y-0 left-1/2 flex max-w-[40vw] min-w-16 -translate-x-1/2 items-center justify-center px-3 text-[11px] text-muted-foreground select-none'>
           {project ? (
             <span className='truncate'>
-              <span className='font-medium text-foreground'>{project.name}</span>
+              <span className={cn('font-medium text-foreground', blurred && 'blurred')}>
+                {project.name}
+              </span>
               {page && (
                 <>
                   <span className='mx-2'>/</span>
@@ -458,6 +482,7 @@ export function TitleBar() {
             ))}
           </ToggleGroup>
         )}
+        <BlurButton />
         {!macOS && <WindowControls />}
       </header>
       <AboutDialog open={aboutOpen} onOpenChange={setAboutOpen} />
@@ -702,5 +727,34 @@ function MenubarTrigger({ className, ...props }: ComponentProps<typeof UiMenubar
       )}
       {...props}
     />
+  )
+}
+
+/** Blurs the story's content all through the window, or shows it. */
+function BlurButton() {
+  const { t } = useTranslation()
+  const keyboard = useKeyboard()
+  const blurred = useBlurred()
+  const toggleBlur = useKoharuStore((state) => state.toggleBlur)
+  const Icon = blurred ? EyeOff : Eye
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Toggle
+            aria-label={t('menu.blur')}
+            pressed={blurred}
+            onPressedChange={toggleBlur}
+            className='relative z-10 mr-2 size-7 min-w-0 shrink-0 rounded-md p-0 text-muted-foreground'
+          />
+        }
+      >
+        <Icon className='size-3.5' />
+      </TooltipTrigger>
+      <TooltipContent side='bottom'>
+        {t('menu.blur')}
+        <span className='ml-2 opacity-60'>{keyboard.label('blur')}</span>
+      </TooltipContent>
+    </Tooltip>
   )
 }

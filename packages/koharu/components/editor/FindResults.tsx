@@ -6,10 +6,11 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ReadingNumber } from '@/components/controls/ReadingNumber'
+import { useBlurred } from '@/lib/blur'
 import { foundIn, pieces, useFind, type Search } from '@/lib/find'
 import { usePages } from '@/lib/queries'
 import { useKoharuStore } from '@/lib/store'
-import type { PlainText } from '@koharu/ipc/protocol'
+import type { PageId, PlainText } from '@koharu/ipc/protocol'
 import { ScrollArea } from '@koharu/ui/components/scroll-area'
 import { cn } from '@koharu/ui/lib/utils'
 
@@ -98,19 +99,14 @@ export function FindResults({
                   <ReadingNumber number={row.number} sfx={row.text.sfx} />
                   <span className='grid min-w-0 flex-1 gap-0.5'>
                     {foundIn(row.text, search).map((part) => (
-                      <span
+                      <Marked
                         key={part}
-                        className={cn(
-                          'break-words whitespace-pre-wrap',
-                          part === 'source' && 'text-muted-foreground',
-                        )}
-                      >
-                        <Marked
-                          text={row.text[part] ?? ''}
-                          search={search}
-                          replaced={search.replacing && !row.text.locked}
-                        />
-                      </span>
+                        page={row.text.page}
+                        text={row.text[part] ?? ''}
+                        className={part === 'source' ? 'text-muted-foreground' : undefined}
+                        search={search}
+                        replaced={search.replacing && !row.text.locked}
+                      />
                     ))}
                   </span>
                   {row.text.locked && <Lock className='mt-0.5 size-3 shrink-0' />}
@@ -124,9 +120,23 @@ export function FindResults({
   )
 }
 
-/** `text` with what `search` finds marked, or `replaced`: struck out, its replacement after it. */
-function Marked({ text, search, replaced }: { text: string; search: Search; replaced: boolean }) {
-  return pieces(text, search).map(({ text, hit }, index) => {
+/** `text`, of `page`, with what `search` finds marked, or `replaced`: struck out, its replacement
+ * after it. */
+function Marked({
+  page,
+  text,
+  className,
+  search,
+  replaced,
+}: {
+  page: PageId
+  text: string
+  className: string | undefined
+  search: Search
+  replaced: boolean
+}) {
+  const blurred = useBlurred(page)
+  const marked = pieces(text, search).map(({ text, hit }, index) => {
     if (!hit) return text
     if (!replaced)
       return (
@@ -146,6 +156,11 @@ function Marked({ text, search, replaced }: { text: string; search: Search; repl
       </span>
     )
   })
+  return (
+    <span className={cn('break-words whitespace-pre-wrap', className, blurred && 'blurred')}>
+      {marked}
+    </span>
+  )
 }
 
 /** The rows `found` makes: each page with any, under its number in the project, then its texts,

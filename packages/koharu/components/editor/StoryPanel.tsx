@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next'
 import { CommitTextarea } from '@/components/controls/CommitTextarea'
 import { ReadingNumber } from '@/components/controls/ReadingNumber'
 import { FindPanel } from '@/components/editor/FindPanel'
+import { useBlurred, useBlurredName } from '@/lib/blur'
 import {
   findLayer,
   isBlockLayer,
@@ -32,6 +33,7 @@ import {
 } from '@koharu/ui/components/dropdown-menu'
 import { ScrollArea } from '@koharu/ui/components/scroll-area'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@koharu/ui/components/tooltip'
+import { cn } from '@koharu/ui/lib/utils'
 
 /** Every page's texts in page order, each page's in the scene's reading order, as Clip Studio
  * Paint EX's Story Editor shows a work's text: a block's source and translation, and a text
@@ -235,6 +237,8 @@ function StoryText({
   )
   const setStoryHover = useKoharuStore((state) => state.setStoryHover)
   const show = useMutation({ mutationFn: showPage })
+  const blurred = useBlurred(page)
+  const blurredName = useBlurredName(page)
 
   const focus = () => {
     const { selectedLayers, selectLayers } = useKoharuStore.getState()
@@ -266,8 +270,10 @@ function StoryText({
     ]
       .filter(Boolean)
       .join(' · ') || null
-  const field =
-    'min-h-8 w-full max-w-full min-w-0 resize-none overflow-hidden rounded-md bg-background px-1.5 py-1 text-[12px] leading-4 md:text-[12px]'
+  const field = cn(
+    'min-h-8 w-full max-w-full min-w-0 resize-none overflow-hidden rounded-md bg-background px-1.5 py-1 text-[12px] leading-4 md:text-[12px]',
+    blurred && 'blurred',
+  )
   return (
     <div
       data-selected={selected}
@@ -297,7 +303,7 @@ function StoryText({
               <Languages className='size-3' />
             </TooltipTrigger>
             <TooltipContent side='left'>
-              {t('story.translate', { name: plainText(layer.source) })}
+              {t('story.translate', { name: blurredName(plainText(layer.source)) })}
             </TooltipContent>
           </Tooltip>
         )}

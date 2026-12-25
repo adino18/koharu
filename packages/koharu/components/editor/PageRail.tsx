@@ -17,6 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { useDebounce } from 'use-debounce'
 
 import { HardwareStatus } from '@/components/editor/HardwareStatus'
+import { useAllBlurred, useBlurred } from '@/lib/blur'
 import { send, thumbnailKey, useImportPages, usePage, useProject } from '@/lib/queries'
 import { deletePages, movePage } from '@/lib/scene'
 import { pipelineStages, useKoharuStore } from '@/lib/store'
@@ -34,6 +35,7 @@ import {
 import { Button } from '@koharu/ui/components/button'
 import {
   ContextMenu,
+  ContextMenuCheckboxItem,
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuSeparator,
@@ -41,6 +43,7 @@ import {
 } from '@koharu/ui/components/context-menu'
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -457,6 +460,7 @@ function PageItem({
                 <DropdownMenuContent align='end' className={pageMenu}>
                   <PageActions
                     Item={DropdownMenuItem}
+                    CheckboxItem={DropdownMenuCheckboxItem}
                     Separator={DropdownMenuSeparator}
                     pages={[page.id]}
                     onDelete={onDelete}
@@ -475,6 +479,7 @@ function PageItem({
       <ContextMenuContent className={pageMenu}>
         <PageActions
           Item={ContextMenuItem}
+          CheckboxItem={ContextMenuCheckboxItem}
           Separator={ContextMenuSeparator}
           pages={selection}
           onDelete={onDelete}
@@ -529,19 +534,23 @@ const pageMenuItem =
   'min-h-7 gap-1 px-1.5 py-0.5 text-[11px] [&_svg:not([class*="size-"])]:size-3.5'
 
 /** The actions on `pages`, as the items of the menu `Item` and `Separator` belong to: each pipeline
- * stage alone, in the pipeline's order, then deleting them. */
+ * stage alone, in the pipeline's order, then blurring them, then deleting them. */
 function PageActions({
   Item,
+  CheckboxItem,
   Separator,
   pages,
   onDelete,
 }: {
   Item: typeof DropdownMenuItem | typeof ContextMenuItem
+  CheckboxItem: typeof DropdownMenuCheckboxItem | typeof ContextMenuCheckboxItem
   Separator: typeof DropdownMenuSeparator | typeof ContextMenuSeparator
   pages: PageId[]
   onDelete: (pages: PageId[]) => void
 }) {
   const { t } = useTranslation()
+  const blurred = useAllBlurred(pages)
+  const toggleBlurOf = useKoharuStore((state) => state.toggleBlurOf)
   return (
     <>
       {pipelineStages.map((stage) => (
@@ -554,6 +563,15 @@ function PageActions({
         </Item>
       ))}
       <Separator />
+      <CheckboxItem
+        className={pageMenuItem}
+        checked={blurred}
+        onCheckedChange={() => toggleBlurOf(pages)}
+        closeOnClick
+      >
+        {t('navigator.blur')}
+      </CheckboxItem>
+      <Separator />
       <Item variant='destructive' className={pageMenuItem} onClick={() => onDelete(pages)}>
         {t('navigator.delete')}
       </Item>
@@ -564,6 +582,7 @@ function PageActions({
 /** The page as it renders, fetched again when `version` changes. */
 function PageThumbnail({ page, version, label }: { page: string; version: string; label: string }) {
   const { t } = useTranslation()
+  const blurred = useBlurred(page)
   const [source, setSource] = useState<string | null>(null)
   // Read once the page settles, not on every change of a stroke or a drag.
   const [settled] = useDebounce(version, 100)
@@ -588,7 +607,12 @@ function PageThumbnail({ page, version, label }: { page: string; version: string
     <div className='grid size-full place-items-center'>
       {source ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={source} alt={label} draggable={false} className='size-full object-contain' />
+        <img
+          src={source}
+          alt={label}
+          draggable={false}
+          className={cn('size-full object-contain', blurred && 'blurred-picture')}
+        />
       ) : (
         <span className='text-[9px] text-muted-foreground'>{t('common.loading')}</span>
       )}

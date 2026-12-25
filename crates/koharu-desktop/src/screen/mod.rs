@@ -32,8 +32,8 @@ use anyhow::{Context as _, Result};
 use image::{DynamicImage, RgbaImage, codecs::jpeg::JpegEncoder, imageops::FilterType};
 use indoc::indoc;
 use koharu_canvas::{
-    Brush, Camera, Canvas, Colors, Effect, Facing, Grid, Rect, RubyEdit, Snapshot, Stamp, Story,
-    Tool, Typed, Vec2, Wand,
+    Blur, Brush, Camera, Canvas, Colors, Effect, Facing, Grid, Rect, RubyEdit, Snapshot, Stamp,
+    Story, Tool, Typed, Vec2, Wand,
 };
 use koharu_renderer::Gpu;
 use koharu_scene::{Bounds, CharStyle, LayerId, PageId};
@@ -347,6 +347,15 @@ impl Screen {
         });
     }
 
+    pub fn set_blur(&self, blur: Blur) {
+        self.change(move |main| {
+            main.settings.blur = blur.clone();
+            if let Some(canvas) = &mut main.canvas {
+                canvas.set_blur(blur);
+            }
+        });
+    }
+
     /// Fits the page in the canvas.
     pub fn fit(&self) {
         self.change(|main| {
@@ -536,7 +545,7 @@ impl Shared {
     }
 }
 
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 struct Settings {
     tool: Tool,
     brush: Brush,
@@ -547,6 +556,7 @@ struct Settings {
     original: bool,
     rulers: bool,
     grid: Grid,
+    blur: Blur,
 }
 
 impl Main {
@@ -592,7 +602,8 @@ impl Main {
                 }
             }
         }
-        let (viewport, scale, settings) = (self.physical_viewport(), self.scale(), self.settings);
+        let (viewport, scale) = (self.physical_viewport(), self.scale());
+        let settings = self.settings.clone();
         self.canvas = canvas.map(|mut canvas| {
             canvas.set_viewport(viewport, scale);
             canvas.set_tool(settings.tool);
@@ -604,6 +615,7 @@ impl Main {
             canvas.set_original(settings.original);
             canvas.set_rulers(settings.rulers);
             canvas.set_grid(settings.grid);
+            canvas.set_blur(settings.blur);
             canvas
         });
     }

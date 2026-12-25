@@ -339,6 +339,8 @@
   "menu": {
     "about": "關於",
     "actualSize": "100%",
+    "blur": "模糊內容",
+    "blurPages": "模糊所選頁面",
     "checkForUpdates": "檢查更新",
     "closeProject": "關閉專案",
     "delete": "刪除所選項目",
@@ -386,6 +388,7 @@
   },
   "navigator": {
     "actionsFor": "{{page}} 的操作",
+    "blur": "模糊",
     "delete": "刪除",
     "deleteDescription": "這將刪除「{{page}}」及其圖層。此操作可以復原。",
     "deleteSelectedDescription": "這將刪除選取的 {{count}} 個頁面及其圖層。此操作可以復原。",

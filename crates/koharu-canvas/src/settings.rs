@@ -3,7 +3,7 @@
 //! Story panel's state. The host owns them; the canvas only reads them.
 
 use cursor_icon::CursorIcon;
-use koharu_scene::{LayerId, Rgba};
+use koharu_scene::{LayerId, PageId, Rgba};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
@@ -145,6 +145,21 @@ impl Grid {
 pub struct Story {
     pub shown: bool,
     pub hovered: Option<LayerId>,
+}
+
+/// Which pages are blurred, so Koharu can be used where others see the screen:
+/// every page while it's `on`, or none, but for those in `except`, which are the
+/// other way.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct Blur {
+    pub on: bool,
+    pub except: Vec<PageId>,
+}
+
+impl Blur {
+    pub(crate) fn covers(&self, page: PageId) -> bool {
+        self.on != self.except.contains(&page)
+    }
 }
 
 /// The app's theme colours the canvas draws with.

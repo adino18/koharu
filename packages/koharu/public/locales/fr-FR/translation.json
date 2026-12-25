@@ -339,6 +339,8 @@
   "menu": {
     "about": "À propos",
     "actualSize": "100 %",
+    "blur": "Flouter le contenu",
+    "blurPages": "Flouter les pages sélectionnées",
     "checkForUpdates": "Rechercher des mises à jour",
     "closeProject": "Fermer le projet",
     "delete": "Supprimer la sélection",
@@ -386,6 +388,7 @@
   },
   "navigator": {
     "actionsFor": "Actions pour {{page}}",
+    "blur": "Flouter",
     "delete": "Supprimer",
     "deleteDescription": "Cette action supprime « {{page}} » et ses calques. Vous pouvez l’annuler.",
     "deleteSelectedDescription": "Cette action supprime les {{count}} pages sélectionnées et leurs calques. Vous pouvez l’annuler.",

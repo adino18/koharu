@@ -339,6 +339,8 @@
   "menu": {
     "about": "Koharuについて",
     "actualSize": "100%",
+    "blur": "内容をぼかす",
+    "blurPages": "選択したページをぼかす",
     "checkForUpdates": "アップデートを確認",
     "closeProject": "プロジェクトを閉じる",
     "delete": "選択項目を削除",
@@ -386,6 +388,7 @@
   },
   "navigator": {
     "actionsFor": "{{page}}の操作",
+    "blur": "ぼかす",
     "delete": "削除",
     "deleteDescription": "「{{page}}」とそのレイヤーを削除します。元に戻せます。",
     "deleteSelectedDescription": "選択した{{count}}ページとそのレイヤーを削除します。元に戻せます。",

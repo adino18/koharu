@@ -339,6 +339,8 @@
   "menu": {
     "about": "Sobre",
     "actualSize": "100%",
+    "blur": "Desfocar o conteúdo",
+    "blurPages": "Desfocar as páginas selecionadas",
     "checkForUpdates": "Verificar atualizações",
     "closeProject": "Fechar projeto",
     "delete": "Excluir seleção",
@@ -386,6 +388,7 @@
   },
   "navigator": {
     "actionsFor": "Ações para {{page}}",
+    "blur": "Desfocar",
     "delete": "Excluir",
     "deleteDescription": "Isso exclui “{{page}}” e suas camadas. Você pode desfazer.",
     "deleteSelectedDescription": "Isso exclui as {{count}} páginas selecionadas e suas camadas. Você pode desfazer.",

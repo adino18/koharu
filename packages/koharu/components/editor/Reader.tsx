@@ -16,6 +16,7 @@ import { useCanvasViewport } from '@/components/editor/CanvasWorkspace'
 import { useGallery } from '@/lib/gallery'
 import { send, useProject } from '@/lib/queries'
 import { pressesSpace } from '@/lib/shortcuts'
+import { useKoharuStore } from '@/lib/store'
 import { commands, type FacingPage, type PageId, type PageSide } from '@koharu/ipc/protocol'
 import { Button } from '@koharu/ui/components/button'
 import { cn } from '@koharu/ui/lib/utils'
@@ -120,6 +121,10 @@ export function Reader() {
   const wanted = spread && facing(spread)
   const wantedKey = wanted ? `${wanted.page}:${wanted.side}` : null
   const first = spread && pages[spread[0]]?.id
+  const setSpread = useKoharuStore((state) => state.setSpread)
+  useEffect(() => {
+    setSpread([first, wanted?.page].filter((page) => page !== undefined))
+  }, [first, wanted?.page, setSpread])
   useEffect(() => {
     if (!project?.page || !first) return
     const shownFacing = sent.current?.page === project.page ? sent.current.facing : null

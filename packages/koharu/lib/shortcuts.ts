@@ -38,6 +38,10 @@ export const commandKeys = {
   snap: 'mod+shift+Semicolon',
   /** Photoshop's Layers panel, which shows Story in its place when it's in front. */
   layers: 'F7',
+  /** What shows of the story, in a hurry: one key at the gap in its row, found without looking, whose
+   * neighbours do nothing. With Shift, the selected pages only. */
+  blur: 'F9',
+  blurPages: 'shift+F9',
   /** Photoshop's Bold and Italic, which fake what the font lacks. */
   bold: 'mod+shift+b',
   italic: 'mod+shift+i',

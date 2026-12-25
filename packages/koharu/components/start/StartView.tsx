@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next'
 
 import { ListSearch } from '@/components/controls/PickerSearch'
 import { Gallery } from '@/components/start/Gallery'
+import { useBlurred, useBlurredName } from '@/lib/blur'
 import { pageKey, projectKey, projectsKey, refresh, useProjects } from '@/lib/queries'
 import { useKoharuStore } from '@/lib/store'
 import { commands } from '@koharu/ipc/protocol'
@@ -28,6 +29,7 @@ import { Input } from '@koharu/ui/components/input'
 import { ScrollArea } from '@koharu/ui/components/scroll-area'
 import { ToggleGroup, ToggleGroupItem } from '@koharu/ui/components/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@koharu/ui/components/tooltip'
+import { cn } from '@koharu/ui/lib/utils'
 
 export function StartView() {
   const { t } = useTranslation()
@@ -35,6 +37,8 @@ export function StartView() {
   const galleryOpen = useKoharuStore((state) => state.galleryOpen)
   const setGalleryOpen = useKoharuStore((state) => state.setGalleryOpen)
   const setReading = useKoharuStore((state) => state.setReading)
+  const blurred = useBlurred()
+  const blurredName = useBlurredName()
   const list = useProjects()
   const projects = list.data ?? []
   const [query, setQuery] = useState('')
@@ -158,7 +162,7 @@ export function StartView() {
                   aria-label={t('start.projectName')}
                   autoComplete='off'
                   disabled={busy}
-                  className='h-9 bg-background text-[11px]'
+                  className={cn('h-9 bg-background text-[11px]', blurred && 'blurred')}
                 />
                 <Button
                   type='submit'
@@ -191,6 +195,7 @@ export function StartView() {
                   <ListSearch
                     query={query}
                     label={t('start.search')}
+                    blurred={blurred}
                     className='ml-auto w-48'
                     onChange={setQuery}
                   />
@@ -259,7 +264,9 @@ export function StartView() {
             </AlertDialogMedia>
             <AlertDialogTitle>{t('start.deleteTitle')}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t('start.deleteDescription', { name: projectToDelete })}
+              {t('start.deleteDescription', {
+                name: projectToDelete && blurredName(projectToDelete),
+              })}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -297,6 +304,7 @@ function ProjectList({
   onDelete: (project: string) => void
 }) {
   const { t } = useTranslation()
+  const blurred = useBlurred()
   const viewport = useRef<HTMLDivElement>(null)
   const virtualizer = useVirtualizer({
     count: projects.length,
@@ -342,7 +350,11 @@ function ProjectList({
                   <Folder className='size-4' />
                 </span>
                 <span className='min-w-0'>
-                  <span className='block truncate text-[11px] font-medium'>{project}</span>
+                  <span
+                    className={cn('block truncate text-[11px] font-medium', blurred && 'blurred')}
+                  >
+                    {project}
+                  </span>
                   <span className='mt-0.5 block text-[9px] text-muted-foreground'>
                     {t('start.projectKind')}
                   </span>

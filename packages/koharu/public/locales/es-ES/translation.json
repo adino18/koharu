@@ -641,6 +641,7 @@
   "start": {
     "addLocation": "Añadir una carpeta de proyectos…",
     "addTag": "Añadir",
+    "contentsOf": "Contenido de {{name}}",
     "create": "Crear",
     "defaultLocation": "Predeterminada",
     "deleteAction": "Eliminar proyecto",

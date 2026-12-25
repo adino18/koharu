@@ -641,6 +641,7 @@
   "start": {
     "addLocation": "Adicionar uma pasta de projetos…",
     "addTag": "Adicionar",
+    "contentsOf": "Conteúdo de {{name}}",
     "create": "Criar",
     "defaultLocation": "Padrão",
     "deleteAction": "Excluir projeto",

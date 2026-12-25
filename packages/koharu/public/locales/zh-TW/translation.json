@@ -641,6 +641,7 @@
   "start": {
     "addLocation": "新增專案資料夾…",
     "addTag": "新增",
+    "contentsOf": "{{name}} 的內容",
     "create": "建立",
     "defaultLocation": "預設",
     "deleteAction": "刪除專案",

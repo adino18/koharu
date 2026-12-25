@@ -169,6 +169,7 @@ describe('StartView', () => {
     useGallery.setState({
       readings: { 'Manga 1/Volume 1': reading, 'Manga 1': reading, 'Manga 10/Volume 1': reading },
     })
+    useLibrary.setState({ turned: ['Manga 1', 'Manga 1/Extras'] })
     const move = vi
       .spyOn(commands, 'moveEntry')
       .mockResolvedValue({ name: 'Done/Manga 1', kept: null })
@@ -187,6 +188,7 @@ describe('StartView', () => {
         'Manga 10/Volume 1',
       ]),
     )
+    expect(useLibrary.getState().turned).toEqual(['Done/Manga 1', 'Done/Manga 1/Extras'])
   })
 
   describe('with several locations', () => {
@@ -226,6 +228,31 @@ describe('StartView', () => {
           'SeriesProjects: 1',
         ]),
       )
+    })
+
+    it('folds a location up, and unfolds a folder in place', async () => {
+      const arrow = (name: string, at = 0) =>
+        screen.getAllByRole('button', { name: `Contents of ${name}` })[at]
+      const titles = () =>
+        within(screen.getByRole('list', { name: 'Projects folders' }))
+          .getAllByRole('listitem')
+          .map((row) => /projects|Series|Manga|Volume 1/.exec(row.textContent)?.[0])
+      await waitFor(() =>
+        expect(titles()).toEqual(['projects', 'Series', 'Manga', 'projects', 'Series']),
+      )
+      // The one that can't be read has nothing to fold.
+      expect(screen.queryByRole('button', { name: 'Contents of E:\\Manga' })).toBeNull()
+
+      expect(arrow('Series')).toHaveAttribute('aria-expanded', 'false')
+      fireEvent.click(arrow('Series'))
+      expect(titles()).toEqual(['projects', 'Series', 'Volume 1', 'Manga', 'projects', 'Series'])
+      expect(arrow('Series')).toHaveAttribute('aria-expanded', 'true')
+
+      fireEvent.click(arrow('C:\\Koharu\\projects'))
+      expect(titles()).toEqual(['projects', 'Manga', 'projects', 'Series'])
+      // What was unfolded in it still is.
+      fireEvent.click(arrow('C:\\Koharu\\projects'))
+      expect(titles()).toEqual(['projects', 'Series', 'Volume 1', 'Manga', 'projects', 'Series'])
     })
 
     it('makes a folder in the location or folder whose menu asked, or else in the default one', async () => {

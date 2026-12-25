@@ -641,6 +641,7 @@
   "start": {
     "addLocation": "إضافة مجلد مشاريع…",
     "addTag": "إضافة",
+    "contentsOf": "محتويات {{name}}",
     "create": "إنشاء",
     "defaultLocation": "افتراضي",
     "deleteAction": "حذف المشروع",

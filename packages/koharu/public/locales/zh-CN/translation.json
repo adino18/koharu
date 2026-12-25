@@ -205,7 +205,8 @@
     "original": "原文",
     "reading": "正在读取各卷…",
     "terms": "名称和术语",
-    "title": "“{{name}}”的术语表",
+    "title": "术语表",
+    "titleOf": "“{{name}}”的术语表",
     "translation": "译文"
   },
   "history": {

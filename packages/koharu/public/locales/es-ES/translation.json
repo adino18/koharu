@@ -205,7 +205,8 @@
     "original": "Original",
     "reading": "Leyendo los volúmenes…",
     "terms": "Nombres y términos",
-    "title": "Glosario de «{{name}}»",
+    "title": "Glosario",
+    "titleOf": "Glosario de «{{name}}»",
     "translation": "Traducción"
   },
   "history": {

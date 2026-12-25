@@ -205,7 +205,8 @@
     "original": "原文",
     "reading": "各巻を読み込んでいます…",
     "terms": "名前と用語",
-    "title": "「{{name}}」の用語集",
+    "title": "用語集",
+    "titleOf": "「{{name}}」の用語集",
     "translation": "訳語"
   },
   "history": {

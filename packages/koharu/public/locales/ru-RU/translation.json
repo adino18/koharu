@@ -205,7 +205,8 @@
     "original": "Оригинал",
     "reading": "Чтение томов…",
     "terms": "Имена и термины",
-    "title": "Глоссарий «{{name}}»",
+    "title": "Глоссарий",
+    "titleOf": "Глоссарий «{{name}}»",
     "translation": "Перевод"
   },
   "history": {

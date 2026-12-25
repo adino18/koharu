@@ -205,7 +205,8 @@
     "original": "Tên gốc",
     "reading": "Đang đọc các tập…",
     "terms": "Tên và thuật ngữ",
-    "title": "Bảng tên của “{{name}}”",
+    "title": "Bảng tên",
+    "titleOf": "Bảng tên của “{{name}}”",
     "translation": "Cách viết"
   },
   "history": {

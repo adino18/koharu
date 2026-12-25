@@ -205,7 +205,8 @@
     "original": "原文",
     "reading": "来勒读取各卷…",
     "terms": "名字搭术语",
-    "title": "“{{name}}”个术语表",
+    "title": "术语表",
+    "titleOf": "“{{name}}”个术语表",
     "translation": "译文"
   },
   "history": {

@@ -16,7 +16,6 @@ import { Choice } from '@/components/controls/Choice'
 import { zoomStep } from '@/components/editor/CanvasWorkspace'
 import { ClearingsDialog } from '@/components/editor/ClearingsDialog'
 import { LetteringDialog } from '@/components/editor/LetteringDialog'
-import { GlossaryDialog, NoGlossaryDialog } from '@/components/start/GlossaryDialog'
 import { useAllBlurred, useBlurPages, useBlurred } from '@/lib/blur'
 import { allLayers, removableLayers } from '@/lib/document'
 import { openFind } from '@/lib/find'
@@ -77,8 +76,6 @@ export function TitleBar() {
   const [aboutOpen, setAboutOpen] = useState(false)
   const [clearingsOpen, setClearingsOpen] = useState(false)
   const [letteringOpen, setLetteringOpen] = useState(false)
-  // Asked for at each opening, as another folder can have a glossary by then.
-  const glossary = useMutation({ mutationFn: () => commands.getGlossaryFolder() })
   // Kept once asked for, so the dialog closes in place.
   const [exportOptions, setExportOptions] = useState<ExportOptions>()
   const [exportOpen, setExportOpen] = useState(false)
@@ -301,9 +298,6 @@ export function TitleBar() {
               <MenubarItem disabled={covered || !project} onClick={() => setLetteringOpen(true)}>
                 {t('menu.fixLettering')}
               </MenubarItem>
-              <MenubarItem disabled={covered || !project} onClick={() => glossary.mutate()}>
-                {t('menu.glossary')}
-              </MenubarItem>
               <MenubarSeparator />
               <MenubarItem disabled={covered || !project || importing} onClick={() => paste.run()}>
                 {t('menu.paste')}
@@ -516,10 +510,6 @@ export function TitleBar() {
       <AboutDialog open={aboutOpen} onOpenChange={setAboutOpen} />
       {project && clearingsOpen && <ClearingsDialog onClose={() => setClearingsOpen(false)} />}
       {project && letteringOpen && <LetteringDialog onClose={() => setLetteringOpen(false)} />}
-      {project && glossary.data && (
-        <GlossaryDialog folder={glossary.data} onClose={glossary.reset} />
-      )}
-      {project && glossary.data === null && <NoGlossaryDialog onClose={glossary.reset} />}
       {exportOptions && (
         <ExportDialog
           options={exportOptions}
